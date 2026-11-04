@@ -68,3 +68,6 @@ synthesized/bf_drivers.log*
 synthesized/*.bak
 # bf-p4c build outputs of the compile experiments
 tofino/exp-compute/**/out*/
+
+# Just a random directory where I keep my notes
+notes/
