@@ -46,17 +46,19 @@ PlacementResult concretize_placements(const Pipeline &pipeline, const PlacementR
 
     assert(stage.stage_id == placement.stage_id && "Invalid stage ID");
     assert(stage.available_sram >= placement.sram && "Not enough SRAM");
+    assert(stage.available_tcam >= placement.tcam && "Not enough TCAM");
     assert(stage.available_map_ram >= placement.map_ram && "Not enough MAP RAM");
     assert(stage.available_exact_match_xbar >= placement.xbar && "Not enough XBAR");
     assert(stage.available_logical_ids >= placement.logical_ids && "Not enough logical IDs");
     assert(stage.available_hash_dist_units >= placement.hash_dist_units && "Not enough hash distribution units");
 
     stage.available_sram -= placement.sram;
+    stage.available_tcam -= placement.tcam;
     stage.available_map_ram -= placement.map_ram;
     stage.available_exact_match_xbar -= placement.xbar;
     stage.available_logical_ids -= placement.logical_ids;
     stage.available_hash_dist_units -= placement.hash_dist_units;
-    stage.data_structures.insert(placement.obj);
+    stage.data_structures.mutate().insert(placement.obj);
 
     if (placement.type == DSType::Digest) {
       resources.used_digests++;
@@ -546,7 +548,7 @@ PlacementResult find_placements_lpm(const Pipeline &pipeline, const LPM *lpm, co
       continue;
     }
 
-    if (stage.available_sram == 0) {
+    if (stage.available_tcam == 0) {
       continue;
     }
 

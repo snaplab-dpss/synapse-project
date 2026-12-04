@@ -93,9 +93,6 @@ std::vector<klee::ref<klee::Expr>> split_condition(klee::ref<klee::Expr> conditi
     conditions.insert(conditions.end(), lhs_conds.begin(), lhs_conds.end());
     conditions.insert(conditions.end(), rhs_conds.begin(), rhs_conds.end());
   } break;
-  case klee::Expr::Kind::Or: {
-    panic("TODO: Splitting if condition on an OR");
-  } break;
   default: {
     conditions.push_back(condition);
   }
@@ -257,6 +254,136 @@ std::optional<klee::ref<klee::Expr>> rewrite_constant_comparison(klee::ref<klee:
 
 } // namespace
 
+// `value` in its `width` low bits.
+klee::ref<klee::Expr> low_bits(klee::ref<klee::Expr> value, bits_t width) {
+  while (value->getKind() == klee::Expr::ZExt && value->getKid(0)->getWidth() >= width) {
+    value = value->getKid(0);
+  }
+  if (value->getWidth() == width) {
+    return value;
+  }
+  if (value->getKind() == klee::Expr::ZExt) {
+    return klee::ZExtExpr::create(value->getKid(0), width);
+  }
+  return klee::ExtractExpr::create(value, 0, width);
+}
+
+// `expr` with every "low bits of a sum, difference or product" turned into the sum, difference
+// or product of the operands' low bits, which is the same number. The operand the gateway needs
+// computed is then as wide as what the condition reads of it; computed whole, a 32-bit sum of a
+// widened 16-bit field of which 16 bits are read is an action bf-p4c cannot allocate.
+klee::ref<klee::Expr> narrow_arithmetic_read_in_low_bits(klee::ref<klee::Expr> expr) {
+  // Only where an operand is a widened value the read fits in: of operands that are wide in their
+  // own right, a slice of the computed value is what a gateway compares already (the operand is
+  // computed once, its low bits compared), and a narrow sum of them is a comparison no gateway or
+  // slicing takes.
+  const auto narrows_a_widened_operand = [](klee::ref<klee::Expr> arithmetic, bits_t width) {
+    for (unsigned i = 0; i < arithmetic->getNumKids(); i++) {
+      klee::ref<klee::Expr> kid = arithmetic->getKid(i);
+      if (kid->getKind() == klee::Expr::ZExt && kid->getKid(0)->getWidth() <= width) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  if (expr->getKind() == klee::Expr::Extract && llvm::dyn_cast<klee::ExtractExpr>(expr.get())->offset == 0 &&
+      narrows_a_widened_operand(expr->getKid(0), expr->getWidth())) {
+    klee::ref<klee::Expr> wide = expr->getKid(0);
+    const bits_t width         = expr->getWidth();
+    switch (wide->getKind()) {
+    case klee::Expr::Add:
+      return klee::AddExpr::create(low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(0)), width),
+                                   low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(1)), width));
+    case klee::Expr::Sub:
+      return klee::SubExpr::create(low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(0)), width),
+                                   low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(1)), width));
+    case klee::Expr::Mul:
+      return klee::MulExpr::create(low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(0)), width),
+                                   low_bits(narrow_arithmetic_read_in_low_bits(wide->getKid(1)), width));
+    default:
+      break;
+    }
+  }
+
+  if (expr->getNumKids() == 0 || expr->getKind() == klee::Expr::Read) {
+    return expr;
+  }
+  std::vector<klee::ref<klee::Expr>> kids;
+  bool changed = false;
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    kids.push_back(narrow_arithmetic_read_in_low_bits(expr->getKid(i)));
+    changed |= kids.back() != expr->getKid(i);
+  }
+  return changed ? expr->rebuild(kids.data()) : expr;
+}
+
+// `expr` with every comparison of a widened value against a constant the value's own width holds
+// made at that width, which is the same comparison (a widened value is never negative, so a
+// signed comparison with a non-negative constant is the unsigned one). Widened it is a 32-bit
+// comparison, which no gateway takes (12 bits against a constant at most), and its lowering is a
+// subtraction one stage and a compute action another ahead of the gateway.
+klee::ref<klee::Expr> narrow_widened_comparisons(klee::ref<klee::Expr> expr) {
+  switch (expr->getKind()) {
+  case klee::Expr::Eq:
+  case klee::Expr::Ne:
+  case klee::Expr::Ult:
+  case klee::Expr::Ule:
+  case klee::Expr::Ugt:
+  case klee::Expr::Uge:
+  case klee::Expr::Slt:
+  case klee::Expr::Sle:
+  case klee::Expr::Sgt:
+  case klee::Expr::Sge: {
+    klee::ref<klee::Expr> kids[2] = {expr->getKid(0), expr->getKid(1)};
+    for (unsigned side = 0; side < 2; side++) {
+      klee::ref<klee::Expr> widened  = kids[side];
+      klee::ref<klee::Expr> constant = kids[1 - side];
+      if (widened->getKind() != klee::Expr::ZExt || !LibCore::is_constant(constant)) {
+        continue;
+      }
+      klee::ref<klee::Expr> value = widened->getKid(0);
+      const u64 bound             = LibCore::solver_toolbox.value_from_expr(constant);
+      if (value->getWidth() >= 64 || bound >= (1ull << value->getWidth())) {
+        continue;
+      }
+      const bits_t width = widened->getWidth();
+      if (width < 64 && (bound >> (width - 1)) != 0 && expr->getKind() >= klee::Expr::Slt) {
+        continue; // a negative constant
+      }
+      kids[side]     = value;
+      kids[1 - side] = LibCore::solver_toolbox.exprBuilder->Constant(bound, value->getWidth());
+      switch (expr->getKind()) {
+      case klee::Expr::Slt:
+        return klee::UltExpr::create(kids[0], kids[1]);
+      case klee::Expr::Sle:
+        return klee::UleExpr::create(kids[0], kids[1]);
+      case klee::Expr::Sgt:
+        return klee::UgtExpr::create(kids[0], kids[1]);
+      case klee::Expr::Sge:
+        return klee::UgeExpr::create(kids[0], kids[1]);
+      default:
+        return expr->rebuild(kids);
+      }
+    }
+    return expr;
+  }
+  default:
+    break;
+  }
+
+  if (expr->getNumKids() == 0 || expr->getKind() == klee::Expr::Read) {
+    return expr;
+  }
+  std::vector<klee::ref<klee::Expr>> kids;
+  bool changed = false;
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    kids.push_back(narrow_widened_comparisons(expr->getKid(i)));
+    changed |= kids.back() != expr->getKid(i);
+  }
+  return changed ? expr->rebuild(kids.data()) : expr;
+}
+
 // Collect the topmost arithmetic sub-expressions of `expr` (Add/Sub/Mul/*Div/*Rem). A
 // Tofino gateway can compare fields, constants and bit-slices, but cannot evaluate
 // arithmetic; such operands must be materialized into metadata before the gateway.
@@ -324,11 +451,130 @@ bool has_direct_arithmetic_comparison_operand(klee::ref<klee::Expr> expr) {
   return false;
 }
 
+namespace {
+
+constexpr const size_t MAX_ALTERNATIVES = 8;
+
+bool is_bool(klee::ref<klee::Expr> expr, klee::Expr::Kind kind) { return expr->getKind() == kind && expr->getWidth() == klee::Expr::Bool; }
+
+// What `condition` negates, however KLEE wrote the negation: !x, or x == false.
+klee::ref<klee::Expr> negated(klee::ref<klee::Expr> condition) {
+  if (is_bool(condition, klee::Expr::Not)) {
+    return condition->getKid(0);
+  }
+  if (is_bool(condition, klee::Expr::Eq) && condition->getKid(0)->getWidth() == klee::Expr::Bool && LibCore::is_constant(condition->getKid(0)) &&
+      solver_toolbox.value_from_expr(condition->getKid(0)) == 0) {
+    return condition->getKid(1);
+  }
+  return nullptr;
+}
+
+bool holds_or(klee::ref<klee::Expr> condition) {
+  if (is_bool(condition, klee::Expr::Or)) {
+    return true;
+  }
+  if (is_bool(condition, klee::Expr::And)) {
+    return holds_or(condition->getKid(0)) || holds_or(condition->getKid(1));
+  }
+  if (klee::ref<klee::Expr> inner = negated(condition); !inner.isNull()) {
+    // Negating an AND makes an OR of it.
+    return is_bool(inner, klee::Expr::And) || is_bool(inner, klee::Expr::Or) ? true : holds_or(inner);
+  }
+  return false;
+}
+
+// The alternatives of a condition: it holds when every condition of any one of them does. Nothing
+// when there would be too many.
+std::optional<std::vector<std::vector<klee::ref<klee::Expr>>>> alternatives_of(klee::ref<klee::Expr> condition) {
+  using alternatives_t = std::vector<std::vector<klee::ref<klee::Expr>>>;
+
+  const auto either = [](klee::ref<klee::Expr> a, klee::ref<klee::Expr> b) -> std::optional<alternatives_t> {
+    std::optional<alternatives_t> left  = alternatives_of(a);
+    std::optional<alternatives_t> right = alternatives_of(b);
+    if (!left || !right || left->size() + right->size() > MAX_ALTERNATIVES) {
+      return {};
+    }
+    left->insert(left->end(), right->begin(), right->end());
+    return left;
+  };
+
+  const auto both = [](klee::ref<klee::Expr> a, klee::ref<klee::Expr> b) -> std::optional<alternatives_t> {
+    const std::optional<alternatives_t> left  = alternatives_of(a);
+    const std::optional<alternatives_t> right = alternatives_of(b);
+    if (!left || !right || left->size() * right->size() > MAX_ALTERNATIVES) {
+      return {};
+    }
+    alternatives_t product;
+    for (const std::vector<klee::ref<klee::Expr>> &l : *left) {
+      for (const std::vector<klee::ref<klee::Expr>> &r : *right) {
+        product.push_back(l);
+        product.back().insert(product.back().end(), r.begin(), r.end());
+      }
+    }
+    return product;
+  };
+
+  const auto no = [](klee::ref<klee::Expr> e) { return solver_toolbox.exprBuilder->Not(e); };
+
+  if (is_bool(condition, klee::Expr::Or)) {
+    return either(condition->getKid(0), condition->getKid(1));
+  }
+  if (is_bool(condition, klee::Expr::And)) {
+    return both(condition->getKid(0), condition->getKid(1));
+  }
+  if (klee::ref<klee::Expr> inner = negated(condition); !inner.isNull()) {
+    if (is_bool(inner, klee::Expr::Or)) {
+      return both(no(inner->getKid(0)), no(inner->getKid(1)));
+    }
+    if (is_bool(inner, klee::Expr::And)) {
+      return either(no(inner->getKid(0)), no(inner->getKid(1)));
+    }
+    if (klee::ref<klee::Expr> twice = negated(inner); !twice.isNull()) {
+      return alternatives_of(twice);
+    }
+  }
+  return alternatives_t{{condition}};
+}
+
+} // namespace
+
+std::vector<std::vector<If::condition_t>> IfFactory::get_compatible_alternatives(const TNA &tna, klee::ref<klee::Expr> condition) {
+  // Without an OR the condition is one alternative, split as it always was.
+  if (!holds_or(condition)) {
+    const std::vector<If::condition_t> conditions = get_compatible_conditions(tna, condition);
+    return conditions.empty() ? std::vector<std::vector<If::condition_t>>{} : std::vector<std::vector<If::condition_t>>{conditions};
+  }
+
+  const std::optional<std::vector<std::vector<klee::ref<klee::Expr>>>> alternatives = alternatives_of(condition);
+  if (!alternatives) {
+    return {};
+  }
+
+  std::vector<std::vector<If::condition_t>> compatible;
+  for (const std::vector<klee::ref<klee::Expr>> &alternative : *alternatives) {
+    std::vector<If::condition_t> conditions;
+    for (klee::ref<klee::Expr> part : alternative) {
+      const std::vector<If::condition_t> split = get_compatible_conditions(tna, part);
+      if (split.empty()) {
+        return {};
+      }
+      conditions.insert(conditions.end(), split.begin(), split.end());
+    }
+    compatible.push_back(conditions);
+  }
+  return compatible;
+}
+
 std::vector<If::condition_t> IfFactory::get_compatible_conditions(const TNA &tna, klee::ref<klee::Expr> condition) {
   std::vector<If::condition_t> conditions;
 
+  // An OR is not a list of conditions that must all be met (get_compatible_alternatives).
+  if (holds_or(condition)) {
+    return {};
+  }
+
   for (klee::ref<klee::Expr> sub_condition : split_condition(condition)) {
-    klee::ref<klee::Expr> simplified = simplify_conditional(sub_condition);
+    klee::ref<klee::Expr> simplified = narrow_widened_comparisons(narrow_arithmetic_read_in_low_bits(simplify_conditional(sub_condition)));
 
     if (!tna.is_simple_conditional_expr(simplified)) {
       return {};
@@ -407,6 +653,23 @@ std::vector<If::condition_t> IfFactory::get_compatible_conditions(const TNA &tna
 
 namespace {
 
+// The alternatives one after the other, and how long each is (nothing for a single one).
+struct flat_alternatives_t {
+  std::vector<If::condition_t> conditions;
+  std::vector<size_t> sizes;
+};
+
+flat_alternatives_t flatten(const std::vector<std::vector<If::condition_t>> &alternatives) {
+  flat_alternatives_t flat;
+  for (const std::vector<If::condition_t> &alternative : alternatives) {
+    flat.conditions.insert(flat.conditions.end(), alternative.begin(), alternative.end());
+    if (alternatives.size() > 1) {
+      flat.sizes.push_back(alternative.size());
+    }
+  }
+  return flat;
+}
+
 // The distinct arithmetic operands the gateway needs computed ahead of it, with the op ids
 // they get, in the order of the conditions.
 std::vector<If::materialized_operand_t> get_operands_to_materialize(const BDDNode *node, const std::vector<If::condition_t> &conditions) {
@@ -426,6 +689,99 @@ std::vector<If::materialized_operand_t> get_operands_to_materialize(const BDDNod
   return operands;
 }
 
+// The ops of the comparisons a gateway cannot make, one list per such condition, in the order
+// they run: the operand that has to be computed into a field first (an unsigned comparison reads
+// its top bit), then the subtraction whose sign the gateway reads.
+struct comparison_ops_t {
+  klee::ref<klee::Expr> lhs;
+  klee::ref<klee::Expr> rhs;
+  std::vector<std::string> op_ids;
+};
+
+std::vector<comparison_ops_t> get_comparison_ops(const BDDNode *node, const std::vector<If::condition_t> &conditions) {
+  const auto computed = [](klee::ref<klee::Expr> operand) {
+    switch (operand->getKind()) {
+    case klee::Expr::Add:
+    case klee::Expr::Sub:
+    case klee::Expr::Mul:
+    case klee::Expr::UDiv:
+    case klee::Expr::URem:
+      return true;
+    default:
+      return false;
+    }
+  };
+
+  std::vector<comparison_ops_t> comparisons;
+  for (const If::condition_t &condition : conditions) {
+    const If::phv_limitation_workaround_t &workaround = condition.phv_limitation_workaround;
+    const std::string base                            = "cond_" + std::to_string(node->get_id()) + "_" + std::to_string(comparisons.size());
+    comparison_ops_t comparison{workaround.lhs, workaround.rhs, {}};
+    switch (workaround.action_helper) {
+    case If::ConditionActionHelper::None:
+      continue;
+    case If::ConditionActionHelper::CheckTopBitsForUnsignedLessThan32b:
+    case If::ConditionActionHelper::CheckTopBitsForUnsignedLessThanOrEqual32b:
+      if (computed(workaround.lhs) || computed(workaround.rhs)) {
+        comparison.op_ids.push_back(base + "_operand");
+      }
+      break;
+    case If::ConditionActionHelper::CheckSignBitForLessThan32b:
+    case If::ConditionActionHelper::CheckSignBitForLessThanOrEqual32b:
+    case If::ConditionActionHelper::CheckSignBitForGreaterThan32b:
+    case If::ConditionActionHelper::CheckSignBitForGreaterThanOrEqual32b:
+      break;
+    }
+    comparison.op_ids.push_back(base + "_diff");
+    comparisons.push_back(comparison);
+  }
+  return comparisons;
+}
+
+// Places the materialized operands, then the comparisons' ops; `comparison_actions` gets the
+// action of each of the latter. The id of the last action placed, nothing when one has no stage.
+std::optional<DS_ID> place_ahead_of_gateway(TofinoModuleFactory::ComputeStepBuilder &builder, const EP *ep, const BDDNode *node,
+                                            std::vector<If::materialized_operand_t> &operands, const std::vector<comparison_ops_t> &comparisons,
+                                            const speculations_t *speculations, std::vector<DS_ID> &comparison_actions) {
+  std::optional<DS_ID> last;
+  if (!operands.empty()) {
+    if (!TofinoModuleFactory::place_operand_ops(builder, ep, node, operands, speculations)) {
+      return {};
+    }
+    last = operands.back().action_id;
+  }
+
+  comparison_actions.clear();
+  for (const comparison_ops_t &comparison : comparisons) {
+    std::unordered_set<DS_ID> deps = TofinoContext::get_control_deps(ep, node, speculations);
+    for (klee::ref<klee::Expr> operand : {comparison.lhs, comparison.rhs}) {
+      const std::unordered_set<DS_ID> dataflow =
+          speculations ? TofinoContext::get_dataflow_deps(ep, node, operand, *speculations) : TofinoContext::get_dataflow_deps(ep, node, operand);
+      deps.insert(dataflow.begin(), dataflow.end());
+    }
+    for (const If::materialized_operand_t &operand : operands) {
+      deps.insert(operand.action_id);
+    }
+    for (const std::string &op_id : comparison.op_ids) {
+      const std::optional<DS_ID> action = builder.place({.id      = op_id,
+                                                         .kind    = ComputeOpKind::ALU,
+                                                         .width   = 32,
+                                                         .fn      = "", // never shared with another path's
+                                                         .args    = {comparison.lhs, comparison.rhs},
+                                                         .out     = nullptr,
+                                                         .in_hash = false},
+                                                        deps);
+      if (!action) {
+        return {};
+      }
+      comparison_actions.push_back(*action);
+      deps = {*action};
+      last = *action;
+    }
+  }
+  return last;
+}
+
 } // namespace
 
 std::optional<spec_impl_t> IfFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
@@ -440,24 +796,26 @@ std::optional<spec_impl_t> IfFactory::speculate(const EP *ep, const BDDNode *nod
   }
 
   // Decline branches whose condition can't be lowered onto a Tofino gateway.
-  const std::vector<If::condition_t> conditions = get_compatible_conditions(get_tna(ep), branch_node->get_condition());
+  const TofinoContext *tofino_ctx = ep->get_ctx().get_target_ctx<TofinoContext>();
+  const flat_alternatives_t flat  = flatten(get_compatible_alternatives(get_tna(ep), tofino_ctx->substituted(branch_node->get_condition())));
+  const std::vector<If::condition_t> &conditions = flat.conditions;
   if (conditions.empty()) {
     return {};
   }
 
   std::vector<If::materialized_operand_t> operands = get_operands_to_materialize(node, conditions);
-  if (operands.empty()) {
+  const std::vector<comparison_ops_t> comparisons  = get_comparison_ops(node, conditions);
+  if (operands.empty() && comparisons.empty()) {
     return spec_impl_t(decide(ep, node), speculations.ctx);
   }
 
-  // The operands are compute steps ahead of the gateway; the gateway itself ends the run.
+  // The operands and the comparisons are compute steps ahead of the gateway; the gateway itself
+  // ends the run.
+  std::vector<DS_ID> comparison_actions;
   std::optional<spec_impl_t> spec = speculate_compute_step(
       ep, node,
       [&](ComputeStepBuilder &builder) -> std::optional<DS_ID> {
-        if (!place_operand_ops(builder, ep, node, operands, &speculations)) {
-          return {};
-        }
-        return operands.back().action_id;
+        return place_ahead_of_gateway(builder, ep, node, operands, comparisons, &speculations, comparison_actions);
       },
       speculations);
   if (spec) {
@@ -478,8 +836,10 @@ std::vector<impl_t> IfFactory::process_node(const EP *ep, const BDDNode *node, S
     return {};
   }
 
-  klee::ref<klee::Expr> condition               = branch_node->get_condition();
-  const std::vector<If::condition_t> conditions = get_compatible_conditions(get_tna(ep), condition);
+  klee::ref<klee::Expr> condition = branch_node->get_condition();
+  const flat_alternatives_t flat =
+      flatten(get_compatible_alternatives(get_tna(ep), ep->get_ctx().get_target_ctx<TofinoContext>()->substituted(condition)));
+  const std::vector<If::condition_t> &conditions = flat.conditions;
 
   if (conditions.empty()) {
     return {};
@@ -489,15 +849,14 @@ std::vector<impl_t> IfFactory::process_node(const EP *ep, const BDDNode *node, S
   assert(branch_node->get_on_false() && "Branch node without on_false");
 
   std::vector<If::materialized_operand_t> operands = get_operands_to_materialize(node, conditions);
+  const std::vector<comparison_ops_t> comparisons  = get_comparison_ops(node, conditions);
+  std::vector<DS_ID> comparison_actions;
   std::unique_ptr<EP> new_ep;
-  if (operands.empty()) {
+  if (operands.empty() && comparisons.empty()) {
     new_ep = std::make_unique<EP>(*ep);
   } else {
     std::optional<compute_step_t> step = implement_compute_step(ep, node, [&](ComputeStepBuilder &builder) -> std::optional<DS_ID> {
-      if (!place_operand_ops(builder, ep, node, operands, nullptr)) {
-        return {};
-      }
-      return operands.back().action_id;
+      return place_ahead_of_gateway(builder, ep, node, operands, comparisons, nullptr, comparison_actions);
     });
     if (!step) {
       return {};
@@ -505,7 +864,7 @@ std::vector<impl_t> IfFactory::process_node(const EP *ep, const BDDNode *node, S
     new_ep = std::move(step->ep);
   }
 
-  Module *if_module   = new If(node, condition, conditions, operands);
+  Module *if_module   = new If(node, condition, conditions, operands, flat.sizes, comparison_actions);
   Module *then_module = new Then(node);
   Module *else_module = new Else(node);
 
@@ -541,12 +900,19 @@ std::unique_ptr<Module> IfFactory::create(const BDD *bdd, const Context &ctx, co
   klee::ref<klee::Expr> condition = branch_node->get_condition();
   const Tofino::TNA &tna          = ctx.get_target_ctx<TofinoContext>()->get_tna();
 
-  const std::vector<If::condition_t> conditions    = get_compatible_conditions(tna, condition);
+  const flat_alternatives_t flat = flatten(get_compatible_alternatives(tna, ctx.get_target_ctx<TofinoContext>()->substituted(condition)));
+  const std::vector<If::condition_t> &conditions   = flat.conditions;
   std::vector<If::materialized_operand_t> operands = get_operands_to_materialize(node, conditions);
   for (If::materialized_operand_t &operand : operands) {
     operand.action_id = ctx.get_target_ctx<TofinoContext>()->find_compute_action(operand.op_id);
   }
-  return std::make_unique<If>(node, condition, conditions, operands);
+  std::vector<DS_ID> comparison_actions;
+  for (const comparison_ops_t &comparison : get_comparison_ops(node, conditions)) {
+    for (const std::string &op_id : comparison.op_ids) {
+      comparison_actions.push_back(ctx.get_target_ctx<TofinoContext>()->find_compute_action(op_id));
+    }
+  }
+  return std::make_unique<If>(node, condition, conditions, operands, flat.sizes, comparison_actions);
 }
 
 } // namespace Tofino

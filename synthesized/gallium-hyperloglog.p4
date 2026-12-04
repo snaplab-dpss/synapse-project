@@ -43,8 +43,9 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
-  bit<32> find_first_set_bit_7_out;
+  bit<32> find_first_set_bit_9063044a_0_out;
   bit<32> hll_hash0;
   bit<32> dev;
 
@@ -105,8 +106,8 @@ struct synapse_ingress_metadata_t {
   // dropped on the strength of this, after the table and outside its actions, because a packet
   // that still has the egress ahead of it must keep them: the egress parser extracts them.
   bit<2> leaving;
-  bit<32> find_first_set_bit_7_key;
-  bit<32> find_first_set_bit_7_out;
+  bit<32> find_first_set_bit_9063044a_0_key;
+  bit<32> find_first_set_bit_9063044a_0_out;
   bit<16> pkt_len;
   bit<1> pc_4;
 
@@ -381,47 +382,47 @@ control Ingress(
       hdr.hdr1.data4[7:0]
       });
   }
-  action find_first_set_bit_7_get_value(bit<32> v) {
-    meta.find_first_set_bit_7_out = v;
+  action find_first_set_bit_9063044a_0_get_value(bit<32> v) {
+    meta.find_first_set_bit_9063044a_0_out = v;
   }
-  table find_first_set_bit_7 {
-    key = { meta.find_first_set_bit_7_key: ternary; }
-    actions = { find_first_set_bit_7_get_value; }
+  table find_first_set_bit_9063044a_0 {
+    key = { meta.find_first_set_bit_9063044a_0_key: ternary; }
+    actions = { find_first_set_bit_9063044a_0_get_value; }
     size = 37;
-    default_action = find_first_set_bit_7_get_value(0);
+    default_action = find_first_set_bit_9063044a_0_get_value(0);
     const entries = {
-      32w1 &&& 32w1 : find_first_set_bit_7_get_value(1);
-      32w2 &&& 32w3 : find_first_set_bit_7_get_value(2);
-      32w4 &&& 32w7 : find_first_set_bit_7_get_value(3);
-      32w8 &&& 32w15 : find_first_set_bit_7_get_value(4);
-      32w16 &&& 32w31 : find_first_set_bit_7_get_value(5);
-      32w32 &&& 32w63 : find_first_set_bit_7_get_value(6);
-      32w64 &&& 32w127 : find_first_set_bit_7_get_value(7);
-      32w128 &&& 32w255 : find_first_set_bit_7_get_value(8);
-      32w256 &&& 32w511 : find_first_set_bit_7_get_value(9);
-      32w512 &&& 32w1023 : find_first_set_bit_7_get_value(10);
-      32w1024 &&& 32w2047 : find_first_set_bit_7_get_value(11);
-      32w2048 &&& 32w4095 : find_first_set_bit_7_get_value(12);
-      32w4096 &&& 32w8191 : find_first_set_bit_7_get_value(13);
-      32w8192 &&& 32w16383 : find_first_set_bit_7_get_value(14);
-      32w16384 &&& 32w32767 : find_first_set_bit_7_get_value(15);
-      32w32768 &&& 32w65535 : find_first_set_bit_7_get_value(16);
-      32w65536 &&& 32w131071 : find_first_set_bit_7_get_value(17);
-      32w131072 &&& 32w262143 : find_first_set_bit_7_get_value(18);
-      32w262144 &&& 32w524287 : find_first_set_bit_7_get_value(19);
-      32w524288 &&& 32w1048575 : find_first_set_bit_7_get_value(20);
-      32w1048576 &&& 32w2097151 : find_first_set_bit_7_get_value(21);
-      32w2097152 &&& 32w4194303 : find_first_set_bit_7_get_value(22);
-      32w4194304 &&& 32w8388607 : find_first_set_bit_7_get_value(23);
-      32w8388608 &&& 32w16777215 : find_first_set_bit_7_get_value(24);
-      32w16777216 &&& 32w33554431 : find_first_set_bit_7_get_value(25);
-      32w33554432 &&& 32w67108863 : find_first_set_bit_7_get_value(26);
-      32w67108864 &&& 32w134217727 : find_first_set_bit_7_get_value(27);
-      32w134217728 &&& 32w268435455 : find_first_set_bit_7_get_value(28);
-      32w268435456 &&& 32w536870911 : find_first_set_bit_7_get_value(29);
-      32w536870912 &&& 32w1073741823 : find_first_set_bit_7_get_value(30);
-      32w1073741824 &&& 32w2147483647 : find_first_set_bit_7_get_value(31);
-      32w2147483648 &&& 32w4294967295 : find_first_set_bit_7_get_value(32);
+      32w1 &&& 32w1 : find_first_set_bit_9063044a_0_get_value(1);
+      32w2 &&& 32w3 : find_first_set_bit_9063044a_0_get_value(2);
+      32w4 &&& 32w7 : find_first_set_bit_9063044a_0_get_value(3);
+      32w8 &&& 32w15 : find_first_set_bit_9063044a_0_get_value(4);
+      32w16 &&& 32w31 : find_first_set_bit_9063044a_0_get_value(5);
+      32w32 &&& 32w63 : find_first_set_bit_9063044a_0_get_value(6);
+      32w64 &&& 32w127 : find_first_set_bit_9063044a_0_get_value(7);
+      32w128 &&& 32w255 : find_first_set_bit_9063044a_0_get_value(8);
+      32w256 &&& 32w511 : find_first_set_bit_9063044a_0_get_value(9);
+      32w512 &&& 32w1023 : find_first_set_bit_9063044a_0_get_value(10);
+      32w1024 &&& 32w2047 : find_first_set_bit_9063044a_0_get_value(11);
+      32w2048 &&& 32w4095 : find_first_set_bit_9063044a_0_get_value(12);
+      32w4096 &&& 32w8191 : find_first_set_bit_9063044a_0_get_value(13);
+      32w8192 &&& 32w16383 : find_first_set_bit_9063044a_0_get_value(14);
+      32w16384 &&& 32w32767 : find_first_set_bit_9063044a_0_get_value(15);
+      32w32768 &&& 32w65535 : find_first_set_bit_9063044a_0_get_value(16);
+      32w65536 &&& 32w131071 : find_first_set_bit_9063044a_0_get_value(17);
+      32w131072 &&& 32w262143 : find_first_set_bit_9063044a_0_get_value(18);
+      32w262144 &&& 32w524287 : find_first_set_bit_9063044a_0_get_value(19);
+      32w524288 &&& 32w1048575 : find_first_set_bit_9063044a_0_get_value(20);
+      32w1048576 &&& 32w2097151 : find_first_set_bit_9063044a_0_get_value(21);
+      32w2097152 &&& 32w4194303 : find_first_set_bit_9063044a_0_get_value(22);
+      32w4194304 &&& 32w8388607 : find_first_set_bit_9063044a_0_get_value(23);
+      32w8388608 &&& 32w16777215 : find_first_set_bit_9063044a_0_get_value(24);
+      32w16777216 &&& 32w33554431 : find_first_set_bit_9063044a_0_get_value(25);
+      32w33554432 &&& 32w67108863 : find_first_set_bit_9063044a_0_get_value(26);
+      32w67108864 &&& 32w134217727 : find_first_set_bit_9063044a_0_get_value(27);
+      32w134217728 &&& 32w268435455 : find_first_set_bit_9063044a_0_get_value(28);
+      32w268435456 &&& 32w536870911 : find_first_set_bit_9063044a_0_get_value(29);
+      32w536870912 &&& 32w1073741823 : find_first_set_bit_9063044a_0_get_value(30);
+      32w1073741824 &&& 32w2147483647 : find_first_set_bit_9063044a_0_get_value(31);
+      32w2147483648 &&& 32w4294967295 : find_first_set_bit_9063044a_0_get_value(32);
     }
   }
 
@@ -456,14 +457,14 @@ control Ingress(
             bit<32> hll_hash0 = hash_6_value;
             // EP node  60:FindFirstSetBit
             // BDD node 7:find_first_set_bit
-            meta.find_first_set_bit_7_key = (hll_hash0) & (32w0x000fffff);
-            find_first_set_bit_7.apply();
+            meta.find_first_set_bit_9063044a_0_key = (hll_hash0) & (32w0x000fffff);
+            find_first_set_bit_9063044a_0.apply();
             // EP node  125:SendToController
             // BDD node 8:vector_borrow
             fwd_op = fwd_op_t.FORWARD_TO_CPU;
             build_cpu_hdr(0);
             hdr.cpu.time = meta.time;
-            hdr.cpu.find_first_set_bit_7_out = meta.find_first_set_bit_7_out;
+            hdr.cpu.find_first_set_bit_9063044a_0_out = meta.find_first_set_bit_9063044a_0_out;
             hdr.cpu.hll_hash0 = hll_hash0;
             hdr.cpu.dev = meta.dev;
           }

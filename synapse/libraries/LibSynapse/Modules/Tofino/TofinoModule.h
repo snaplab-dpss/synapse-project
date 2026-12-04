@@ -30,6 +30,37 @@ struct map_table_data_t {
   TimeAware time_aware;
 };
 
+struct cache_table_data_t {
+  addr_t obj;
+  u32 capacity;
+  klee::ref<klee::Expr> original_key;
+  std::vector<klee::ref<klee::Expr>> keys;
+  klee::ref<klee::Expr> value;
+  std::optional<symbol_t> hit; // of a lookup
+};
+
+struct decision_tree_data_t {
+  addr_t obj;
+  u32 capacity;
+  std::vector<u32> max_bins;
+  std::vector<klee::ref<klee::Expr>> features; // one 32-bit value per feature
+  klee::ref<klee::Expr> prediction;
+};
+
+// What a vector_return makes of the cell its borrow read, when that is one register action.
+enum class RegisterModificationKind {
+  Add,   // cell + operand; the action returns the cell as it was
+  Min,   // min(cell, operand); the action returns the new cell
+  Max,   // max(cell, operand); the action returns the new cell
+  Write, // operand, whatever the cell held; the action returns the cell as it was
+};
+
+struct register_modification_t {
+  RegisterModificationKind kind;
+  klee::ref<klee::Expr> operand; // at the cell's width
+  const LibBDD::Call *absorbed;  // the min/max call between the borrow and the return, for Min and Max
+};
+
 struct map_set_table_data_t {
   addr_t obj;
   u32 capacity;
@@ -212,6 +243,11 @@ public:
   static bool place_operand_ops(ComputeStepBuilder &builder, const EP *ep, const BDDNode *node, std::vector<compute_operand_t> &operands,
                                 const speculations_t *speculations);
 
+  // Charges the table bf-p4c makes of statements outside data-structure tables (forwarding,
+  // rewrites); placement only, the generator emits nothing for it.
+  static std::optional<DS_ID> place_statements(ComputeStepBuilder &builder, const EP *ep, const BDDNode *node, const std::string &id,
+                                               const std::vector<klee::ref<klee::Expr>> &reads, const speculations_t *speculations);
+
   // Placement dependencies of an op reading `exprs` (plain ones: their producers; computed
   // ones: their actions).
   static std::unordered_set<DS_ID> get_op_deps(const EP *ep, const BDDNode *node, const std::vector<klee::ref<klee::Expr>> &plain,
@@ -254,6 +290,45 @@ public:
   static bool can_build_or_reuse_map_table(const EP *ep, const BDDNode *node, const map_table_data_t &data);
 
   // ======================================================================
+  //  Cache Table
+  // ======================================================================
+
+  // Only a lookup gets a match table of its own.
+  static CacheTable *build_or_reuse_cache_table(const EP *ep, const BDDNode *node, const cache_table_data_t &data, bool lookup);
+  static bool can_build_or_reuse_cache_table(const EP *ep, const BDDNode *node, const cache_table_data_t &data, bool lookup);
+
+  // ======================================================================
+  //  Register modifications
+  // ======================================================================
+
+  // The one register action (add, min, max or write) a borrow..return pair amounts to, if any.
+  static std::optional<register_modification_t> get_register_modification(const LibBDD::Call *vector_return);
+  // A plain update exposes only the written value; these need the old cell.
+  static bool reads_old_cell_later(const LibBDD::Call *vector_return);
+  static bool reads_written_cell_later(const LibBDD::Call *vector_return);
+  static bool is_absorbed_by_register_modification(const BDDNode *node);
+
+  // ======================================================================
+  //  Decision Tree Tables
+  // ======================================================================
+
+  static decision_tree_data_t get_decision_tree_data(const Context &ctx, const LibBDD::Call *decision_tree_predict);
+  // Trees consulted at the same point of the processing share one set of tables (they never serve
+  // the same packet). `deps` defaults to get_stateful_deps.
+  static DecisionTreeTables *build_or_reuse_decision_tree_tables(const EP *ep, const BDDNode *node, const decision_tree_data_t &data,
+                                                                 const std::optional<std::unordered_set<DS_ID>> &deps = {});
+  static bool can_build_or_reuse_decision_tree_tables(const EP *ep, const BDDNode *node, const decision_tree_data_t &data,
+                                                      const std::optional<std::unordered_set<DS_ID>> &deps = {});
+  // An If whose other arm predicts with the same tables is not skipped (they'd be applied twice).
+  static std::unordered_set<bdd_node_id_t> get_ifs_skipped_by_prediction(const EP *ep, const BDDNode *node, const decision_tree_data_t &data,
+                                                                         const speculations_t *speculations, const EPNode *from = nullptr);
+  // An If whose other arm computes the same hash is not skipped (it'd be applied twice).
+  static std::unordered_set<bdd_node_id_t> get_ifs_skipped_by_hash(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in,
+                                                                   const EPNode *from = nullptr);
+  // A hash reads no state: only its input's producers and its guards.
+  static std::unordered_set<DS_ID> get_hash_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in);
+
+  // ======================================================================
   //  Map Set Table
   // ======================================================================
 
@@ -286,8 +361,14 @@ public:
   // ======================================================================
 
   static DS_ID build_vector_register_id(addr_t obj);
-  static VectorRegister *build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data);
-  static bool can_build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data);
+  // `deps` defaults to get_stateful_deps.
+  static VectorRegister *build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data,
+                                                        const std::optional<std::unordered_set<DS_ID>> &deps = {});
+  static bool can_build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data,
+                                                 const std::optional<std::unordered_set<DS_ID>> &deps = {});
+  // Only what produced the values the access reads, and its guards: registers that don't read each
+  // other's results are independent, whatever order the program touches them in.
+  static std::unordered_set<DS_ID> get_register_access_deps(const EP *ep, const BDDNode *node, const std::vector<klee::ref<klee::Expr>> &reads);
 
   // ======================================================================
   //  FCFS Cached Table

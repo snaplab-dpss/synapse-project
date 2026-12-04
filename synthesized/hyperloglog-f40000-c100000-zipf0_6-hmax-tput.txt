@@ -7,20 +7,20 @@ Args:
   Profile file:       hyperloglog-f40000-c100000-zipf0_6.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,2'250'000'000,41,-11,-1'072'768,0>
+  Score: <0,2'250'000'000,41,-12,-1'068'096,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 41 / 41
-  Stages: 11
-  Memory Usage: 1072768 bits
+  Stages: 12
+  Memory Usage: 1068096 bits
 
 Stateful Implementations:
   1251982962688: Tofino::VectorRegister
@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       0 seconds
+  Elapsed time:       1 seconds
   Steps:              41
   Backtracks:         0
   Search space size:  155
@@ -123,9 +123,9 @@ Search Metadata:
     Node 61: 0
 
 Global Stats:
-  Num phase 1 speculations: 1'998 (100%)
-  Num phase 2 speculations: 13 (0.650651%)
-  Num speculated modules:   27'026
+  Num phase 1 speculations: 4'036 (100%)
+  Num phase 2 speculations: 24 (0.594648%)
+  Num speculated modules:   68'201
   Num EPs generated:        155
 
 Switch placement:
@@ -149,7 +149,7 @@ MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [find_first_set_bit_7]
+Objs: [find_first_set_bit_9063044a_0]
 -------------------------------------
 -------------------------------------
 Stage 2
@@ -169,7 +169,7 @@ MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [power_of_two_12]
+Objs: [power_of_two_ff2d99cd_0]
 -------------------------------------
 -------------------------------------
 Stage 4
@@ -179,7 +179,7 @@ MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [power_of_two_13]
+Objs: [power_of_two_ff2d99cd_1]
 -------------------------------------
 -------------------------------------
 Stage 5
@@ -226,20 +226,30 @@ Stage 9
 SRAM: 16'388/1'310'720 B (1.25031%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'388/786'432 B (2.08384%)
-Logical IDs: 3/16
+Logical IDs: 7/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [vector_register_1251982962688_0]
+Objs: [compute_forward_31,compute_forward_44,compute_rewrite_30,compute_rewrite_43,vector_register_1251982962688_0]
 -------------------------------------
 -------------------------------------
 Stage 10
-SRAM: 1'168/1'310'720 B (0.0891113%)
+SRAM: 584/1'310'720 B (0.0445557%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 7/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [compute_forward_25,compute_forward_28,compute_forward_38,compute_forward_41,compute_rewrite_27,compute_rewrite_40,ln_5c875c9c_0]
+-------------------------------------
+-------------------------------------
+Stage 11
+SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
-Exact Match Crossbar: 8/128 B (6.25%)
-Objs: [ln_22,ln_35]
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_rewrite_24,compute_rewrite_37]
 -------------------------------------
 ==========================================================
 ========================================================

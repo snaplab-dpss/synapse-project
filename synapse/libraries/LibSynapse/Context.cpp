@@ -209,6 +209,21 @@ void Context::bdd_pre_processing_get_ds_configs(const BDD *bdd) {
       S().lpm_configs[addr]     = cfg;
       continue;
     }
+
+    if (call.function_name == "cache_allocate") {
+      klee::ref<klee::Expr> obj = call.args.at("cache_out").out;
+      const addr_t addr         = expr_addr_to_obj_addr(obj);
+      const cache_config_t cfg  = get_cache_config_from_bdd(*bdd, addr);
+      S().cache_configs[addr]   = cfg;
+      continue;
+    }
+
+    if (call.function_name == "decision_tree_allocate") {
+      klee::ref<klee::Expr> obj       = call.args.at("tree_out").out;
+      const addr_t addr               = expr_addr_to_obj_addr(obj);
+      S().decision_tree_configs[addr] = get_decision_tree_config_from_bdd(*bdd, addr);
+      continue;
+    }
   }
 }
 
@@ -577,6 +592,16 @@ const lpm_config_t &Context::get_lpm_config(addr_t addr) const {
   return S().lpm_configs.at(addr);
 }
 
+const decision_tree_config_t &Context::get_decision_tree_config(addr_t addr) const {
+  assert(S().decision_tree_configs.find(addr) != S().decision_tree_configs.end() && "Decision tree not found");
+  return S().decision_tree_configs.at(addr);
+}
+
+const cache_config_t &Context::get_cache_config(addr_t addr) const {
+  assert(S().cache_configs.find(addr) != S().cache_configs.end() && "Cache not found");
+  return S().cache_configs.at(addr);
+}
+
 std::optional<map_coalescing_objs_t> Context::get_map_coalescing_objs(addr_t obj) const {
   for (const map_coalescing_objs_t &candidate : S().coalescing_candidates) {
     bool match = false;
@@ -765,6 +790,12 @@ std::ostream &operator<<(std::ostream &os, DSImpl impl) {
   case DSImpl::Tofino_LPM:
     os << "Tofino::LPM";
     break;
+  case DSImpl::Tofino_CacheTable:
+    os << "Tofino::CacheTable";
+    break;
+  case DSImpl::Tofino_DecisionTreeTables:
+    os << "Tofino::DecisionTreeTables";
+    break;
   case DSImpl::Controller_DoubleChain:
     os << "Controller::Dchain";
     break;
@@ -785,6 +816,12 @@ std::ostream &operator<<(std::ostream &os, DSImpl impl) {
     break;
   case DSImpl::Controller_LPM:
     os << "Controller::LPM";
+    break;
+  case DSImpl::Controller_Cache:
+    os << "Controller::Cache";
+    break;
+  case DSImpl::Controller_DecisionTree:
+    os << "Controller::DecisionTree";
     break;
   case DSImpl::Controller_TokenBucket:
     os << "Controller::TB";

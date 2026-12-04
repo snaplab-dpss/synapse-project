@@ -1,4 +1,5 @@
 #include <LibSynapse/Modules/Tofino/VectorRegisterUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
 #include <LibSynapse/ExecutionPlan.h>
 
 namespace LibSynapse {
@@ -48,6 +49,14 @@ bool write_value_is_compatible(const vector_register_data_t &d) {
 
 } // namespace
 
+bool VectorRegisterUpdateFactory::value_fits(const Call *vector_return) {
+  const call_t &borrow = vector_return->get_vector_borrow_from_return()->get_call();
+  vector_register_data_t data;
+  data.value       = borrow.extra_vars.at("borrowed_cell").second;
+  data.write_value = vector_return->get_call().args.at("value").in;
+  return write_value_is_compatible(data);
+}
+
 std::optional<spec_impl_t> VectorRegisterUpdateFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
   if (node->get_type() != BDDNodeType::Call) {
     return {};
@@ -64,6 +73,11 @@ std::optional<spec_impl_t> VectorRegisterUpdateFactory::speculate(const EP *ep, 
     return {};
   }
 
+  // An update that must hand back the cell as it was, or its min/max, is another module's.
+  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
+    return {};
+  }
+
   const Call *vector_borrow = vector_return->get_vector_borrow_from_return();
 
   const vector_register_data_t vector_register_data = get_vector_register_data(ep->get_ctx(), vector_borrow, vector_return);
@@ -76,19 +90,24 @@ std::optional<spec_impl_t> VectorRegisterUpdateFactory::speculate(const EP *ep, 
     return {};
   }
 
-  if (!can_build_or_reuse_vector_register(ep, vector_borrow, vector_register_data)) {
+  const std::unordered_set<DS_ID> deps = get_register_access_deps(ep, vector_borrow, {vector_register_data.index, vector_register_data.write_value});
+  if (!can_build_or_reuse_vector_register(ep, vector_borrow, vector_register_data, deps)) {
     return {};
   }
 
-  if (was_ds_already_used(ep->get_leaf_ep_node_from_bdd_node(node), speculations, node, vector_register_data.obj, DSImpl::Tofino_VectorRegister,
-                          build_vector_register_id(vector_register_data.obj))) {
-    return {};
-  }
+  // A register is touched once per pass: a second access is one more lap for this node's traffic.
+  const bool requires_recirculation = was_ds_already_used(ep->get_leaf_ep_node_from_bdd_node(node), speculations, node, vector_register_data.obj,
+                                                          DSImpl::Tofino_VectorRegister, build_vector_register_id(vector_register_data.obj));
 
   Context new_ctx = speculations.ctx;
+  if (requires_recirculation) {
+    new_ctx.get_mutable_perf_oracle().add_recirculated_traffic(
+        ep->get_speculative_node_egress(new_ctx.get_profiler().get_hr(node), node, speculations));
+  }
   new_ctx.save_ds_impl(node->get_id(), vector_register_data.obj, DSImpl::Tofino_VectorRegister);
 
   spec_impl_t spec_impl(decide(ep, node), new_ctx);
+  spec_impl.recirculated = requires_recirculation;
   return spec_impl;
 }
 
@@ -108,6 +127,11 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
     return {};
   }
 
+  // An update that must hand back the cell as it was, or its min/max, is another module's.
+  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
+    return {};
+  }
+
   const Call *vector_borrow                         = vector_return->get_vector_borrow_from_return();
   const vector_register_data_t vector_register_data = get_vector_register_data(ep->get_ctx(), vector_borrow, vector_return);
 
@@ -119,7 +143,8 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
     return {};
   }
 
-  VectorRegister *vector_register = build_or_reuse_vector_register(ep, vector_borrow, vector_register_data);
+  const std::unordered_set<DS_ID> deps = get_register_access_deps(ep, node, {vector_register_data.index, vector_register_data.write_value});
+  VectorRegister *vector_register      = build_or_reuse_vector_register(ep, vector_borrow, vector_register_data, deps);
 
   if (!vector_register) {
     return {};
@@ -140,7 +165,7 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
   ctx.save_ds_impl(node->get_id(), vector_register_data.obj, DSImpl::Tofino_VectorRegister);
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register);
+  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register, deps);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});
@@ -163,6 +188,11 @@ std::unique_ptr<Module> VectorRegisterUpdateFactory::create(const BDD *bdd, cons
   }
 
   if (!vector_return->is_vector_write()) {
+    return {};
+  }
+
+  // An update that must hand back the cell as it was, or its min/max, is another module's.
+  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
     return {};
   }
 

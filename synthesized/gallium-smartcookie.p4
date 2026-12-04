@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> bf_1249835474944_estimate;
   bit<32> dev;
@@ -148,10 +149,10 @@ struct synapse_ingress_metadata_t {
   // dropped on the strength of this, after the table and outside its actions, because a packet
   // that still has the egress ahead of it must keep them: the egress parser extracts them.
   bit<2> leaving;
-  bit<1> shared_run_0;
   bit<32> bf_1249835474944_estimate;
   bit<8> bf_1249835474944_row_hits;
   bit<32> vector_reg_value0;
+  bit<32> vector_reg_value1;
   bit<32> op_lshr_457_out;
   bit<16> pkt_len;
   bit<1> pc_3;
@@ -544,7 +545,7 @@ control Ingress(
 
   Register<bit<32>,_>(1, 0) vector_register_1247687987200_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_1682 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_1711 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
@@ -653,13 +654,20 @@ control Ingress(
     }));
   }
 
+
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_59601 = {
+    void apply(inout bit<32> value, out bit<32> out_value) {
+      out_value = value;
+    }
+  };
+
+
   action compute_op_lshr_457() {
     meta.op_lshr_457_out = meta.time;
   }
 
 
   apply {
-    meta.shared_run_0 = 0;
     meta.pkt_len = 0;
     if (hdr.hdr1.isValid()) {
       meta.pkt_len = hdr.hdr1.data0[15:0] + 14;
@@ -695,7 +703,7 @@ control Ingress(
               if (meta.pc_6 == 1) {
                 // EP node  75:Then
                 // BDD node 6:if
-                // EP node  61251:Forward
+                // EP node  67394:Forward
                 // BDD node 9:FORWARD
                 @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
               } else {
@@ -716,6 +724,19 @@ control Ingress(
                       // BDD node 12:if
                       // EP node  389:If
                       // BDD node 13:if
+                      compute_rotate_left_107();
+                      compute_rotate_left_108_x();
+                      compute_rotate_left_108_x_k();
+                      compute_rotate_left_108();
+                      compute_rotate_left_110();
+                      compute_rotate_left_111();
+                      compute_rotate_left_111_k();
+                      compute_rotate_left_112();
+                      compute_rotate_left_113();
+                      compute_rotate_left_115();
+                      compute_rotate_left_116();
+                      compute_rotate_left_117();
+                      compute_rotate_left_118();
                       if ((32w0x00000000) == (((bit<32>)(hdr.hdr2.data3[7:0])) & (32w0x00000002))){
                         // EP node  390:Then
                         // BDD node 13:if
@@ -735,7 +756,6 @@ control Ingress(
                           // BDD node 15:if
                           // EP node  28656:RotateLeft
                           // BDD node 16:rotate_left
-                          meta.shared_run_0 = 1;
                           // EP node  29472:RotateLeft
                           // BDD node 17:rotate_left
                           // EP node  30225:RotateLeft
@@ -813,14 +833,13 @@ control Ingress(
                         if ((32w0x00000000) == (((bit<32>)(hdr.hdr2.data3[7:0])) & (32w0x00000010))){
                           // EP node  1442:Then
                           // BDD node 104:if
-                          // EP node  1682:VectorRegisterLookup
+                          // EP node  1711:VectorRegisterLookup
                           // BDD node 105:vector_borrow
-                          meta.vector_reg_value0 = vector_register_1247687987200_0_read_1682.execute(32w0x00000000);
+                          meta.vector_reg_value0 = vector_register_1247687987200_0_read_1711.execute(32w0x00000000);
                           // EP node  2205:Ignore
                           // BDD node 106:vector_return
                           // EP node  2528:RotateLeft
                           // BDD node 107:rotate_left
-                          meta.shared_run_0 = 1;
                           // EP node  2862:RotateLeft
                           // BDD node 108:rotate_left
                           // EP node  3173:RotateLeft
@@ -887,25 +906,10 @@ control Ingress(
                         } else {
                           // EP node  1443:Else
                           // BDD node 104:if
-                          // EP node  63368:Drop
+                          // EP node  70011:Drop
                           // BDD node 187:DROP
                           fwd_op = fwd_op_t.DROP;
                         }
-                      }
-                      if (meta.shared_run_0 == 1) {
-                        compute_rotate_left_107();
-                        compute_rotate_left_108_x();
-                        compute_rotate_left_108_x_k();
-                        compute_rotate_left_108();
-                        compute_rotate_left_110();
-                        compute_rotate_left_111();
-                        compute_rotate_left_111_k();
-                        compute_rotate_left_112();
-                        compute_rotate_left_113();
-                        compute_rotate_left_115();
-                        compute_rotate_left_116();
-                        compute_rotate_left_117();
-                        compute_rotate_left_118();
                       }
                     } else {
                       // EP node  278:Else
@@ -934,51 +938,52 @@ control Ingress(
                 } else {
                   // EP node  124:Else
                   // BDD node 10:if
-                  // EP node  61509:ParserReject
+                  // EP node  67680:ParserReject
                   // BDD node 200:DROP
                 }
               }
             } else {
               // EP node  40:Else
               // BDD node 5:if
-              // EP node  56607:ParserCondition
+              // EP node  56247:ParserCondition
               // BDD node 201:if
               if (meta.pc_201 == 1) {
-                // EP node  56608:Then
+                // EP node  56248:Then
                 // BDD node 201:if
-                // EP node  58344:ParserExtraction
+                // EP node  56617:ParserExtraction
                 // BDD node 202:packet_borrow_next_chunk
                 if(hdr.hdr3.isValid()) {
-                  // EP node  60480:If
+                  // EP node  57235:If
                   // BDD node 203:if
                   if ((16w0x0000) == (meta.dev[15:0])){
-                    // EP node  60481:Then
+                    // EP node  57236:Then
                     // BDD node 203:if
-                    // EP node  62298:ParserCondition
+                    // EP node  57744:ParserCondition
                     // BDD node 204:if
                     if (meta.pc_204 == 1) {
-                      // EP node  62299:Then
+                      // EP node  57745:Then
                       // BDD node 204:if
-                      // EP node  63772:ParserCondition
+                      // EP node  58265:ParserCondition
                       // BDD node 205:if
                       if (meta.pc_205 == 1) {
-                        // EP node  63773:Then
+                        // EP node  58266:Then
                         // BDD node 205:if
-                        // EP node  69930:Forward
+                        // EP node  70893:Forward
                         // BDD node 209:FORWARD
                         @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                       } else {
-                        // EP node  63774:Else
+                        // EP node  58267:Else
                         // BDD node 205:if
-                        // EP node  65573:ParserExtraction
+                        // EP node  58798:ParserExtraction
                         // BDD node 210:packet_borrow_next_chunk
                         if(hdr.hdr4.isValid()) {
-                          // EP node  67386:Ignore
+                          // EP node  59601:VectorRegisterLookup
                           // BDD node 211:vector_borrow
-                          // EP node  69215:ArithmeticOp
+                          meta.vector_reg_value1 = vector_register_1247687987200_0_read_59601.execute(32w0x00000000);
+                          // EP node  60009:ArithmeticOp
                           // BDD node 457:op_lshr
                           compute_op_lshr_457();
-                          // EP node  70222:SendToController
+                          // EP node  60424:SendToController
                           // BDD node 212:vector_return
                           fwd_op = fwd_op_t.FORWARD_TO_CPU;
                           build_cpu_hdr(2);
@@ -987,24 +992,24 @@ control Ingress(
                         }
                       }
                     } else {
-                      // EP node  62300:Else
+                      // EP node  57746:Else
                       // BDD node 204:if
-                      // EP node  69644:Forward
+                      // EP node  70597:Forward
                       // BDD node 221:FORWARD
                       @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                     }
                   } else {
-                    // EP node  60482:Else
+                    // EP node  57237:Else
                     // BDD node 203:if
-                    // EP node  68508:Forward
+                    // EP node  70303:Forward
                     // BDD node 225:FORWARD
                     @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                   }
                 }
               } else {
-                // EP node  56609:Else
+                // EP node  56249:Else
                 // BDD node 201:if
-                // EP node  63100:Forward
+                // EP node  68410:Forward
                 // BDD node 228:FORWARD
                 @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
               }
@@ -1013,7 +1018,7 @@ control Ingress(
         } else {
           // EP node  7:Else
           // BDD node 3:if
-          // EP node  58096:ParserReject
+          // EP node  64109:ParserReject
           // BDD node 230:DROP
         }
       }

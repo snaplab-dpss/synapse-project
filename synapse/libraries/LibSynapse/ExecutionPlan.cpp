@@ -1,3 +1,4 @@
+#include <LibSynapse/SpeculationScope.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibSynapse/Modules/Module.h>
 #include <LibSynapse/Modules/ModuleFactory.h>
@@ -853,6 +854,12 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
                                      const std::list<speculation_target_t> &speculation_target_nodes, SpeculationStrategy strategy) const {
   std::optional<spec_impl_t> best;
 
+  // The time the modules take to speculate: the whole loop but the comparisons, which speculate
+  // further nodes themselves. Clocked once per node, not once per module tried: most modules
+  // decline at once, and the clock reads cost the search a tenth of its time.
+  const steady_clock::time_point modules_begin = steady_clock::now();
+  steady_clock::duration comparing{0};
+
   // const bool dbg_condition = strategy == SpeculationStrategy::WithLookahead && (id == 1 && (speculation_target.node->get_id() == 13));
 
   // if (dbg_condition) {
@@ -874,13 +881,13 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
       //   std::cerr << "Trying module " << modgen->get_name() << "...\n";
       // }
 
-      steady_clock::time_point begin        = steady_clock::now();
-      const std::optional<spec_impl_t> spec = modgen->speculate(this, speculation_target.node, speculations);
-      steady_clock::time_point end          = steady_clock::now();
-
-      GlobalStats::time_speculating_per_factory[modgen->get_name()] += duration_cast<microseconds>(end - begin).count();
+      std::optional<spec_impl_t> speculated;
+      {
+        const SpeculationScope speculating;
+        speculated = modgen->speculate(this, speculation_target.node, speculations);
+      }
+      const std::optional<spec_impl_t> &spec = speculated;
       if (!spec.has_value()) {
-        GlobalStats::total_time_spent_speculating += duration_cast<microseconds>(end - begin).count();
         continue;
       }
 
@@ -891,7 +898,7 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
       // }
 
       if (!best.has_value()) {
-        best = *spec;
+        best = std::move(speculated);
         // if (dbg_condition) {
         //   std::cerr << "\t* Set as best\n";
         // }
@@ -922,10 +929,12 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
       //   std::cerr << ")\n";
       // }
 
+      const steady_clock::time_point compare_begin = steady_clock::now();
       const bool is_better = is_better_speculation(speculations, *best, *spec, speculation_target, ingress, speculation_target_nodes, strategy);
+      comparing += steady_clock::now() - compare_begin;
 
       if (is_better) {
-        best = *spec;
+        best = std::move(speculated);
       }
 
       // if (dbg_condition) {
@@ -937,6 +946,8 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
       // }
     }
   }
+
+  GlobalStats::total_time_spent_speculating += duration_cast<microseconds>(steady_clock::now() - modules_begin - comparing).count();
 
   if (!best.has_value()) {
     speculations.ctx.debug();
@@ -956,7 +967,7 @@ spec_impl_t EP::get_best_speculation(const speculation_target_t &speculation_tar
   //   dbg_pause();
   // }
 
-  return *best;
+  return std::move(*best);
 }
 
 speculations_t EP::speculate(const speculations_t &speculations, std::list<speculation_target_t> speculation_target_nodes, pps_t ingress,
@@ -981,10 +992,7 @@ speculations_t EP::speculate(const speculations_t &speculations, std::list<specu
       GlobalStats::hot_nodes_speculated_to_controller[speculation_target.node->get_id()]++;
     }
 
-    const steady_clock::time_point t_append = steady_clock::now();
     complete_speculation.append(speculation);
-    const steady_clock::time_point t_affected = steady_clock::now();
-    GlobalStats::time_spec_append += duration_cast<microseconds>(t_affected - t_append).count();
 
     if (speculation.next_target.has_value()) {
       std::unordered_set<const BDDNode *> affected_nodes;
@@ -998,13 +1006,9 @@ speculations_t EP::speculate(const speculations_t &speculations, std::list<specu
         }
       }
     }
-    const steady_clock::time_point t_remove = steady_clock::now();
-    GlobalStats::time_spec_affected += duration_cast<microseconds>(t_remove - t_affected).count();
-
     speculation_target_nodes.remove_if([&speculation](const speculation_target_t &st) {
       return speculation.skip.contains(st.node->get_id()) || (st.target == TargetType::Controller && st.node->get_type() != BDDNodeType::Route);
     });
-    GlobalStats::time_spec_remove += duration_cast<microseconds>(steady_clock::now() - t_remove).count();
   }
 
   return complete_speculation;

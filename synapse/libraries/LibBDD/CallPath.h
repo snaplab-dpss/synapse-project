@@ -41,6 +41,17 @@ struct call_t {
 using calls_t = std::vector<call_t>;
 bool are_calls_equal(call_t c1, call_t c2);
 
+// One of hash_obj_symmetric's pairs (libnf's struct symmetric_pair): two fields of the hashed
+// object, `size` bytes each, whose order does not matter to the hash.
+struct symmetric_pair_t {
+  bytes_t offset_a;
+  bytes_t offset_b;
+  bytes_t size;
+};
+
+// The pairs of a hash_obj_symmetric call, read from its `pairs` buffer, which must be constant.
+std::vector<symmetric_pair_t> get_symmetric_pairs(const call_t &call);
+
 struct call_path_t {
   std::string file_name;
   klee::ConstraintSet constraints;

@@ -5,10 +5,10 @@
     "num_phase1_speculations": 13015,
     "num_phase2_speculations": 211,
     "num_speculated_modules": 139455,
-    "time_per_instantiation_us": 473,
-    "time_per_speculation_us": 40,
-    "total_time_spent_generating_execution_plans_us": 84278,
-    "total_time_spent_speculating_us": 5588717
+    "time_per_instantiation_us": 437,
+    "time_per_speculation_us": 58,
+    "total_time_spent_generating_execution_plans_us": 77841,
+    "total_time_spent_speculating_us": 8129074
   },
   "heuristic": {
     "meta": [
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "7",
+        "description": "9",
         "name": "Stages"
       },
       {
@@ -41,7 +41,7 @@
       0,
       1130000000,
       56,
-      -7,
+      -9,
       -36536384,
       0
     ]
@@ -496,7 +496,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.259259259259259,
-    "elapsed_time_seconds": 10,
+    "elapsed_time_seconds": 8,
     "finished_eps": 1,
     "log10_design_space": 21,
     "ss_size": 178,

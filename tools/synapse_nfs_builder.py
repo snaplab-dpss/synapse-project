@@ -59,6 +59,7 @@ NFs = {
     "hyperloglog": NF("hyperloglog", "hyperloglog.bdd"),
     "smartcookie": NF("smartcookie", "smartcookie.bdd"),
     "meta4": NF("meta4", "meta4.bdd"),
+    "netbeacon": NF("netbeacon", "netbeacon.bdd"),
 }
 
 

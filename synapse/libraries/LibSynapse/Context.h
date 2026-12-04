@@ -21,10 +21,12 @@ class EP;
 
 using LibBDD::BDD;
 using LibBDD::bf_config_t;
+using LibBDD::cache_config_t;
 using LibBDD::cht_config_t;
 using LibBDD::cms_config_t;
 using LibBDD::crc32_hasher_config_t;
 using LibBDD::dchain_config_t;
+using LibBDD::decision_tree_config_t;
 using LibBDD::lpm_config_t;
 using LibBDD::map_coalescing_objs_t;
 using LibBDD::map_config_t;
@@ -56,6 +58,8 @@ enum class DSImpl {
   Tofino_BloomFilter,
   Tofino_CuckooHashTable,
   Tofino_LPM,
+  Tofino_CacheTable,
+  Tofino_DecisionTreeTables,
 
   // ========================================
   // Tofino CPU
@@ -69,6 +73,8 @@ enum class DSImpl {
   Controller_BloomFilter,
   Controller_TokenBucket,
   Controller_LPM,
+  Controller_Cache,
+  Controller_DecisionTree,
 
   // ========================================
   // x86
@@ -142,6 +148,8 @@ private:
     std::unordered_map<addr_t, cht_config_t> cht_configs;
     std::unordered_map<addr_t, tb_config_t> tb_configs;
     std::unordered_map<addr_t, lpm_config_t> lpm_configs;
+    std::unordered_map<addr_t, cache_config_t> cache_configs;
+    std::unordered_map<addr_t, decision_tree_config_t> decision_tree_configs;
     std::unordered_map<addr_t, crc32_hasher_config_t> crc32_hasher_configs;
     std::unordered_map<addr_t, time_ns_t> vector_periodic_clear_intervals;
     std::vector<klee::ref<klee::Expr>> dns_names;
@@ -194,6 +202,8 @@ public:
   const cht_config_t &get_cht_config(addr_t addr) const;
   const tb_config_t &get_tb_config(addr_t addr) const;
   const lpm_config_t &get_lpm_config(addr_t addr) const;
+  const cache_config_t &get_cache_config(addr_t addr) const;
+  const decision_tree_config_t &get_decision_tree_config(addr_t addr) const;
   const crc32_hasher_config_t &get_crc32_hasher_config(addr_t addr) const;
   // The interval the NF clears the vector at, if it does (vector_periodic_clear).
   std::optional<time_ns_t> get_vector_periodic_clear_interval(addr_t addr) const;

@@ -575,6 +575,27 @@ std::ostream &operator<<(std::ostream &os, klee::ref<klee::Expr> expr) {
   return os;
 }
 
+std::vector<symmetric_pair_t> get_symmetric_pairs(const call_t &call) {
+  const klee::ref<klee::Expr> buffer = call.args.at("pairs").in;
+  const klee::ref<klee::Expr> count  = call.args.at("pair_count").expr;
+  assert_or_panic(LibCore::is_constant(count), "hash_obj_symmetric: the number of pairs is not constant");
+  const u64 pair_count = LibCore::solver_toolbox.value_from_expr(count);
+  assert_or_panic(!buffer.isNull() && buffer->getWidth() >= pair_count * 3 * 8, "hash_obj_symmetric: no pairs buffer");
+
+  // Each pair is three bytes: offset_a, offset_b, size.
+  const auto byte = [&buffer](u64 index) {
+    const klee::ref<klee::Expr> value = LibCore::solver_toolbox.exprBuilder->Extract(buffer, index * 8, 8);
+    assert_or_panic(LibCore::is_constant(value), "hash_obj_symmetric: the pairs are not constant");
+    return static_cast<bytes_t>(LibCore::solver_toolbox.value_from_expr(value));
+  };
+
+  std::vector<symmetric_pair_t> pairs;
+  for (u64 i = 0; i < pair_count; i++) {
+    pairs.push_back({byte(3 * i), byte(3 * i + 1), byte(3 * i + 2)});
+  }
+  return pairs;
+}
+
 bool are_calls_equal(call_t c1, call_t c2) {
   if (c1.function_name != c2.function_name) {
     return false;

@@ -50,6 +50,8 @@ class NF:
     pcap_device: Optional[Callable[[int], int]] = None
     # Extra arguments for this NF's pcap generator.
     pcap_extra_args: str = ""
+    # Where the profiler runs, for an NF that names its input files relative to its directory.
+    run_dir: Optional[Path] = None
 
     def get_pcap_generator(self) -> Path:
         return SYNAPSE_BIN_DIR / self.pcap_generator
@@ -101,6 +103,15 @@ NFs = {
         unique_devices=DEVICES[:2],
         fwd_rules=[],
         pcap_extra_args=f"--domains {PROJECT_DIR / 'dpdk-nfs' / 'meta4' / 'domains.txt'}",
+    ),
+    "netbeacon": NF(
+        "netbeacon",
+        "netbeacon.bdd",
+        "pcap-generator-netbeacon",
+        warmup_devices=[],
+        unique_devices=DEVICES[:2],
+        fwd_rules=[],
+        run_dir=PROJECT_DIR / "dpdk-nfs" / "netbeacon",
     ),
 }
 
@@ -368,6 +379,7 @@ def profile_nf_against_pcaps(
     return Task(
         f"profile_nf_against_pcap_{nf.name}_f{total_flows}_c{churn_fpm}_zipf{zipf_param}",
         profile_cmd,
+        cwd=nf.run_dir,
         files_consumed=files_consumed,
         files_produced=files_produced,
         skip_execution=skip_execution,

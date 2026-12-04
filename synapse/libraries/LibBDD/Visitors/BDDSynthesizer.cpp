@@ -709,16 +709,25 @@ BDDSynthesizer::BDDSynthesizer(const BDD *_bdd, BDDSynthesizerTarget _target, st
                             POPULATE_SYNTHESIZER(lpm_lookup),
                             POPULATE_SYNTHESIZER(lpm_update),
                             POPULATE_SYNTHESIZER(lpm_from_file),
+                            POPULATE_SYNTHESIZER(cache_allocate),
+                            POPULATE_SYNTHESIZER(cache_get),
+                            POPULATE_SYNTHESIZER(cache_put),
+                            POPULATE_SYNTHESIZER(decision_tree_allocate),
+                            POPULATE_SYNTHESIZER(decision_tree_from_file),
+                            POPULATE_SYNTHESIZER(decision_tree_predict),
                             POPULATE_SYNTHESIZER(dns_get_response),
                             POPULATE_SYNTHESIZER(hash_obj),
+                            POPULATE_SYNTHESIZER(hash_obj_symmetric),
                             POPULATE_SYNTHESIZER(crc32_hasher_init),
                             POPULATE_SYNTHESIZER(crc32_hasher_hash),
                             POPULATE_SYNTHESIZER(count_trailing_zeros),
                             POPULATE_SYNTHESIZER(find_first_set_bit),
                             POPULATE_SYNTHESIZER(min),
+                            POPULATE_SYNTHESIZER(max),
                             POPULATE_SYNTHESIZER(rotate_left),
                             POPULATE_SYNTHESIZER(power_of_two),
                             POPULATE_SYNTHESIZER(divide),
+                            POPULATE_SYNTHESIZER(approximate_square),
                             POPULATE_SYNTHESIZER(ln),
                         }) {
   for (const std::string &name : unrolled_op_function_names()) {
@@ -2178,6 +2187,196 @@ BDDSynthesizer::success_condition_t BDDSynthesizer::lpm_from_file(coder_t &coder
   return {};
 }
 
+BDDSynthesizer::success_condition_t BDDSynthesizer::cache_allocate(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> capacity  = call.args.at("capacity").expr;
+  klee::ref<klee::Expr> key_size  = call.args.at("key_size").expr;
+  klee::ref<klee::Expr> cache_out = call.args.at("cache_out").out;
+  symbol_t success                = call_node->get_local_symbol("cache_alloc_success");
+
+  var_t cache_out_var = build_var("cache", cache_out);
+  var_t success_var   = build_var("cache_alloc_success", success.expr);
+
+  coder_t &coder_nf_state = code_template.get(MARKER_NF_STATE);
+  coder_nf_state.indent();
+  coder_nf_state << "struct Cache *";
+  coder_nf_state << cache_out_var.name;
+  coder_nf_state << ";\n";
+
+  coder.indent();
+  coder << "int " << success_var.name << " = ";
+  coder << "cache_allocate(";
+  coder << transpiler.transpile(capacity) << ", ";
+  coder << transpiler.transpile(key_size) << ", ";
+  coder << "&" << cache_out_var.name;
+  coder << ");\n";
+
+  stack_add(cache_out_var);
+
+  return success_var;
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::cache_get(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> cache_addr = call.args.at("cache").expr;
+  klee::ref<klee::Expr> key_addr   = call.args.at("key").expr;
+  klee::ref<klee::Expr> key        = call.args.at("key").in;
+  klee::ref<klee::Expr> value_out  = call.args.at("value_out").out;
+
+  symbol_t cache_has_this_key = call_node->get_local_symbol("cache_has_this_key");
+
+  var_t r = build_var("cache_hit", cache_has_this_key.expr);
+  var_t v = build_var("cached_value", value_out);
+
+  bool key_in_stack;
+  var_t k = build_var_ptr("key", key_addr, key, coder, key_in_stack);
+
+  coder.indent();
+  coder << "int " << v.name << ";\n";
+
+  coder.indent();
+  coder << "int " << r.name << " = cache_get(";
+  coder << stack_get(cache_addr).name << ", ";
+  coder << k.name << ", ";
+  coder << "&" << v.name;
+  coder << ");\n";
+
+  stack_add(r);
+  stack_add(v);
+
+  if (!key_in_stack) {
+    stack_add(k);
+  } else {
+    stack_replace(k, key);
+  }
+
+  return r;
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::cache_put(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> cache_addr = call.args.at("cache").expr;
+  klee::ref<klee::Expr> key_addr   = call.args.at("key").expr;
+  klee::ref<klee::Expr> key        = call.args.at("key").in;
+  klee::ref<klee::Expr> value      = call.args.at("value").expr;
+
+  bool key_in_stack;
+  var_t k = build_var_ptr("key", key_addr, key, coder, key_in_stack);
+
+  coder.indent();
+  coder << "cache_put(";
+  coder << stack_get(cache_addr).name << ", ";
+  coder << k.name << ", ";
+  coder << transpiler.transpile(value);
+  coder << ");\n";
+
+  if (!key_in_stack) {
+    stack_add(k);
+  } else {
+    stack_replace(k, key);
+  }
+
+  return {};
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::decision_tree_allocate(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> capacity      = call.args.at("capacity").expr;
+  klee::ref<klee::Expr> num_features  = call.args.at("num_features").expr;
+  klee::ref<klee::Expr> max_bins_addr = call.args.at("max_bins").expr;
+  klee::ref<klee::Expr> max_bins      = call.args.at("max_bins").in;
+  klee::ref<klee::Expr> tree_out      = call.args.at("tree_out").out;
+  symbol_t success                    = call_node->get_local_symbol("decision_tree_alloc_success");
+
+  // The bins are read through a pointer: they are materialized as their own buffer.
+  bool max_bins_in_stack;
+  var_t bins = build_var_ptr("max_bins", max_bins_addr, max_bins, coder, max_bins_in_stack);
+
+  var_t tree_out_var = build_var("decision_tree", tree_out);
+  var_t success_var  = build_var("decision_tree_alloc_success", success.expr);
+
+  coder_t &coder_nf_state = code_template.get(MARKER_NF_STATE);
+  coder_nf_state.indent();
+  coder_nf_state << "struct DecisionTree *";
+  coder_nf_state << tree_out_var.name;
+  coder_nf_state << ";\n";
+
+  coder.indent();
+  coder << "int " << success_var.name << " = ";
+  coder << "decision_tree_allocate(";
+  coder << transpiler.transpile(capacity) << ", ";
+  coder << transpiler.transpile(num_features) << ", ";
+  coder << "(const uint32_t *)" << bins.name << ", ";
+  coder << "&" << tree_out_var.name;
+  coder << ");\n";
+
+  stack_add(tree_out_var);
+
+  if (!max_bins_in_stack) {
+    stack_add(bins);
+  } else {
+    stack_replace(bins, max_bins);
+  }
+
+  return success_var;
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::decision_tree_from_file(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> tree_addr = call.args.at("tree").expr;
+  klee::ref<klee::Expr> fname     = call.args.at("fname").in;
+  symbol_t success                = call_node->get_local_symbol("decision_tree_load_success");
+
+  const std::string fname_str = expr_to_ascii(fname);
+
+  var_t success_var = build_var("decision_tree_load_success", success.expr);
+
+  coder.indent();
+  coder << "int " << success_var.name << " = ";
+  coder << "decision_tree_from_file(";
+  coder << stack_get(tree_addr).name << ", ";
+  coder << "\"" << fname_str << "\"";
+  coder << ");\n";
+
+  return success_var;
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::decision_tree_predict(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> tree_addr     = call.args.at("tree").expr;
+  klee::ref<klee::Expr> features_addr = call.args.at("features").expr;
+  klee::ref<klee::Expr> features      = call.args.at("features").in;
+
+  // The features are read through a pointer: they are materialized as their own buffer, which
+  // holds them as the uint32_t each one is.
+  bool features_in_stack;
+  var_t f = build_var_ptr("features", features_addr, features, coder, features_in_stack);
+
+  var_t prediction = build_var("prediction", call.ret);
+
+  coder.indent();
+  coder << "int " << prediction.name << " = decision_tree_predict(";
+  coder << stack_get(tree_addr).name << ", ";
+  coder << "(const uint32_t *)" << f.name;
+  coder << ");\n";
+
+  stack_add(prediction);
+
+  if (!features_in_stack) {
+    stack_add(f);
+  } else {
+    stack_replace(f, features);
+  }
+
+  return {};
+}
+
 BDDSynthesizer::success_condition_t BDDSynthesizer::dns_get_response(coder_t &coder, const Call *call_node) {
   const call_t &call = call_node->get_call();
 
@@ -2233,6 +2432,42 @@ BDDSynthesizer::success_condition_t BDDSynthesizer::hash_obj(coder_t &coder, con
 
   coder.indent();
   coder << "uint32_t " << h.name << " = hash_obj(" << o.name << ", " << transpiler.transpile(size) << ");\n";
+
+  stack_add(h);
+
+  if (!obj_in_stack) {
+    stack_add(o);
+  } else {
+    stack_replace(o, obj);
+  }
+
+  return {};
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::hash_obj_symmetric(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> obj_addr = call.args.at("obj").expr;
+  klee::ref<klee::Expr> obj      = call.args.at("obj").in;
+  klee::ref<klee::Expr> size     = call.args.at("size").expr;
+
+  bool obj_in_stack;
+  var_t o = build_var_ptr("obj", obj_addr, obj, coder, obj_in_stack);
+
+  var_t h = build_var("hash", call.ret);
+
+  const std::vector<symmetric_pair_t> pairs = get_symmetric_pairs(call);
+  const std::string pairs_name              = h.name + "_pairs";
+  coder.indent();
+  coder << "const struct symmetric_pair " << pairs_name << "[] = {";
+  for (size_t i = 0; i < pairs.size(); i++) {
+    coder << (i ? ", " : "") << "{" << pairs[i].offset_a << ", " << pairs[i].offset_b << ", " << pairs[i].size << "}";
+  }
+  coder << "};\n";
+
+  coder.indent();
+  coder << "uint32_t " << h.name << " = hash_obj_symmetric(" << o.name << ", " << transpiler.transpile(size) << ", " << pairs_name << ", "
+        << pairs.size() << ");\n";
 
   stack_add(h);
 
@@ -2351,6 +2586,23 @@ BDDSynthesizer::success_condition_t BDDSynthesizer::min(coder_t &coder, const Ca
   return {};
 }
 
+BDDSynthesizer::success_condition_t BDDSynthesizer::max(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> a = call.args.at("a").expr;
+  klee::ref<klee::Expr> b = call.args.at("b").expr;
+
+  // As for min: the base name must differ from the function's.
+  var_t v = build_var("maximum", call.ret);
+
+  coder.indent();
+  coder << "uint32_t " << v.name << " = max(" << transpiler.transpile(a) << ", " << transpiler.transpile(b) << ");\n";
+
+  stack_add(v);
+
+  return {};
+}
+
 BDDSynthesizer::success_condition_t BDDSynthesizer::rotate_left(coder_t &coder, const Call *call_node) {
   const call_t &call = call_node->get_call();
 
@@ -2405,6 +2657,22 @@ BDDSynthesizer::success_condition_t BDDSynthesizer::divide(coder_t &coder, const
 
   coder.indent();
   coder << "uint32_t " << v.name << " = divide(" << transpiler.transpile(numerator) << ", " << transpiler.transpile(denominator) << ");\n";
+
+  stack_add(v);
+
+  return {};
+}
+
+BDDSynthesizer::success_condition_t BDDSynthesizer::approximate_square(coder_t &coder, const Call *call_node) {
+  const call_t &call = call_node->get_call();
+
+  klee::ref<klee::Expr> x                = call.args.at("x").expr;
+  klee::ref<klee::Expr> significant_bits = call.args.at("significant_bits").expr;
+
+  var_t v = build_var("squared", call.ret);
+
+  coder.indent();
+  coder << "uint32_t " << v.name << " = approximate_square(" << transpiler.transpile(x) << ", " << transpiler.transpile(significant_bits) << ");\n";
 
   stack_add(v);
 

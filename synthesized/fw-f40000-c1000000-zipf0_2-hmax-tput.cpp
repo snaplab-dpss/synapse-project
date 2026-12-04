@@ -7,14 +7,14 @@ struct state_t : public nf_state_t {
   IngressPortToNFDev ingress_port_to_nf_dev;
   ForwardingTbl forwarding_tbl;
   FCFSCachedSet fcfs_cs_1249835474944;
-  VectorTable vector_table_1251982962688;
+  VectorRegister vector_register_1251982962688;
   VectorTable vector_table_1248761733120;
 
   state_t()
     : ingress_port_to_nf_dev(),
       forwarding_tbl(),
       fcfs_cs_1249835474944("fcfs_cs_1249835474944", {"Ingress.fcfs_cs_1249835474944_table_142", "Ingress.fcfs_cs_1249835474944_table_155", }, 1000LL),
-      vector_table_1251982962688("vector_table_1251982962688",{"Ingress.vector_table_1251982962688_139",}),
+      vector_register_1251982962688("vector_register_1251982962688",{"Ingress.vector_register_1251982962688_0",}),
       vector_table_1248761733120("vector_table_1248761733120",{"Ingress.vector_table_1248761733120_149","Ingress.vector_table_1248761733120_175","Ingress.vector_table_1248761733120_168",})
     {}
 };
@@ -103,16 +103,16 @@ void sycon::nf_init() {
   // BDD node 2:dchain_allocate(index_range:(w32 65536), chain_out:(w64 1242453508112)[ -> (w64 1240352161792)])
   // Module Ignore
   // BDD node 3:vector_allocate(elem_size:(w32 4), capacity:(w32 32), vector_out:(w64 1242453508120)[(w64 0) -> (w64 1251982962688)])
-  // Module DataplaneVectorTableAllocate
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 4:vector_allocate(elem_size:(w32 2), capacity:(w32 32), vector_out:(w64 1242453508128)[(w64 0) -> (w64 1248761733120)])
   // Module DataplaneVectorTableAllocate
   // BDD node 5:vector_borrow(vector:(w64 1251982962688), index:(w32 0), val_out:(w64 1649812701184)[ -> (w64 1239903371264)])
   // Module Ignore
   // BDD node 6:vector_return(vector:(w64 1251982962688), index:(w32 0), value:(w64 1239903371264)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_0(4);
-  vector_table_1251982962688_value_0.set(0, 4, 1);
-  state->vector_table_1251982962688.write(0, vector_table_1251982962688_value_0);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_0(4);
+  vector_register_1251982962688_value_0.set(0, 4, 1);
+  state->vector_register_1251982962688.put(0, vector_register_1251982962688_value_0);
   // BDD node 7:vector_borrow(vector:(w64 1248761733120), index:(w32 0), val_out:(w64 1649829478400)[ -> (w64 1240134057984)])
   // Module Ignore
   // BDD node 8:vector_return(vector:(w64 1248761733120), index:(w32 0), value:(w64 1240134057984)[(w16 1)])
@@ -123,10 +123,10 @@ void sycon::nf_init() {
   // BDD node 9:vector_borrow(vector:(w64 1251982962688), index:(w32 1), val_out:(w64 1649812701184)[ -> (w64 1239299391488)])
   // Module Ignore
   // BDD node 10:vector_return(vector:(w64 1251982962688), index:(w32 1), value:(w64 1239299391488)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_1(4);
-  vector_table_1251982962688_value_1.set(0, 4, 0);
-  state->vector_table_1251982962688.write(1, vector_table_1251982962688_value_1);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_1(4);
+  vector_register_1251982962688_value_1.set(0, 4, 0);
+  state->vector_register_1251982962688.put(1, vector_register_1251982962688_value_1);
   // BDD node 11:vector_borrow(vector:(w64 1248761733120), index:(w32 1), val_out:(w64 1649829478400)[ -> (w64 1239144202240)])
   // Module Ignore
   // BDD node 12:vector_return(vector:(w64 1248761733120), index:(w32 1), value:(w64 1239144202240)[(w16 0)])
@@ -137,10 +137,10 @@ void sycon::nf_init() {
   // BDD node 13:vector_borrow(vector:(w64 1251982962688), index:(w32 2), val_out:(w64 1649812701184)[ -> (w64 1239970480128)])
   // Module Ignore
   // BDD node 14:vector_return(vector:(w64 1251982962688), index:(w32 2), value:(w64 1239970480128)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_2(4);
-  vector_table_1251982962688_value_2.set(0, 4, 1);
-  state->vector_table_1251982962688.write(2, vector_table_1251982962688_value_2);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_2(4);
+  vector_register_1251982962688_value_2.set(0, 4, 1);
+  state->vector_register_1251982962688.put(2, vector_register_1251982962688_value_2);
   // BDD node 15:vector_borrow(vector:(w64 1248761733120), index:(w32 2), val_out:(w64 1649829478400)[ -> (w64 1240125669376)])
   // Module Ignore
   // BDD node 16:vector_return(vector:(w64 1248761733120), index:(w32 2), value:(w64 1240125669376)[(w16 3)])
@@ -151,10 +151,10 @@ void sycon::nf_init() {
   // BDD node 17:vector_borrow(vector:(w64 1251982962688), index:(w32 3), val_out:(w64 1649812701184)[ -> (w64 1239433609216)])
   // Module Ignore
   // BDD node 18:vector_return(vector:(w64 1251982962688), index:(w32 3), value:(w64 1239433609216)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_3(4);
-  vector_table_1251982962688_value_3.set(0, 4, 0);
-  state->vector_table_1251982962688.write(3, vector_table_1251982962688_value_3);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_3(4);
+  vector_register_1251982962688_value_3.set(0, 4, 0);
+  state->vector_register_1251982962688.put(3, vector_register_1251982962688_value_3);
   // BDD node 19:vector_borrow(vector:(w64 1248761733120), index:(w32 3), val_out:(w64 1649829478400)[ -> (w64 1239152590848)])
   // Module Ignore
   // BDD node 20:vector_return(vector:(w64 1248761733120), index:(w32 3), value:(w64 1239152590848)[(w16 2)])
@@ -165,10 +165,10 @@ void sycon::nf_init() {
   // BDD node 21:vector_borrow(vector:(w64 1251982962688), index:(w32 4), val_out:(w64 1649812701184)[ -> (w64 1239836262400)])
   // Module Ignore
   // BDD node 22:vector_return(vector:(w64 1251982962688), index:(w32 4), value:(w64 1239836262400)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_4(4);
-  vector_table_1251982962688_value_4.set(0, 4, 1);
-  state->vector_table_1251982962688.write(4, vector_table_1251982962688_value_4);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_4(4);
+  vector_register_1251982962688_value_4.set(0, 4, 1);
+  state->vector_register_1251982962688.put(4, vector_register_1251982962688_value_4);
   // BDD node 23:vector_borrow(vector:(w64 1248761733120), index:(w32 4), val_out:(w64 1649829478400)[ -> (w64 1240117280768)])
   // Module Ignore
   // BDD node 24:vector_return(vector:(w64 1248761733120), index:(w32 4), value:(w64 1240117280768)[(w16 5)])
@@ -179,10 +179,10 @@ void sycon::nf_init() {
   // BDD node 25:vector_borrow(vector:(w64 1251982962688), index:(w32 5), val_out:(w64 1649812701184)[ -> (w64 1239567826944)])
   // Module Ignore
   // BDD node 26:vector_return(vector:(w64 1251982962688), index:(w32 5), value:(w64 1239567826944)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_5(4);
-  vector_table_1251982962688_value_5.set(0, 4, 0);
-  state->vector_table_1251982962688.write(5, vector_table_1251982962688_value_5);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_5(4);
+  vector_register_1251982962688_value_5.set(0, 4, 0);
+  state->vector_register_1251982962688.put(5, vector_register_1251982962688_value_5);
   // BDD node 27:vector_borrow(vector:(w64 1248761733120), index:(w32 5), val_out:(w64 1649829478400)[ -> (w64 1239160979456)])
   // Module Ignore
   // BDD node 28:vector_return(vector:(w64 1248761733120), index:(w32 5), value:(w64 1239160979456)[(w16 4)])
@@ -193,10 +193,10 @@ void sycon::nf_init() {
   // BDD node 29:vector_borrow(vector:(w64 1251982962688), index:(w32 6), val_out:(w64 1649812701184)[ -> (w64 1239702044672)])
   // Module Ignore
   // BDD node 30:vector_return(vector:(w64 1251982962688), index:(w32 6), value:(w64 1239702044672)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_6(4);
-  vector_table_1251982962688_value_6.set(0, 4, 1);
-  state->vector_table_1251982962688.write(6, vector_table_1251982962688_value_6);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_6(4);
+  vector_register_1251982962688_value_6.set(0, 4, 1);
+  state->vector_register_1251982962688.put(6, vector_register_1251982962688_value_6);
   // BDD node 31:vector_borrow(vector:(w64 1248761733120), index:(w32 6), val_out:(w64 1649829478400)[ -> (w64 1240108892160)])
   // Module Ignore
   // BDD node 32:vector_return(vector:(w64 1248761733120), index:(w32 6), value:(w64 1240108892160)[(w16 7)])
@@ -207,10 +207,10 @@ void sycon::nf_init() {
   // BDD node 33:vector_borrow(vector:(w64 1251982962688), index:(w32 7), val_out:(w64 1649812701184)[ -> (w64 1239131619328)])
   // Module Ignore
   // BDD node 34:vector_return(vector:(w64 1251982962688), index:(w32 7), value:(w64 1239131619328)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_7(4);
-  vector_table_1251982962688_value_7.set(0, 4, 0);
-  state->vector_table_1251982962688.write(7, vector_table_1251982962688_value_7);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_7(4);
+  vector_register_1251982962688_value_7.set(0, 4, 0);
+  state->vector_register_1251982962688.put(7, vector_register_1251982962688_value_7);
   // BDD node 35:vector_borrow(vector:(w64 1248761733120), index:(w32 7), val_out:(w64 1649829478400)[ -> (w64 1239169368064)])
   // Module Ignore
   // BDD node 36:vector_return(vector:(w64 1248761733120), index:(w32 7), value:(w64 1239169368064)[(w16 6)])
@@ -221,10 +221,10 @@ void sycon::nf_init() {
   // BDD node 37:vector_borrow(vector:(w64 1251982962688), index:(w32 8), val_out:(w64 1649812701184)[ -> (w64 1240138252288)])
   // Module Ignore
   // BDD node 38:vector_return(vector:(w64 1251982962688), index:(w32 8), value:(w64 1240138252288)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_8(4);
-  vector_table_1251982962688_value_8.set(0, 4, 1);
-  state->vector_table_1251982962688.write(8, vector_table_1251982962688_value_8);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_8(4);
+  vector_register_1251982962688_value_8.set(0, 4, 1);
+  state->vector_register_1251982962688.put(8, vector_register_1251982962688_value_8);
   // BDD node 39:vector_borrow(vector:(w64 1248761733120), index:(w32 8), val_out:(w64 1649829478400)[ -> (w64 1240100503552)])
   // Module Ignore
   // BDD node 40:vector_return(vector:(w64 1248761733120), index:(w32 8), value:(w64 1240100503552)[(w16 9)])
@@ -235,10 +235,10 @@ void sycon::nf_init() {
   // BDD node 41:vector_borrow(vector:(w64 1251982962688), index:(w32 9), val_out:(w64 1649812701184)[ -> (w64 1239198728192)])
   // Module Ignore
   // BDD node 42:vector_return(vector:(w64 1251982962688), index:(w32 9), value:(w64 1239198728192)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_9(4);
-  vector_table_1251982962688_value_9.set(0, 4, 0);
-  state->vector_table_1251982962688.write(9, vector_table_1251982962688_value_9);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_9(4);
+  vector_register_1251982962688_value_9.set(0, 4, 0);
+  state->vector_register_1251982962688.put(9, vector_register_1251982962688_value_9);
   // BDD node 43:vector_borrow(vector:(w64 1248761733120), index:(w32 9), val_out:(w64 1649829478400)[ -> (w64 1239177756672)])
   // Module Ignore
   // BDD node 44:vector_return(vector:(w64 1248761733120), index:(w32 9), value:(w64 1239177756672)[(w16 8)])
@@ -249,10 +249,10 @@ void sycon::nf_init() {
   // BDD node 45:vector_borrow(vector:(w64 1251982962688), index:(w32 10), val_out:(w64 1649812701184)[ -> (w64 1240071143424)])
   // Module Ignore
   // BDD node 46:vector_return(vector:(w64 1251982962688), index:(w32 10), value:(w64 1240071143424)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_10(4);
-  vector_table_1251982962688_value_10.set(0, 4, 1);
-  state->vector_table_1251982962688.write(10, vector_table_1251982962688_value_10);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_10(4);
+  vector_register_1251982962688_value_10.set(0, 4, 1);
+  state->vector_register_1251982962688.put(10, vector_register_1251982962688_value_10);
   // BDD node 47:vector_borrow(vector:(w64 1248761733120), index:(w32 10), val_out:(w64 1649829478400)[ -> (w64 1240092114944)])
   // Module Ignore
   // BDD node 48:vector_return(vector:(w64 1248761733120), index:(w32 10), value:(w64 1240092114944)[(w16 11)])
@@ -263,10 +263,10 @@ void sycon::nf_init() {
   // BDD node 49:vector_borrow(vector:(w64 1251982962688), index:(w32 11), val_out:(w64 1649812701184)[ -> (w64 1239265837056)])
   // Module Ignore
   // BDD node 50:vector_return(vector:(w64 1251982962688), index:(w32 11), value:(w64 1239265837056)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_11(4);
-  vector_table_1251982962688_value_11.set(0, 4, 0);
-  state->vector_table_1251982962688.write(11, vector_table_1251982962688_value_11);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_11(4);
+  vector_register_1251982962688_value_11.set(0, 4, 0);
+  state->vector_register_1251982962688.put(11, vector_register_1251982962688_value_11);
   // BDD node 51:vector_borrow(vector:(w64 1248761733120), index:(w32 11), val_out:(w64 1649829478400)[ -> (w64 1239186145280)])
   // Module Ignore
   // BDD node 52:vector_return(vector:(w64 1248761733120), index:(w32 11), value:(w64 1239186145280)[(w16 10)])
@@ -277,10 +277,10 @@ void sycon::nf_init() {
   // BDD node 53:vector_borrow(vector:(w64 1251982962688), index:(w32 12), val_out:(w64 1649812701184)[ -> (w64 1240004034560)])
   // Module Ignore
   // BDD node 54:vector_return(vector:(w64 1251982962688), index:(w32 12), value:(w64 1240004034560)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_12(4);
-  vector_table_1251982962688_value_12.set(0, 4, 1);
-  state->vector_table_1251982962688.write(12, vector_table_1251982962688_value_12);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_12(4);
+  vector_register_1251982962688_value_12.set(0, 4, 1);
+  state->vector_register_1251982962688.put(12, vector_register_1251982962688_value_12);
   // BDD node 55:vector_borrow(vector:(w64 1248761733120), index:(w32 12), val_out:(w64 1649829478400)[ -> (w64 1240083726336)])
   // Module Ignore
   // BDD node 56:vector_return(vector:(w64 1248761733120), index:(w32 12), value:(w64 1240083726336)[(w16 13)])
@@ -291,10 +291,10 @@ void sycon::nf_init() {
   // BDD node 57:vector_borrow(vector:(w64 1251982962688), index:(w32 13), val_out:(w64 1649812701184)[ -> (w64 1239332945920)])
   // Module Ignore
   // BDD node 58:vector_return(vector:(w64 1251982962688), index:(w32 13), value:(w64 1239332945920)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_13(4);
-  vector_table_1251982962688_value_13.set(0, 4, 0);
-  state->vector_table_1251982962688.write(13, vector_table_1251982962688_value_13);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_13(4);
+  vector_register_1251982962688_value_13.set(0, 4, 0);
+  state->vector_register_1251982962688.put(13, vector_register_1251982962688_value_13);
   // BDD node 59:vector_borrow(vector:(w64 1248761733120), index:(w32 13), val_out:(w64 1649829478400)[ -> (w64 1239194533888)])
   // Module Ignore
   // BDD node 60:vector_return(vector:(w64 1248761733120), index:(w32 13), value:(w64 1239194533888)[(w16 12)])
@@ -305,10 +305,10 @@ void sycon::nf_init() {
   // BDD node 61:vector_borrow(vector:(w64 1251982962688), index:(w32 14), val_out:(w64 1649812701184)[ -> (w64 1239936925696)])
   // Module Ignore
   // BDD node 62:vector_return(vector:(w64 1251982962688), index:(w32 14), value:(w64 1239936925696)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_14(4);
-  vector_table_1251982962688_value_14.set(0, 4, 1);
-  state->vector_table_1251982962688.write(14, vector_table_1251982962688_value_14);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_14(4);
+  vector_register_1251982962688_value_14.set(0, 4, 1);
+  state->vector_register_1251982962688.put(14, vector_register_1251982962688_value_14);
   // BDD node 63:vector_borrow(vector:(w64 1248761733120), index:(w32 14), val_out:(w64 1649829478400)[ -> (w64 1240075337728)])
   // Module Ignore
   // BDD node 64:vector_return(vector:(w64 1248761733120), index:(w32 14), value:(w64 1240075337728)[(w16 15)])
@@ -319,10 +319,10 @@ void sycon::nf_init() {
   // BDD node 65:vector_borrow(vector:(w64 1251982962688), index:(w32 15), val_out:(w64 1649812701184)[ -> (w64 1239400054784)])
   // Module Ignore
   // BDD node 66:vector_return(vector:(w64 1251982962688), index:(w32 15), value:(w64 1239400054784)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_15(4);
-  vector_table_1251982962688_value_15.set(0, 4, 0);
-  state->vector_table_1251982962688.write(15, vector_table_1251982962688_value_15);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_15(4);
+  vector_register_1251982962688_value_15.set(0, 4, 0);
+  state->vector_register_1251982962688.put(15, vector_register_1251982962688_value_15);
   // BDD node 67:vector_borrow(vector:(w64 1248761733120), index:(w32 15), val_out:(w64 1649829478400)[ -> (w64 1239202922496)])
   // Module Ignore
   // BDD node 68:vector_return(vector:(w64 1248761733120), index:(w32 15), value:(w64 1239202922496)[(w16 14)])
@@ -333,10 +333,10 @@ void sycon::nf_init() {
   // BDD node 69:vector_borrow(vector:(w64 1251982962688), index:(w32 16), val_out:(w64 1649812701184)[ -> (w64 1239869816832)])
   // Module Ignore
   // BDD node 70:vector_return(vector:(w64 1251982962688), index:(w32 16), value:(w64 1239869816832)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_16(4);
-  vector_table_1251982962688_value_16.set(0, 4, 1);
-  state->vector_table_1251982962688.write(16, vector_table_1251982962688_value_16);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_16(4);
+  vector_register_1251982962688_value_16.set(0, 4, 1);
+  state->vector_register_1251982962688.put(16, vector_register_1251982962688_value_16);
   // BDD node 71:vector_borrow(vector:(w64 1248761733120), index:(w32 16), val_out:(w64 1649829478400)[ -> (w64 1240066949120)])
   // Module Ignore
   // BDD node 72:vector_return(vector:(w64 1248761733120), index:(w32 16), value:(w64 1240066949120)[(w16 17)])
@@ -347,10 +347,10 @@ void sycon::nf_init() {
   // BDD node 73:vector_borrow(vector:(w64 1251982962688), index:(w32 17), val_out:(w64 1649812701184)[ -> (w64 1239467163648)])
   // Module Ignore
   // BDD node 74:vector_return(vector:(w64 1251982962688), index:(w32 17), value:(w64 1239467163648)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_17(4);
-  vector_table_1251982962688_value_17.set(0, 4, 0);
-  state->vector_table_1251982962688.write(17, vector_table_1251982962688_value_17);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_17(4);
+  vector_register_1251982962688_value_17.set(0, 4, 0);
+  state->vector_register_1251982962688.put(17, vector_register_1251982962688_value_17);
   // BDD node 75:vector_borrow(vector:(w64 1248761733120), index:(w32 17), val_out:(w64 1649829478400)[ -> (w64 1239211311104)])
   // Module Ignore
   // BDD node 76:vector_return(vector:(w64 1248761733120), index:(w32 17), value:(w64 1239211311104)[(w16 16)])
@@ -361,10 +361,10 @@ void sycon::nf_init() {
   // BDD node 77:vector_borrow(vector:(w64 1251982962688), index:(w32 18), val_out:(w64 1649812701184)[ -> (w64 1239802707968)])
   // Module Ignore
   // BDD node 78:vector_return(vector:(w64 1251982962688), index:(w32 18), value:(w64 1239802707968)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_18(4);
-  vector_table_1251982962688_value_18.set(0, 4, 1);
-  state->vector_table_1251982962688.write(18, vector_table_1251982962688_value_18);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_18(4);
+  vector_register_1251982962688_value_18.set(0, 4, 1);
+  state->vector_register_1251982962688.put(18, vector_register_1251982962688_value_18);
   // BDD node 79:vector_borrow(vector:(w64 1248761733120), index:(w32 18), val_out:(w64 1649829478400)[ -> (w64 1240058560512)])
   // Module Ignore
   // BDD node 80:vector_return(vector:(w64 1248761733120), index:(w32 18), value:(w64 1240058560512)[(w16 19)])
@@ -375,10 +375,10 @@ void sycon::nf_init() {
   // BDD node 81:vector_borrow(vector:(w64 1251982962688), index:(w32 19), val_out:(w64 1649812701184)[ -> (w64 1239534272512)])
   // Module Ignore
   // BDD node 82:vector_return(vector:(w64 1251982962688), index:(w32 19), value:(w64 1239534272512)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_19(4);
-  vector_table_1251982962688_value_19.set(0, 4, 0);
-  state->vector_table_1251982962688.write(19, vector_table_1251982962688_value_19);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_19(4);
+  vector_register_1251982962688_value_19.set(0, 4, 0);
+  state->vector_register_1251982962688.put(19, vector_register_1251982962688_value_19);
   // BDD node 83:vector_borrow(vector:(w64 1248761733120), index:(w32 19), val_out:(w64 1649829478400)[ -> (w64 1239219699712)])
   // Module Ignore
   // BDD node 84:vector_return(vector:(w64 1248761733120), index:(w32 19), value:(w64 1239219699712)[(w16 18)])
@@ -389,10 +389,10 @@ void sycon::nf_init() {
   // BDD node 85:vector_borrow(vector:(w64 1251982962688), index:(w32 20), val_out:(w64 1649812701184)[ -> (w64 1239735599104)])
   // Module Ignore
   // BDD node 86:vector_return(vector:(w64 1251982962688), index:(w32 20), value:(w64 1239735599104)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_20(4);
-  vector_table_1251982962688_value_20.set(0, 4, 1);
-  state->vector_table_1251982962688.write(20, vector_table_1251982962688_value_20);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_20(4);
+  vector_register_1251982962688_value_20.set(0, 4, 1);
+  state->vector_register_1251982962688.put(20, vector_register_1251982962688_value_20);
   // BDD node 87:vector_borrow(vector:(w64 1248761733120), index:(w32 20), val_out:(w64 1649829478400)[ -> (w64 1240050171904)])
   // Module Ignore
   // BDD node 88:vector_return(vector:(w64 1248761733120), index:(w32 20), value:(w64 1240050171904)[(w16 21)])
@@ -403,10 +403,10 @@ void sycon::nf_init() {
   // BDD node 89:vector_borrow(vector:(w64 1251982962688), index:(w32 21), val_out:(w64 1649812701184)[ -> (w64 1239601381376)])
   // Module Ignore
   // BDD node 90:vector_return(vector:(w64 1251982962688), index:(w32 21), value:(w64 1239601381376)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_21(4);
-  vector_table_1251982962688_value_21.set(0, 4, 0);
-  state->vector_table_1251982962688.write(21, vector_table_1251982962688_value_21);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_21(4);
+  vector_register_1251982962688_value_21.set(0, 4, 0);
+  state->vector_register_1251982962688.put(21, vector_register_1251982962688_value_21);
   // BDD node 91:vector_borrow(vector:(w64 1248761733120), index:(w32 21), val_out:(w64 1649829478400)[ -> (w64 1239228088320)])
   // Module Ignore
   // BDD node 92:vector_return(vector:(w64 1248761733120), index:(w32 21), value:(w64 1239228088320)[(w16 20)])
@@ -417,10 +417,10 @@ void sycon::nf_init() {
   // BDD node 93:vector_borrow(vector:(w64 1251982962688), index:(w32 22), val_out:(w64 1649812701184)[ -> (w64 1239668490240)])
   // Module Ignore
   // BDD node 94:vector_return(vector:(w64 1251982962688), index:(w32 22), value:(w64 1239668490240)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_22(4);
-  vector_table_1251982962688_value_22.set(0, 4, 1);
-  state->vector_table_1251982962688.write(22, vector_table_1251982962688_value_22);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_22(4);
+  vector_register_1251982962688_value_22.set(0, 4, 1);
+  state->vector_register_1251982962688.put(22, vector_register_1251982962688_value_22);
   // BDD node 95:vector_borrow(vector:(w64 1248761733120), index:(w32 22), val_out:(w64 1649829478400)[ -> (w64 1240041783296)])
   // Module Ignore
   // BDD node 96:vector_return(vector:(w64 1248761733120), index:(w32 22), value:(w64 1240041783296)[(w16 23)])
@@ -431,10 +431,10 @@ void sycon::nf_init() {
   // BDD node 97:vector_borrow(vector:(w64 1251982962688), index:(w32 23), val_out:(w64 1649812701184)[ -> (w64 1239114842112)])
   // Module Ignore
   // BDD node 98:vector_return(vector:(w64 1251982962688), index:(w32 23), value:(w64 1239114842112)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_23(4);
-  vector_table_1251982962688_value_23.set(0, 4, 0);
-  state->vector_table_1251982962688.write(23, vector_table_1251982962688_value_23);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_23(4);
+  vector_register_1251982962688_value_23.set(0, 4, 0);
+  state->vector_register_1251982962688.put(23, vector_register_1251982962688_value_23);
   // BDD node 99:vector_borrow(vector:(w64 1248761733120), index:(w32 23), val_out:(w64 1649829478400)[ -> (w64 1239236476928)])
   // Module Ignore
   // BDD node 100:vector_return(vector:(w64 1248761733120), index:(w32 23), value:(w64 1239236476928)[(w16 22)])
@@ -445,10 +445,10 @@ void sycon::nf_init() {
   // BDD node 101:vector_borrow(vector:(w64 1251982962688), index:(w32 24), val_out:(w64 1649812701184)[ -> (w64 1240155029504)])
   // Module Ignore
   // BDD node 102:vector_return(vector:(w64 1251982962688), index:(w32 24), value:(w64 1240155029504)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_24(4);
-  vector_table_1251982962688_value_24.set(0, 4, 1);
-  state->vector_table_1251982962688.write(24, vector_table_1251982962688_value_24);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_24(4);
+  vector_register_1251982962688_value_24.set(0, 4, 1);
+  state->vector_register_1251982962688.put(24, vector_register_1251982962688_value_24);
   // BDD node 103:vector_borrow(vector:(w64 1248761733120), index:(w32 24), val_out:(w64 1649829478400)[ -> (w64 1240033394688)])
   // Module Ignore
   // BDD node 104:vector_return(vector:(w64 1248761733120), index:(w32 24), value:(w64 1240033394688)[(w16 25)])
@@ -459,10 +459,10 @@ void sycon::nf_init() {
   // BDD node 105:vector_borrow(vector:(w64 1251982962688), index:(w32 25), val_out:(w64 1649812701184)[ -> (w64 1239148396544)])
   // Module Ignore
   // BDD node 106:vector_return(vector:(w64 1251982962688), index:(w32 25), value:(w64 1239148396544)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_25(4);
-  vector_table_1251982962688_value_25.set(0, 4, 0);
-  state->vector_table_1251982962688.write(25, vector_table_1251982962688_value_25);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_25(4);
+  vector_register_1251982962688_value_25.set(0, 4, 0);
+  state->vector_register_1251982962688.put(25, vector_register_1251982962688_value_25);
   // BDD node 107:vector_borrow(vector:(w64 1248761733120), index:(w32 25), val_out:(w64 1649829478400)[ -> (w64 1239244865536)])
   // Module Ignore
   // BDD node 108:vector_return(vector:(w64 1248761733120), index:(w32 25), value:(w64 1239244865536)[(w16 24)])
@@ -473,10 +473,10 @@ void sycon::nf_init() {
   // BDD node 109:vector_borrow(vector:(w64 1251982962688), index:(w32 26), val_out:(w64 1649812701184)[ -> (w64 1240121475072)])
   // Module Ignore
   // BDD node 110:vector_return(vector:(w64 1251982962688), index:(w32 26), value:(w64 1240121475072)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_26(4);
-  vector_table_1251982962688_value_26.set(0, 4, 1);
-  state->vector_table_1251982962688.write(26, vector_table_1251982962688_value_26);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_26(4);
+  vector_register_1251982962688_value_26.set(0, 4, 1);
+  state->vector_register_1251982962688.put(26, vector_register_1251982962688_value_26);
   // BDD node 111:vector_borrow(vector:(w64 1248761733120), index:(w32 26), val_out:(w64 1649829478400)[ -> (w64 1240025006080)])
   // Module Ignore
   // BDD node 112:vector_return(vector:(w64 1248761733120), index:(w32 26), value:(w64 1240025006080)[(w16 27)])
@@ -487,10 +487,10 @@ void sycon::nf_init() {
   // BDD node 113:vector_borrow(vector:(w64 1251982962688), index:(w32 27), val_out:(w64 1649812701184)[ -> (w64 1239181950976)])
   // Module Ignore
   // BDD node 114:vector_return(vector:(w64 1251982962688), index:(w32 27), value:(w64 1239181950976)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_27(4);
-  vector_table_1251982962688_value_27.set(0, 4, 0);
-  state->vector_table_1251982962688.write(27, vector_table_1251982962688_value_27);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_27(4);
+  vector_register_1251982962688_value_27.set(0, 4, 0);
+  state->vector_register_1251982962688.put(27, vector_register_1251982962688_value_27);
   // BDD node 115:vector_borrow(vector:(w64 1248761733120), index:(w32 27), val_out:(w64 1649829478400)[ -> (w64 1239253254144)])
   // Module Ignore
   // BDD node 116:vector_return(vector:(w64 1248761733120), index:(w32 27), value:(w64 1239253254144)[(w16 26)])
@@ -501,10 +501,10 @@ void sycon::nf_init() {
   // BDD node 117:vector_borrow(vector:(w64 1251982962688), index:(w32 28), val_out:(w64 1649812701184)[ -> (w64 1240087920640)])
   // Module Ignore
   // BDD node 118:vector_return(vector:(w64 1251982962688), index:(w32 28), value:(w64 1240087920640)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_28(4);
-  vector_table_1251982962688_value_28.set(0, 4, 1);
-  state->vector_table_1251982962688.write(28, vector_table_1251982962688_value_28);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_28(4);
+  vector_register_1251982962688_value_28.set(0, 4, 1);
+  state->vector_register_1251982962688.put(28, vector_register_1251982962688_value_28);
   // BDD node 119:vector_borrow(vector:(w64 1248761733120), index:(w32 28), val_out:(w64 1649829478400)[ -> (w64 1240016617472)])
   // Module Ignore
   // BDD node 120:vector_return(vector:(w64 1248761733120), index:(w32 28), value:(w64 1240016617472)[(w16 29)])
@@ -515,10 +515,10 @@ void sycon::nf_init() {
   // BDD node 121:vector_borrow(vector:(w64 1251982962688), index:(w32 29), val_out:(w64 1649812701184)[ -> (w64 1239215505408)])
   // Module Ignore
   // BDD node 122:vector_return(vector:(w64 1251982962688), index:(w32 29), value:(w64 1239215505408)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_29(4);
-  vector_table_1251982962688_value_29.set(0, 4, 0);
-  state->vector_table_1251982962688.write(29, vector_table_1251982962688_value_29);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_29(4);
+  vector_register_1251982962688_value_29.set(0, 4, 0);
+  state->vector_register_1251982962688.put(29, vector_register_1251982962688_value_29);
   // BDD node 123:vector_borrow(vector:(w64 1248761733120), index:(w32 29), val_out:(w64 1649829478400)[ -> (w64 1239261642752)])
   // Module Ignore
   // BDD node 124:vector_return(vector:(w64 1248761733120), index:(w32 29), value:(w64 1239261642752)[(w16 28)])
@@ -529,10 +529,10 @@ void sycon::nf_init() {
   // BDD node 125:vector_borrow(vector:(w64 1251982962688), index:(w32 30), val_out:(w64 1649812701184)[ -> (w64 1240054366208)])
   // Module Ignore
   // BDD node 126:vector_return(vector:(w64 1251982962688), index:(w32 30), value:(w64 1240054366208)[(w32 1)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_30(4);
-  vector_table_1251982962688_value_30.set(0, 4, 1);
-  state->vector_table_1251982962688.write(30, vector_table_1251982962688_value_30);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_30(4);
+  vector_register_1251982962688_value_30.set(0, 4, 1);
+  state->vector_register_1251982962688.put(30, vector_register_1251982962688_value_30);
   // BDD node 127:vector_borrow(vector:(w64 1248761733120), index:(w32 30), val_out:(w64 1649829478400)[ -> (w64 1240008228864)])
   // Module Ignore
   // BDD node 128:vector_return(vector:(w64 1248761733120), index:(w32 30), value:(w64 1240008228864)[(w16 31)])
@@ -543,10 +543,10 @@ void sycon::nf_init() {
   // BDD node 129:vector_borrow(vector:(w64 1251982962688), index:(w32 31), val_out:(w64 1649812701184)[ -> (w64 1239249059840)])
   // Module Ignore
   // BDD node 130:vector_return(vector:(w64 1251982962688), index:(w32 31), value:(w64 1239249059840)[(w32 0)])
-  // Module DataplaneVectorTableUpdate
-  buffer_t vector_table_1251982962688_value_31(4);
-  vector_table_1251982962688_value_31.set(0, 4, 0);
-  state->vector_table_1251982962688.write(31, vector_table_1251982962688_value_31);
+  // Module DataplaneVectorRegisterUpdate
+  buffer_t vector_register_1251982962688_value_31(4);
+  vector_register_1251982962688_value_31.set(0, 4, 0);
+  state->vector_register_1251982962688.put(31, vector_register_1251982962688_value_31);
   // BDD node 131:vector_borrow(vector:(w64 1248761733120), index:(w32 31), val_out:(w64 1649829478400)[ -> (w64 1239270031360)])
   // Module Ignore
   // BDD node 132:vector_return(vector:(w64 1248761733120), index:(w32 31), value:(w64 1239270031360)[(w16 30)])
@@ -570,7 +570,9 @@ void sycon::nf_user_signal_handler() {
 }
 
 struct cpu_hdr_extra_t {
+  u8 align_0[3];
   u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].
+  u32 vector_data__139;
   u32 cached_insert_success;
   u32 DEVICE;
 
@@ -597,33 +599,29 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
 
 
   if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  3748
+    // EP node  3728
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  3749
+    // EP node  3729
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  3750
+    // EP node  3730
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_2 = packet_consume(pkt, 4);
-    // EP node  3751
+    // EP node  3731
     // BDD node 263:tofino_force_send_to_controller()
-    buffer_t value_0;
-    state->vector_table_1251982962688.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_0);
-    // EP node  3752
-    // BDD node 263:tofino_force_send_to_controller()
-    if ((0) == ((u32)value_0.get(0, 4))) {
-      // EP node  3753
+    if ((0) == (bswap32(cpu_hdr_extra->vector_data__139))) {
+      // EP node  3732
       // BDD node 263:tofino_force_send_to_controller()
-      // EP node  3755
+      // EP node  3734
       // BDD node 263:tofino_force_send_to_controller()
       result.abort_transaction = true;
       cpu_hdr->trigger_dataplane_execution = 1;
       return result;
     } else {
-      // EP node  3754
+      // EP node  3733
       // BDD node 263:tofino_force_send_to_controller()
-      // EP node  3756
+      // EP node  3735
       // BDD node 263:tofino_force_send_to_controller()
       buffer_t fcfs_cs_1249835474944_key_0(12);
       fcfs_cs_1249835474944_key_0[0] = *(u8*)(hdr_1 + 12);
@@ -639,33 +637,33 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       fcfs_cs_1249835474944_key_0[10] = *(u8*)(hdr_2 + 2);
       fcfs_cs_1249835474944_key_0[11] = *(u8*)(hdr_2 + 3);
       bool found_0 = state->fcfs_cs_1249835474944.get(fcfs_cs_1249835474944_key_0);
-      // EP node  3757
+      // EP node  3736
       // BDD node 263:tofino_force_send_to_controller()
       if ((found_0) != (0)) {
-        // EP node  3758
+        // EP node  3737
         // BDD node 263:tofino_force_send_to_controller()
-        // EP node  3760
+        // EP node  3739
         // BDD node 263:tofino_force_send_to_controller()
         result.abort_transaction = true;
         cpu_hdr->trigger_dataplane_execution = 1;
         return result;
       } else {
-        // EP node  3759
+        // EP node  3738
         // BDD node 263:tofino_force_send_to_controller()
-        // EP node  3761
+        // EP node  3740
         // BDD node 263:tofino_force_send_to_controller()
         if ((bswap32(cpu_hdr_extra->cached_insert_success)) != (0)) {
-          // EP node  3762
+          // EP node  3741
           // BDD node 263:tofino_force_send_to_controller()
-          // EP node  3764
+          // EP node  3743
           // BDD node 263:tofino_force_send_to_controller()
           result.abort_transaction = true;
           cpu_hdr->trigger_dataplane_execution = 1;
           return result;
         } else {
-          // EP node  3763
+          // EP node  3742
           // BDD node 263:tofino_force_send_to_controller()
-          // EP node  5190
+          // EP node  5142
           // BDD node 248:dchain_allocate_new_index(chain:(w64 1240352161792), index_out:(w64 1649720426496)[(w32 2880154539) -> (ReadLSB w32 (w32 0) new_index__248)], time:(ReadLSB w64 (w32 0) next_time))
           buffer_t fcfs_cs_1249835474944_key_1(12);
           fcfs_cs_1249835474944_key_1[0] = *(u8*)(hdr_1 + 12);
@@ -681,32 +679,32 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           fcfs_cs_1249835474944_key_1[10] = *(u8*)(hdr_2 + 2);
           fcfs_cs_1249835474944_key_1[11] = *(u8*)(hdr_2 + 3);
           bool success_0 = state->fcfs_cs_1249835474944.put(fcfs_cs_1249835474944_key_1);
-          // EP node  5250
+          // EP node  5201
           // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
           if ((0) == (success_0)) {
-            // EP node  5251
+            // EP node  5202
             // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
-            // EP node  5703
+            // EP node  5647
             // BDD node 250:vector_borrow(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1650055970816)[ -> (w64 1240134057984)])
+            buffer_t value_0;
+            state->vector_table_1248761733120.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_0);
+            // EP node  5713
+            // BDD node 251:vector_return(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__159)])
+            // EP node  6048
+            // BDD node 255:FORWARD
+            cpu_hdr->egress_dev = bswap16((u16)value_0.get(0, 2));
+          } else {
+            // EP node  5203
+            // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
+            // EP node  5263
+            // BDD node 257:vector_borrow(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1649955307520)[ -> (w64 1240134057984)])
             buffer_t value_1;
             state->vector_table_1248761733120.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_1);
-            // EP node  5770
-            // BDD node 251:vector_return(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__159)])
-            // EP node  6110
-            // BDD node 255:FORWARD
-            cpu_hdr->egress_dev = bswap16((u16)value_1.get(0, 2));
-          } else {
-            // EP node  5252
-            // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
-            // EP node  5313
-            // BDD node 257:vector_borrow(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1649955307520)[ -> (w64 1240134057984)])
-            buffer_t value_2;
-            state->vector_table_1248761733120.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_2);
-            // EP node  5377
+            // EP node  5326
             // BDD node 258:vector_return(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__168)])
-            // EP node  5702
+            // EP node  5646
             // BDD node 262:FORWARD
-            cpu_hdr->egress_dev = bswap16((u16)value_2.get(0, 2));
+            cpu_hdr->egress_dev = bswap16((u16)value_1.get(0, 2));
           }
         }
       }

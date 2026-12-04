@@ -2,13 +2,13 @@
   "bdd": "hyperloglog.bdd",
   "global_stats": {
     "num_execution_plans_generated": 155,
-    "num_phase1_speculations": 1988,
-    "num_phase2_speculations": 13,
-    "num_speculated_modules": 27067,
-    "time_per_instantiation_us": 232,
-    "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 36020,
-    "total_time_spent_speculating_us": 12231
+    "num_phase1_speculations": 4036,
+    "num_phase2_speculations": 24,
+    "num_speculated_modules": 68201,
+    "time_per_instantiation_us": 239,
+    "time_per_speculation_us": 20,
+    "total_time_spent_generating_execution_plans_us": 37045,
+    "total_time_spent_speculating_us": 1390647
   },
   "heuristic": {
     "meta": [
@@ -29,20 +29,20 @@
         "name": "BDD Progress"
       },
       {
-        "description": "11",
+        "description": "12",
         "name": "Stages"
       },
       {
-        "description": "1072768 bits",
+        "description": "1068096 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
-      2240000000,
+      2250000000,
       41,
-      -11,
-      -1072768,
+      -12,
+      -1068096,
       0
     ]
   },
@@ -552,7 +552,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 2.3734939759036147,
-    "elapsed_time_seconds": 0,
+    "elapsed_time_seconds": 1,
     "finished_eps": 1,
     "log10_design_space": 22,
     "ss_size": 155,
@@ -561,6 +561,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 1583999986624,
-  "tput_estimation_pps": 2249999981
+  "tput_estimation_bps": 1584000000000,
+  "tput_estimation_pps": 2250000000
 }

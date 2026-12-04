@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> dev;
 

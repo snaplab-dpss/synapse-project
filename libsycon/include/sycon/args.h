@@ -14,6 +14,7 @@ struct args_t {
   bool run_ucli;
   int tna_version;
   std::vector<u16> ports;
+  std::string nf_dir;
   bool model;
   bool bench_mode;
 
@@ -28,5 +29,10 @@ struct args_t {
 };
 
 extern args_t args;
+
+// A file the NF names, as the NF itself would open it: from the NF's directory when one was given.
+inline std::string nf_file(const std::string &fname) {
+  return (args.nf_dir.empty() || fname.empty() || fname.front() == '/') ? fname : args.nf_dir + "/" + fname;
+}
 
 } // namespace sycon

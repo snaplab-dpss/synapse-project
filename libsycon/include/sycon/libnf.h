@@ -39,6 +39,8 @@ namespace libnf {
 #include <lib/state/bloom-filter.h>
 #include <lib/state/token-bucket.h>
 #include <lib/state/lpm.h>
+#include <lib/state/cache.h>
+#include <lib/state/decision-tree.h>
 #include <lib/util/dns_hdr.h>
 } // namespace libnf
 #pragma GCC diagnostic pop

@@ -149,7 +149,7 @@ std::vector<impl_t> Crc32HasherHashFactory::process_node(const EP *ep, const BDD
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, data.hasher, hash);
+  tofino_ctx->place(new_ep.get(), node, data.hasher, hash, get_hash_deps(ep, node, data.in));
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

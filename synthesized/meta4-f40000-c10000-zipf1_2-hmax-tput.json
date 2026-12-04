@@ -2,13 +2,13 @@
   "bdd": "meta4.bdd",
   "global_stats": {
     "num_execution_plans_generated": 367,
-    "num_phase1_speculations": 85225,
-    "num_phase2_speculations": 1453,
-    "num_speculated_modules": 1191952,
-    "time_per_instantiation_us": 784,
-    "time_per_speculation_us": 12,
-    "total_time_spent_generating_execution_plans_us": 287806,
-    "total_time_spent_speculating_us": 15191733
+    "num_phase1_speculations": 90126,
+    "num_phase2_speculations": 1245,
+    "num_speculated_modules": 1264434,
+    "time_per_instantiation_us": 788,
+    "time_per_speculation_us": 114,
+    "total_time_spent_generating_execution_plans_us": 289387,
+    "total_time_spent_speculating_us": 144880044
   },
   "heuristic": {
     "meta": [
@@ -29,11 +29,11 @@
         "name": "BDD Progress"
       },
       {
-        "description": "10",
+        "description": "11",
         "name": "Stages"
       },
       {
-        "description": "24865024 bits",
+        "description": "26036480 bits",
         "name": "Memory Usage"
       }
     ],
@@ -41,8 +41,8 @@
       0,
       2240000000,
       114,
-      -10,
-      -24865024,
+      -11,
+      -26036480,
       0
     ]
   },
@@ -752,7 +752,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.279279279279279,
-    "elapsed_time_seconds": 161,
+    "elapsed_time_seconds": 150,
     "finished_eps": 1,
     "log10_design_space": 51,
     "ss_size": 367,

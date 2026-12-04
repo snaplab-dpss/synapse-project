@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> dev;
   bit<32> bf_1248761733120_estimate;
@@ -111,7 +112,7 @@ struct synapse_ingress_metadata_t {
   bit<32> key_32b_0;
   bool hit0;
   bit<32> vector_reg_value0;
-  bit<32> regexec_vector_register_1251982962688_0_read_1625_index0;
+  bit<32> regexec_vector_register_1251982962688_0_read_1649_index0;
   bit<32> bf_1248761733120_estimate;
   bit<8> bf_1248761733120_row_hits;
   bit<16> pkt_len;
@@ -259,7 +260,7 @@ parser IngressParser(
 }
 
 
-@pa_no_overlay("ingress", "meta.regexec_vector_register_1251982962688_0_read_1625_index0")
+@pa_no_overlay("ingress", "meta.regexec_vector_register_1251982962688_0_read_1649_index0")
 @pa_solitary("ingress", "meta.pc_138")
 @pa_solitary("ingress", "meta.pc_140")
 
@@ -440,15 +441,15 @@ control Ingress(
 
   Register<bit<32>,_>(65536, 0) vector_register_1251982962688_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1251982962688_0) vector_register_1251982962688_0_read_1625 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1251982962688_0) vector_register_1251982962688_0_read_1649 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1251982962688_0_read_1625() {
-    meta.vector_reg_value0 = vector_register_1251982962688_0_read_1625.execute(meta.regexec_vector_register_1251982962688_0_read_1625_index0);
+  action regexec_vector_register_1251982962688_0_read_1649() {
+    meta.vector_reg_value0 = vector_register_1251982962688_0_read_1649.execute(meta.regexec_vector_register_1251982962688_0_read_1649_index0);
   }
   Register<bit<1>,_>(1024, 0) bf_1248761733120_row_0;
   Register<bit<1>,_>(1024, 0) bf_1248761733120_row_1;
@@ -631,14 +632,14 @@ control Ingress(
                     // BDD node 167:dchain_rejuvenate_index
                     meta.key_32b_0 = map_table_1249835474944_145_get_value_param0;
                     dchain_table_1241094553600_167.apply();
-                    // EP node  1625:VectorRegisterLookup
+                    // EP node  1649:VectorRegisterLookup
                     // BDD node 168:vector_borrow
-                    meta.regexec_vector_register_1251982962688_0_read_1625_index0 = map_table_1249835474944_145_get_value_param0;
-                    regexec_vector_register_1251982962688_0_read_1625();
-                    // EP node  1740:BloomFilterQueryAndSet
-                    // BDD node 169:bf_query
+                    meta.regexec_vector_register_1251982962688_0_read_1649_index0 = map_table_1249835474944_145_get_value_param0;
                     meta.bf_1248761733120_estimate = 0;
                     meta.bf_1248761733120_row_hits = 0;
+                    regexec_vector_register_1251982962688_0_read_1649();
+                    // EP node  1740:BloomFilterQueryAndSet
+                    // BDD node 169:bf_query
                     bf_1248761733120_row_0_read_and_set_execute();
                     bf_1248761733120_row_1_read_and_set_execute();
                     bf_1248761733120_row_2_read_and_set_execute();

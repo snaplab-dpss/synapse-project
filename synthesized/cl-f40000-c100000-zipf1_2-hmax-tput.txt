@@ -7,8 +7,8 @@ Args:
   Profile file:       cl-f40000-c100000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
@@ -184,20 +184,20 @@ Stage 6
 SRAM: 21'128/1'310'720 B (1.61194%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
-Logical IDs: 7/16
+Logical IDs: 8/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 22/128 B (17.1875%)
-Objs: [cms_1251982962688_hash_0,cms_1251982962688_row_0,vector_table_1246614245376_160,vector_table_1246614245376_171,vector_table_1246614245376_177]
+Objs: [cms_1251982962688_hash_0,cms_1251982962688_row_0,compute_recirculate_149,vector_table_1246614245376_160,vector_table_1246614245376_171,vector_table_1246614245376_177]
 -------------------------------------
 -------------------------------------
 Stage 7
 SRAM: 20'480/1'310'720 B (1.5625%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
-Logical IDs: 4/16
+Logical IDs: 7/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 10/128 B (7.8125%)
-Objs: [cms_1251982962688_hash_1,cms_1251982962688_row_1]
+Objs: [cms_1251982962688_hash_1,cms_1251982962688_row_1,compute_forward_165,compute_forward_176,compute_forward_182]
 -------------------------------------
 -------------------------------------
 Stage 8

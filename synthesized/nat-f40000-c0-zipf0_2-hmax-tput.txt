@@ -7,19 +7,19 @@ Args:
   Profile file:       nat-f40000-c0-zipf0_2.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,2'250'000'000,61,-4,-25'641'152,0>
+  Score: <0,2'250'000'000,61,-6,-25'641'152,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 61 / 64
-  Stages: 4
+  Stages: 6
   Memory Usage: 25641152 bits
 
 Stateful Implementations:
@@ -30,7 +30,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       14 seconds
+  Elapsed time:       13 seconds
   Steps:              62
   Backtracks:         0
   Search space size:  190
@@ -143,13 +143,33 @@ Objs: [map_table_1249835474944_163,vector_table_1247687987200_144]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 582'984/1'310'720 B (44.4781%)
+SRAM: 582'552/1'310'720 B (44.4452%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 3/16
 Hash Dist Units: 0/6
-Exact Match Crossbar: 12/128 B (9.375%)
-Objs: [vector_table_1247687987200_144,vector_table_1248761733120_149,vector_table_1248761733120_183]
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [compute_rewrite_185,compute_rewrite_186,vector_table_1247687987200_144]
+-------------------------------------
+-------------------------------------
+Stage 4
+SRAM: 432/1'310'720 B (0.032959%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 8/128 B (6.25%)
+Objs: [compute_rewrite_151,compute_rewrite_152,vector_table_1248761733120_149,vector_table_1248761733120_183]
+-------------------------------------
+-------------------------------------
+Stage 5
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 2/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_154,compute_forward_188]
 -------------------------------------
 ==========================================================
 ========================================================

@@ -26,7 +26,6 @@ digraph G {
 	"1953"[label="[EPNode=1953,BDDNode=147]\nGuarded Map Table Guard Check\n(tid=guarded_map_table_1249835474944, obj=1249835474944)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"11"[label="[EPNode=11,BDDNode=137]\nParse Header (14B)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"39"[label="[EPNode=39,BDDNode=139]\nParse Header (20B)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"1625"[label="[EPNode=1625,BDDNode=168]\nVector Register Lookup\n(id=vector_register_1251982962688, obj=1251982962688)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"26"[label="[EPNode=26,BDDNode=138]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2102"[label="[EPNode=2102,BDDNode=147]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"1863"[label="[EPNode=1863,BDDNode=170]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
@@ -75,6 +74,7 @@ digraph G {
 	"1515"[label="[EPNode=1515,BDDNode=167]\nDchain Table Lookup\n(tid=dchain_table_1241094553600, obj=1241094553600)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2107"[label="[EPNode=2107,BDDNode=147]\nAbortTransaction",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"1858"[label="[EPNode=1858,BDDNode=170]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
+	"1649"[label="[EPNode=1649,BDDNode=168]\nVector Register Lookup\n(id=vector_register_1251982962688, obj=1251982962688)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"1860"[label="[EPNode=1860,BDDNode=170]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"1861"[label="[EPNode=1861,BDDNode=170]\nDataplaneVectorTableLookup",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"4759"[label="[EPNode=4759,BDDNode=147]\nDataplaneDchainTableAllocateNewIndex",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
@@ -140,8 +140,8 @@ digraph G {
 	"1858" -> "1859";
 	"1871" -> "1858";
 	"1714" -> "1871";
-	"1625" -> "1714";
-	"1515" -> "1625";
+	"1649" -> "1714";
+	"1515" -> "1649";
 	"1047" -> "1515";
 	"1045" -> "1047";
 	"366" -> "1045";

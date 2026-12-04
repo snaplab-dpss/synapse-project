@@ -153,17 +153,26 @@ private:
   success_condition_t lpm_lookup(coder_t &, const Call *);
   success_condition_t lpm_update(coder_t &, const Call *);
   success_condition_t lpm_from_file(coder_t &, const Call *);
+  success_condition_t cache_allocate(coder_t &, const Call *);
+  success_condition_t cache_get(coder_t &, const Call *);
+  success_condition_t cache_put(coder_t &, const Call *);
+  success_condition_t decision_tree_allocate(coder_t &, const Call *);
+  success_condition_t decision_tree_from_file(coder_t &, const Call *);
+  success_condition_t decision_tree_predict(coder_t &, const Call *);
   success_condition_t dns_get_response(coder_t &, const Call *);
   success_condition_t hash_obj(coder_t &, const Call *);
+  success_condition_t hash_obj_symmetric(coder_t &, const Call *);
   success_condition_t crc32_hasher_init(coder_t &, const Call *);
   success_condition_t crc32_hasher_hash(coder_t &, const Call *);
   success_condition_t count_trailing_zeros(coder_t &, const Call *);
   success_condition_t find_first_set_bit(coder_t &, const Call *);
   success_condition_t min(coder_t &, const Call *);
+  success_condition_t max(coder_t &, const Call *);
   success_condition_t rotate_left(coder_t &, const Call *);
   success_condition_t unrolled_op(coder_t &, const Call *);
   success_condition_t power_of_two(coder_t &, const Call *);
   success_condition_t divide(coder_t &, const Call *);
+  success_condition_t approximate_square(coder_t &, const Call *);
   success_condition_t ln(coder_t &, const Call *);
 
   void stack_dbg() const;

@@ -39,6 +39,8 @@ enum class DSType {
   BloomFilter,
   LPM,
   CuckooHashTable,
+  CacheTable,
+  DecisionTreeTables,
 };
 
 inline std::string ds_type_to_string(DSType type) {
@@ -81,6 +83,10 @@ inline std::string ds_type_to_string(DSType type) {
     return "LPM";
   case DSType::CuckooHashTable:
     return "CuckooHashTable";
+  case DSType::CacheTable:
+    return "CacheTable";
+  case DSType::DecisionTreeTables:
+    return "DecisionTreeTables";
   }
 }
 

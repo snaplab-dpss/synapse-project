@@ -2,13 +2,13 @@
   "bdd": "nat.bdd",
   "global_stats": {
     "num_execution_plans_generated": 217,
-    "num_phase1_speculations": 16370,
+    "num_phase1_speculations": 16383,
     "num_phase2_speculations": 199,
-    "num_speculated_modules": 185432,
-    "time_per_instantiation_us": 717,
-    "time_per_speculation_us": 16,
-    "total_time_spent_generating_execution_plans_us": 155730,
-    "total_time_spent_speculating_us": 3042921
+    "num_speculated_modules": 185532,
+    "time_per_instantiation_us": 620,
+    "time_per_speculation_us": 45,
+    "total_time_spent_generating_execution_plans_us": 134680,
+    "total_time_spent_speculating_us": 8466668
   },
   "heuristic": {
     "meta": [
@@ -33,7 +33,7 @@
         "name": "Stages"
       },
       {
-        "description": "34788736 bits",
+        "description": "35046720 bits",
         "name": "Memory Usage"
       }
     ],
@@ -42,14 +42,14 @@
       749000000,
       69,
       -6,
-      -34788736,
+      -35046720,
       0
     ]
   },
   "implementations": [
     {
       "addr": 1248761733120,
-      "implementation": "Tofino::VectorTable"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1247687987200,
@@ -536,7 +536,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.338709677419355,
-    "elapsed_time_seconds": 10,
+    "elapsed_time_seconds": 9,
     "finished_eps": 1,
     "log10_design_space": 28,
     "ss_size": 217,

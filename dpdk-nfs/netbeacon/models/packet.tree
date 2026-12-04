@@ -1,0 +1,773 @@
+split 0 1 303
+split 1 6 234
+split 2 0 11
+split 3 6 95
+split 4 3 111
+split 5 3 51
+split 6 3 65
+split 7 6 48
+split 8 6 114
+split 9 6 260
+split 10 6 252
+split 11 1 661
+split 12 5 16406
+split 13 3 53
+split 14 6 900
+split 15 1 60
+split 16 1 89
+split 17 1 130
+split 18 6 148
+split 19 3 108
+split 20 2 44
+split 21 6 247
+split 22 6 280
+split 23 4 6
+split 24 1 1157
+split 25 1 758
+split 26 2 16
+split 27 6 317
+split 28 6 724
+split 29 6 299
+split 30 6 1420
+split 31 5 6662
+split 32 0 11
+split 33 1 70
+split 34 1 99
+split 35 2 36
+split 36 1 131
+split 37 6 125
+split 38 6 162
+split 39 2 4
+split 40 2 36
+split 41 2 4
+split 42 6 275
+split 43 3 112
+split 44 2 24
+split 45 1 281
+split 46 6 282
+split 47 3 36
+split 48 5 32982
+split 49 1 1002
+split 50 1 1496
+split 51 3 109
+split 52 4 6
+split 53 3 127
+split 54 3 108
+split 55 3 6
+split 56 6 402
+value 57 2
+value 58 1
+split 59 2 44
+split 60 1 341
+split 61 3 115
+split 62 6 1457
+split 63 5 0
+split 64 5 65440
+split 65 4 6
+split 66 1 61
+split 67 6 49
+split 68 2 36
+split 69 6 78
+split 70 6 80
+split 71 6 109
+split 72 3 112
+split 73 3 45
+split 74 2 2
+split 75 6 117
+split 76 2 44
+split 77 1 175
+split 78 1 196
+split 79 3 45
+split 80 2 20
+split 81 6 247
+split 82 2 44
+split 83 3 42
+value 84 2
+split 85 6 262
+split 86 1 297
+split 87 6 235
+split 88 6 236
+split 89 3 113
+split 90 3 114
+split 91 2 24
+split 92 6 264
+split 93 3 115
+split 94 2 24
+split 95 1 642
+split 96 3 40
+split 97 3 44
+split 98 3 47
+split 99 4 6
+value 100 3
+split 101 3 43
+split 102 3 45
+split 103 5 16395
+split 104 3 112
+split 105 5 6136
+value 106 3
+split 107 4 6
+split 108 3 237
+split 109 5 17069
+split 110 1 660
+value 111 3
+split 112 3 40
+split 113 6 384
+split 114 2 16
+split 115 1 312
+split 116 3 97
+split 117 6 316
+split 118 1 407
+split 119 6 1284
+split 120 1 983
+split 121 1 1445
+split 122 6 1482
+split 123 6 37
+split 124 4 7
+split 125 5 65333
+split 126 1 48
+split 127 5 65466
+split 128 5 4284
+split 129 3 114
+split 130 6 43
+split 131 3 105
+split 132 2 1
+split 133 6 52
+split 134 6 53
+split 135 1 93
+split 136 3 47
+split 137 3 111
+split 138 6 88
+split 139 6 105
+split 140 2 16
+split 141 2 48
+split 142 2 48
+split 143 3 42
+split 144 2 2
+split 145 6 112
+split 146 2 44
+split 147 1 135
+split 148 2 40
+split 149 3 245
+split 150 2 49
+split 151 3 102
+split 152 2 16
+split 153 2 48
+split 154 6 180
+split 155 6 247
+split 156 6 247
+value 157 2
+split 158 2 48
+split 159 6 246
+split 160 6 253
+split 161 1 272
+split 162 1 267
+split 163 3 41
+split 164 6 281
+split 165 3 107
+split 166 2 49
+split 167 3 107
+split 168 2 49
+split 169 2 24
+split 170 6 246
+split 171 6 235
+split 172 1 266
+value 173 3
+split 174 3 114
+value 175 3
+split 176 6 250
+split 177 3 122
+split 178 3 116
+split 179 1 283
+split 180 6 275
+value 181 3
+split 182 1 301
+value 183 3
+value 184 3
+value 185 3
+value 186 2
+split 187 1 511
+split 188 1 501
+split 189 2 44
+split 190 3 47
+split 191 2 24
+split 192 3 48
+split 193 3 42
+split 194 5 40
+split 195 1 1457
+split 196 2 40
+split 197 1 1560
+split 198 2 40
+split 199 5 16328
+split 200 1 488
+split 201 2 24
+split 202 5 4329
+split 203 5 45
+split 204 3 52
+split 205 5 65461
+split 206 3 109
+split 207 3 182
+value 208 3
+split 209 5 16856
+split 210 2 50
+split 211 5 16931
+split 212 4 6
+split 213 3 21
+split 214 6 299
+split 215 3 16
+split 216 2 24
+split 217 6 693
+split 218 3 27
+split 219 6 285
+split 220 2 16
+split 221 3 95
+split 222 2 48
+split 223 2 4
+split 224 3 121
+split 225 2 40
+split 226 1 420
+split 227 1 1303
+split 228 2 24
+split 229 3 181
+split 230 1 989
+split 231 1 1441
+value 232 2
+value 233 3
+split 234 2 24
+split 235 1 55
+split 236 6 38
+split 237 1 50
+split 238 1 52
+split 239 1 59
+split 240 4 6
+split 241 5 65467
+split 242 2 44
+split 243 5 16618
+split 244 3 111
+split 245 1 131
+split 246 3 113
+split 247 2 24
+split 248 2 40
+split 249 2 0
+split 250 1 65
+split 251 3 78
+split 252 2 24
+split 253 3 123
+value 254 3
+split 255 2 4
+split 256 3 127
+split 257 6 52
+split 258 6 62
+split 259 1 90
+split 260 1 96
+split 261 3 46
+split 262 3 123
+value 263 1
+split 264 2 24
+split 265 1 102
+split 266 6 93
+split 267 1 116
+split 268 2 24
+split 269 3 48
+split 270 3 47
+split 271 1 129
+split 272 3 108
+split 273 6 109
+split 274 6 109
+value 275 2
+split 276 3 44
+split 277 3 106
+split 278 3 108
+split 279 3 109
+split 280 6 113
+value 281 2
+split 282 6 113
+split 283 2 24
+split 284 3 74
+split 285 3 45
+split 286 2 48
+split 287 2 4
+value 288 2
+split 289 1 155
+split 290 6 136
+split 291 2 44
+split 292 1 173
+split 293 6 157
+split 294 2 44
+split 295 1 185
+split 296 1 191
+split 297 1 197
+split 298 1 209
+split 299 3 42
+split 300 6 250
+split 301 1 255
+split 302 6 256
+split 303 6 247
+value 304 3
+split 305 6 237
+split 306 3 110
+split 307 3 110
+split 308 6 259
+value 309 3
+value 310 1
+split 311 6 236
+split 312 1 270
+split 313 3 36
+split 314 1 299
+split 315 3 46
+split 316 1 302
+split 317 6 261
+split 318 1 281
+split 319 1 292
+value 320 2
+split 321 3 105
+split 322 6 276
+split 323 1 301
+value 324 2
+value 325 1
+value 326 3
+split 327 2 24
+value 328 3
+value 329 2
+split 330 3 113
+split 331 6 237
+split 332 2 8
+value 333 1
+split 334 6 251
+value 335 2
+value 336 3
+split 337 6 253
+split 338 1 273
+split 339 1 279
+value 340 2
+split 341 3 121
+split 342 3 120
+split 343 1 291
+split 344 3 122
+value 345 1
+split 346 3 122
+split 347 1 399
+split 348 5 27716
+split 349 1 464
+split 350 5 65501
+split 351 1 353
+split 352 5 9062
+split 353 3 46
+split 354 2 20
+split 355 3 44
+split 356 3 44
+split 357 1 484
+split 358 2 24
+value 359 3
+split 360 3 45
+value 361 1
+value 362 3
+split 363 3 41
+split 364 4 6
+split 365 5 3717
+split 366 3 44
+split 367 1 1506
+split 368 1 1784
+value 369 3
+split 370 3 49
+split 371 2 57
+split 372 1 568
+split 373 1 443
+value 374 2
+split 375 3 111
+split 376 1 501
+split 377 5 4259
+split 378 5 16369
+value 379 1
+split 380 1 1420
+split 381 1 1008
+split 382 3 101
+split 383 5 65344
+split 384 1 674
+split 385 5 65444
+split 386 5 61593
+split 387 1 383
+value 388 2
+split 389 5 16678
+split 390 5 16919
+split 391 5 65451
+value 392 3
+split 393 4 6
+split 394 5 65227
+split 395 1 1084
+split 396 5 16921
+split 397 6 291
+split 398 6 315
+split 399 1 305
+split 400 3 47
+value 401 3
+split 402 6 321
+split 403 6 399
+split 404 1 409
+split 405 3 45
+split 406 3 46
+value 407 3
+split 408 2 48
+split 409 1 304
+split 410 1 311
+split 411 3 107
+value 412 2
+value 413 2
+value 414 1
+split 415 3 108
+value 416 2
+split 417 6 302
+split 418 1 325
+split 419 1 338
+split 420 6 318
+split 421 3 112
+split 422 1 344
+split 423 6 399
+split 424 1 558
+split 425 1 1251
+split 426 3 108
+split 427 3 112
+split 428 6 1385
+split 429 6 903
+value 430 2
+split 431 1 984
+split 432 1 1021
+split 433 2 24
+split 434 3 118
+split 435 1 1496
+split 436 3 108
+value 437 2
+value 438 3
+value 439 2
+value 440 1
+value 441 2
+value 442 1
+value 443 2
+value 444 2
+value 445 1
+value 446 2
+value 447 1
+value 448 1
+value 449 2
+value 450 2
+value 451 1
+value 452 1
+value 453 1
+value 454 1
+value 455 1
+value 456 2
+value 457 2
+value 458 2
+value 459 1
+value 460 2
+value 461 3
+value 462 1
+value 463 2
+value 464 3
+value 465 1
+value 466 1
+value 467 3
+value 468 1
+value 469 3
+value 470 1
+value 471 3
+value 472 3
+value 473 3
+value 474 3
+value 475 1
+value 476 1
+value 477 1
+value 478 3
+value 479 1
+value 480 3
+value 481 1
+value 482 2
+value 483 2
+value 484 3
+value 485 2
+value 486 1
+value 487 3
+value 488 3
+value 489 3
+value 490 3
+value 491 2
+value 492 2
+value 493 1
+value 494 1
+value 495 1
+value 496 3
+value 497 2
+value 498 3
+value 499 2
+value 500 2
+value 501 3
+value 502 3
+value 503 2
+value 504 3
+value 505 2
+value 506 3
+value 507 2
+value 508 2
+value 509 2
+value 510 3
+value 511 2
+value 512 3
+value 513 2
+value 514 2
+value 515 2
+value 516 2
+value 517 2
+value 518 2
+value 519 2
+value 520 3
+value 521 2
+value 522 2
+value 523 2
+value 524 2
+value 525 1
+value 526 3
+value 527 3
+value 528 1
+value 529 3
+value 530 3
+value 531 3
+value 532 3
+value 533 1
+value 534 1
+value 535 1
+value 536 1
+value 537 1
+value 538 1
+value 539 2
+value 540 2
+value 541 1
+value 542 1
+value 543 2
+value 544 2
+value 545 2
+value 546 2
+value 547 1
+value 548 1
+value 549 3
+value 550 2
+value 551 3
+value 552 3
+value 553 1
+value 554 3
+value 555 3
+value 556 3
+value 557 1
+value 558 3
+value 559 3
+value 560 3
+value 561 2
+value 562 1
+value 563 3
+value 564 3
+value 565 3
+value 566 1
+value 567 3
+value 568 3
+value 569 1
+value 570 1
+value 571 3
+value 572 1
+value 573 1
+value 574 3
+value 575 2
+value 576 1
+value 577 2
+value 578 1
+value 579 2
+value 580 3
+value 581 2
+value 582 2
+value 583 3
+value 584 3
+value 585 1
+value 586 1
+value 587 2
+value 588 1
+value 589 1
+value 590 1
+value 591 2
+value 592 2
+value 593 2
+value 594 2
+value 595 1
+value 596 3
+value 597 3
+value 598 3
+value 599 3
+value 600 1
+value 601 3
+value 602 3
+value 603 3
+value 604 3
+value 605 2
+value 606 3
+value 607 2
+value 608 3
+value 609 1
+value 610 1
+value 611 3
+value 612 2
+value 613 3
+value 614 2
+value 615 3
+value 616 2
+value 617 2
+value 618 3
+value 619 2
+value 620 1
+value 621 2
+value 622 3
+value 623 2
+value 624 3
+value 625 2
+value 626 2
+value 627 3
+value 628 2
+value 629 3
+value 630 2
+value 631 3
+value 632 2
+value 633 2
+value 634 2
+value 635 2
+value 636 2
+value 637 2
+value 638 2
+value 639 3
+value 640 2
+value 641 2
+value 642 1
+value 643 1
+value 644 2
+value 645 2
+value 646 3
+value 647 3
+value 648 3
+value 649 3
+value 650 3
+value 651 1
+value 652 3
+value 653 3
+value 654 2
+value 655 1
+value 656 3
+value 657 3
+value 658 3
+value 659 2
+value 660 3
+value 661 3
+value 662 3
+value 663 2
+value 664 2
+value 665 3
+value 666 2
+value 667 2
+value 668 3
+value 669 2
+value 670 2
+value 671 2
+value 672 2
+value 673 2
+value 674 3
+value 675 2
+value 676 2
+value 677 3
+value 678 3
+value 679 3
+value 680 2
+value 681 1
+value 682 3
+value 683 3
+value 684 2
+value 685 3
+value 686 3
+value 687 2
+value 688 3
+value 689 1
+value 690 2
+value 691 3
+value 692 2
+value 693 2
+value 694 3
+value 695 2
+value 696 3
+value 697 3
+value 698 3
+value 699 2
+value 700 3
+value 701 3
+value 702 2
+value 703 3
+value 704 3
+value 705 2
+value 706 3
+value 707 1
+value 708 2
+value 709 2
+value 710 1
+value 711 2
+value 712 2
+value 713 2
+value 714 2
+value 715 3
+value 716 2
+value 717 3
+value 718 3
+value 719 3
+value 720 3
+value 721 2
+value 722 2
+value 723 3
+value 724 3
+value 725 2
+value 726 3
+value 727 2
+value 728 2
+value 729 1
+value 730 2
+value 731 2
+value 732 2
+value 733 2
+value 734 2
+value 735 1
+value 736 2
+value 737 1
+value 738 2
+value 739 1
+value 740 3
+value 741 1
+value 742 1
+value 743 2
+value 744 2
+value 745 1
+value 746 2
+value 747 2
+value 748 3
+value 749 2
+value 750 2
+value 751 3
+value 752 3
+value 753 2
+value 754 2
+value 755 3
+value 756 3
+value 757 3
+value 758 2
+value 759 1
+value 760 1
+value 761 3
+value 762 3
+value 763 1
+value 764 3
+value 765 2
+value 766 2
+value 767 2
+value 768 3
+value 769 2
+value 770 2
+value 771 1
+value 772 2

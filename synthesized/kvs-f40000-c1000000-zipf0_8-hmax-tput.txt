@@ -7,19 +7,19 @@ Args:
   Profile file:       kvs-f40000-c1000000-zipf0_8.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,184'000'000,44,-14,-7'867'776,0>
+  Score: <0,184'000'000,44,-15,-7'867'776,0>
   Tput: 130.22 Gbps (184.98 Mpps)
   Spec: 130.22 Gbps (184.97 Mpps)
   Recirculations: 0
   BDD Progress: 44 / 47
-  Stages: 14
+  Stages: 15
   Memory Usage: 7867776 bits
 
 Stateful Implementations:
@@ -116,10 +116,10 @@ Stage 0
 SRAM: 432/1'310'720 B (0.032959%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
+Logical IDs: 16/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 6/128 B (4.6875%)
-Objs: [cuckoo_hash_table_1249835474944_hash_calc_0,ingress_port_to_nf_dev]
+Objs: [compute_forward_22,compute_forward_37,compute_forward_46,compute_forward_52,compute_forward_57,compute_rewrite_18,compute_rewrite_33,compute_rewrite_42,compute_rewrite_43,compute_rewrite_44,compute_rewrite_45,compute_rewrite_49,compute_rewrite_50,compute_rewrite_51,cuckoo_hash_table_1249835474944_hash_calc_0,ingress_port_to_nf_dev]
 -------------------------------------
 -------------------------------------
 Stage 1
@@ -250,6 +250,16 @@ Logical IDs: 2/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_swapped_transient]
+-------------------------------------
+-------------------------------------
+Stage 14
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_rewrite_48]
 -------------------------------------
 ==========================================================
 ========================================================

@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> vector_reg_value0;
   bit<32> dev;
@@ -395,15 +396,15 @@ control Ingress(
 
   Register<bit<32>,_>(32, 0) vector_register_1248761733120_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_150 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_161 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1248761733120_0_read_150() {
-    meta.vector_reg_value0 = vector_register_1248761733120_0_read_150.execute(meta.dev);
+  action regexec_vector_register_1248761733120_0_read_161() {
+    meta.vector_reg_value0 = vector_register_1248761733120_0_read_161.execute(meta.dev);
   }
   bit<32> guarded_map_table_1249835474944_144_get_value_param0 = 32w0;
   action guarded_map_table_1249835474944_144_get_value(bit<32> _guarded_map_table_1249835474944_144_get_value_param0) {
@@ -671,9 +672,9 @@ control Ingress(
               // EP node  103:ParserExtraction
               // BDD node 140:packet_borrow_next_chunk
               if(hdr.hdr2.isValid()) {
-                // EP node  150:VectorRegisterLookup
+                // EP node  161:VectorRegisterLookup
                 // BDD node 141:vector_borrow
-                regexec_vector_register_1248761733120_0_read_150();
+                regexec_vector_register_1248761733120_0_read_161();
                 // EP node  226:Ignore
                 // BDD node 142:vector_return
                 // EP node  295:If

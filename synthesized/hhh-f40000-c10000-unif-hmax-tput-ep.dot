@@ -4,7 +4,7 @@ digraph G {
 	"6309"[label="[EPNode=6309,BDDNode=191]\nDrop",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2927"[label="[EPNode=2927,BDDNode=189]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2926"[label="[EPNode=2926,BDDNode=189]\nThen",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"1577"[label="[EPNode=1577,BDDNode=184]\nVector Table Lookup\n(tid=vector_table_1252519837696, obj=1252519837696)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
+	"1504"[label="[EPNode=1504,BDDNode=184]\nVector Register Lookup\n(id=vector_register_1252519837696, obj=1252519837696)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"1267"[label="[EPNode=1267,BDDNode=159]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"1090"[label="[EPNode=1090,BDDNode=157]\nVector Table Lookup\n(tid=vector_table_1246077374464, obj=1246077374464)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2269"[label="[EPNode=2269,BDDNode=163]\nVector Register Update\n(id=vector_register_1247687987200, obj=1247687987200)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
@@ -37,15 +37,15 @@ digraph G {
 	"16"[label="[EPNode=16,BDDNode=146]\nParse Header (20B)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"5900"[label="[EPNode=5900,BDDNode=182]\nForward (vector_data__176)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"4587"[label="[EPNode=4587,BDDNode=175]\nVectorIncOrSwap",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"4728"[label="[EPNode=4728,BDDNode=176]\nVector Table Lookup\n(tid=vector_table_1252519837696, obj=1252519837696)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
+	"4772"[label="[EPNode=4772,BDDNode=176]\nVector Register Lookup\n(id=vector_register_1252519837696, obj=1252519837696)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"5743"[label="[EPNode=5743,BDDNode=181] \n(DEVICE != vector_data__176)",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"5745"[label="[EPNode=5745,BDDNode=181]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"5744" -> "5900";
 	"5743" -> "5744";
 	"5745" -> "6413";
 	"5743" -> "5745";
-	"4728" -> "5743";
-	"4587" -> "4728";
+	"4772" -> "5743";
+	"4587" -> "4772";
 	"4406" -> "4587";
 	"4229" -> "4406";
 	"4056" -> "4229";
@@ -65,8 +65,8 @@ digraph G {
 	"2925" -> "2926";
 	"2927" -> "6309";
 	"2925" -> "2927";
-	"1577" -> "2925";
-	"1267" -> "1577";
+	"1504" -> "2925";
+	"1267" -> "1504";
 	"1265" -> "1267";
 	"1090" -> "1265";
 	"143" -> "1090";

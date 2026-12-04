@@ -138,6 +138,10 @@ Symbols get_produced_symbols(const Module *module) {
     if (const Call *vector_borrow = call_node->get_vector_borrow_from_return()) {
       symbols.add(vector_borrow->get_local_symbols());
     }
+    if (const std::optional<register_modification_t> modification = TofinoModuleFactory::get_register_modification(call_node);
+        modification && modification->absorbed) {
+      symbols.add(modification->absorbed->get_local_symbols());
+    }
   }
   return symbols;
 }
@@ -220,7 +224,8 @@ std::unordered_set<DS_ID> TofinoContext::get_stateful_deps(const EP *ep, const B
   return deps;
 }
 
-std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BDDNode *node, const speculations_t *speculations) {
+std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BDDNode *node, const speculations_t *speculations,
+                                                          const std::unordered_set<bdd_node_id_t> &skipped) {
   const std::string device = ep->get_bdd()->get_device().name;
   std::unordered_set<DS_ID> deps;
   std::unordered_set<std::string> pending; // Read by a condition met so far, producer not met yet.
@@ -243,7 +248,7 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
       if (!info) {
         break;
       }
-      if (info->module == ModuleType::Tofino_If) {
+      if (info->module == ModuleType::Tofino_If && !skipped.contains(n->get_id())) {
         guard(static_cast<const LibBDD::Branch *>(n)->get_condition());
         deps.insert(info->actions.begin(), info->actions.end()); // Operands materialized ahead of the gateway.
       }
@@ -272,7 +277,7 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
     if (type == ModuleType::Tofino_Recirculate || type == ModuleType::Tofino_SendToEgress) {
       break;
     }
-    if (type == ModuleType::Tofino_If) {
+    if (type == ModuleType::Tofino_If && !skipped.contains(module->get_node()->get_id())) {
       const If *if_module = static_cast<const If *>(module);
       guard(if_module->get_original_condition());
       for (const If::materialized_operand_t &operand : if_module->get_materialized_operands()) {
@@ -288,6 +293,97 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
     }
   }
   return deps;
+}
+
+std::unordered_set<bdd_node_id_t> TofinoContext::get_ifs_skipped_by_lookup(const EP *ep, const BDDNode *node,
+                                                                           const std::vector<klee::ref<klee::Expr>> &inputs,
+                                                                           const std::function<bool(const BDDNode *other_arm)> &conflicts,
+                                                                           const speculations_t *speculations, const EPNode *from) {
+  std::unordered_set<std::string> read;
+  for (klee::ref<klee::Expr> input : inputs) {
+    const std::unordered_set<std::string> names = symbol_t::get_symbols_names(input);
+    read.insert(names.begin(), names.end());
+  }
+
+  std::unordered_set<bdd_node_id_t> skipped;
+  bool crossed_to_egress = false;
+  // Whether the walk goes on past `n`, implemented by a module of type `type` producing `produced`.
+  const auto passes = [&](const BDDNode *n, ModuleType type, const std::vector<std::string> &produced) {
+    if (type == ModuleType::Tofino_SendToEgress) {
+      crossed_to_egress = true;
+      return false;
+    }
+    if (type == ModuleType::Tofino_Recirculate || type == ModuleType::Tofino_ModifyHeader) {
+      return false;
+    }
+    if (type == ModuleType::Tofino_ParserExtraction || type == ModuleType::Tofino_ParserCondition || type == ModuleType::Tofino_ParserReject) {
+      return true; // Extracted before stage 0, wherever the plan has it.
+    }
+    if (type == ModuleType::Tofino_If) {
+      const LibBDD::Branch *branch = static_cast<const LibBDD::Branch *>(n);
+      const BDDNode *on_true       = branch->get_on_true();
+      const BDDNode *other_arm     = (on_true && node->is_reachable(on_true->get_id())) ? branch->get_on_false() : on_true;
+      if (other_arm && conflicts(other_arm)) {
+        return false;
+      }
+      skipped.insert(n->get_id());
+      return true;
+    }
+    return std::none_of(produced.begin(), produced.end(), [&read](const std::string &symbol) { return read.contains(symbol); });
+  };
+
+  bool walked_all = true;
+  if (speculations) {
+    for (const BDDNode *n = node->get_prev(); n; n = n->get_prev()) {
+      const speculations_t::node_info_t *info = speculations->find_node_info(n->get_id());
+      if (!info) {
+        break;
+      }
+      std::vector<std::string> produced;
+      for (const auto &[symbol, _] : info->produced) {
+        produced.push_back(symbol);
+      }
+      if (info->recirculated || !passes(n, info->module, produced)) {
+        walked_all = false;
+        break;
+      }
+    }
+  }
+
+  if (walked_all) {
+    const EPNode *ep_node = from;
+    if (!ep_node) {
+      ep_node = speculations ? ep->get_leaf_ep_node_from_bdd_node(node) : get_ep_node_from_bdd_node(ep, node);
+    }
+    if (!ep_node && !speculations) {
+      ep_node = get_ep_node_leaf_from_future_bdd_node(ep, node);
+    }
+    for (; ep_node; ep_node = ep_node->get_prev()) {
+      const Module *module = ep_node->get_module();
+      if (module->get_target() != TargetType::Tofino) {
+        break;
+      }
+      if (!module->get_node() || module->get_node() == node) {
+        continue;
+      }
+      // An If that merged several branches into one condition: its arms are no single branch's.
+      if (module->get_type() == ModuleType::Tofino_If && !static_cast<const If *>(module)->get_alternatives().empty()) {
+        break;
+      }
+      std::vector<std::string> produced;
+      for (const symbol_t &symbol : get_produced_symbols(module).get()) {
+        produced.push_back(symbol.name);
+      }
+      if (!passes(module->get_node(), module->get_type(), produced)) {
+        break;
+      }
+    }
+  }
+
+  if (crossed_to_egress) {
+    return {};
+  }
+  return skipped;
 }
 
 std::unordered_set<DS_ID> TofinoContext::get_dataflow_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> value) {
@@ -361,6 +457,20 @@ std::optional<TofinoContext::compute_op_plan_t> TofinoContext::plan_compute_op(c
     return compute_op_plan_t{.action_id = new_action_id, .append = false};
   }
   return {};
+}
+
+void TofinoContext::set_cache_table_derived_keys(DS_ID id, const std::vector<std::vector<u32>> &derived_keys) {
+  const CacheTable *old = dynamic_cast<const CacheTable *>(data_structures.get_ds_from_id(id));
+  assert_or_panic(old, "%s is not a cache table", id.c_str());
+  std::unique_ptr<CacheTable> updated = std::make_unique<CacheTable>(*old);
+  updated->derived_keys               = derived_keys;
+  for (const auto &[obj, ds] : data_structures.get_data_per_obj()) {
+    if (ds.contains(const_cast<CacheTable *>(old))) {
+      data_structures.save(obj, std::move(updated));
+      return;
+    }
+  }
+  panic("Cache table %s is not placed", id.c_str());
 }
 
 void TofinoContext::append_compute_op(DS_ID action_id, const compute_op_t &op, const std::unordered_set<DS_ID> &deps) {

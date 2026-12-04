@@ -73,6 +73,7 @@ NFS = {
     # (configs/tofino2-smartcookie.toml); the test's default is the hand-written program's layout.
     "smartcookie": NF("smartcookie", {"SC_SERVER_PORT": "1", "SC_SERVER_DEV": "0"}),
     "meta4": NF("meta4", {}),
+    "netbeacon": NF("netbeacon", {}),
 }
 
 

@@ -2,13 +2,13 @@
   "bdd": "kvs.bdd",
   "global_stats": {
     "num_execution_plans_generated": 171,
-    "num_phase1_speculations": 7372,
+    "num_phase1_speculations": 7377,
     "num_phase2_speculations": 136,
-    "num_speculated_modules": 87494,
-    "time_per_instantiation_us": 1526,
-    "time_per_speculation_us": 6,
-    "total_time_spent_generating_execution_plans_us": 260987,
-    "total_time_spent_speculating_us": 580692
+    "num_speculated_modules": 87549,
+    "time_per_instantiation_us": 982,
+    "time_per_speculation_us": 67,
+    "total_time_spent_generating_execution_plans_us": 168001,
+    "total_time_spent_speculating_us": 5941066
   },
   "heuristic": {
     "meta": [
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "4",
+        "description": "5",
         "name": "Stages"
       },
       {
@@ -41,7 +41,7 @@
       0,
       208000000,
       49,
-      -4,
+      -5,
       -3964848,
       0
     ]

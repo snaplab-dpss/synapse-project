@@ -164,10 +164,6 @@ bool TofinoModuleFactory::was_ds_already_used(const EPNode *node, DS_ID ds_id) {
 
 bool TofinoModuleFactory::was_ds_already_used(const EPNode *leaf, const speculations_t &speculations, const BDDNode *node, addr_t obj, DSImpl ds_impl,
                                               DS_ID ds_id) {
-  if (was_ds_already_used(leaf, ds_id)) {
-    return true;
-  }
-
   const BDDNode *root = nullptr;
   if (leaf && leaf->get_module()) {
     root = leaf->get_module()->get_node();
@@ -176,6 +172,9 @@ bool TofinoModuleFactory::was_ds_already_used(const EPNode *leaf, const speculat
   const std::map<std::pair<bdd_node_id_t, addr_t>, DSImpl> &ds_impls_decisions_per_bdd_node_and_obj =
       speculations.ctx.get_ds_impls_decisions_per_bdd_node_and_obj();
 
+  // The speculated steps first, from this node up: they come after the plan's own nodes. A step
+  // speculated with a recirculation began a new pass, and what was used before it is free again.
+  const BDDNode *asked = node;
   while (node && node != root) {
     auto found_it = ds_impls_decisions_per_bdd_node_and_obj.find({node->get_id(), obj});
     if (found_it != ds_impls_decisions_per_bdd_node_and_obj.end()) {
@@ -184,10 +183,17 @@ bool TofinoModuleFactory::was_ds_already_used(const EPNode *leaf, const speculat
       }
     }
 
+    if (node != asked) {
+      const speculations_t::node_info_t *info = speculations.find_node_info(node->get_id());
+      if (info && info->recirculated) {
+        return false;
+      }
+    }
+
     node = node->get_prev();
   }
 
-  return false;
+  return was_ds_already_used(leaf, ds_id);
 }
 
 TofinoContext *TofinoModuleFactory::get_mutable_tofino_ctx(EP *ep) {
@@ -1297,6 +1303,9 @@ bool TofinoModuleFactory::data_structure_call_ahead(const BDDNode *from) {
       "tb_is_tracing",
       "lpm_lookup",
       "lpm_update",
+      "cache_get",
+      "cache_put",
+      "decision_tree_predict",
       "expire_items_single_map",
       "expire_items_single_map_iteratively",
       "cht_find_preferred_available_backend",
@@ -1627,6 +1636,28 @@ TofinoModuleFactory::implement_compute_step(const EP *ep, const BDDNode *node, c
   return compute_step_t{std::move(new_ep), *out};
 }
 
+std::optional<DS_ID> TofinoModuleFactory::place_statements(ComputeStepBuilder &builder, const EP *ep, const BDDNode *node, const std::string &id,
+                                                           const std::vector<klee::ref<klee::Expr>> &reads, const speculations_t *speculations) {
+  std::unordered_set<DS_ID> deps = TofinoContext::get_control_deps(ep, node, speculations);
+  for (klee::ref<klee::Expr> read : reads) {
+    if (read.isNull()) {
+      continue;
+    }
+    const std::unordered_set<DS_ID> producers =
+        speculations ? TofinoContext::get_dataflow_deps(ep, node, read, *speculations) : TofinoContext::get_dataflow_deps(ep, node, read);
+    deps.insert(producers.begin(), producers.end());
+  }
+
+  return builder.place({.id      = id,
+                        .kind    = ComputeOpKind::ALU,
+                        .width   = 8,
+                        .fn      = "", // never shared with another path's
+                        .args    = {},
+                        .out     = nullptr,
+                        .in_hash = false},
+                       deps);
+}
+
 std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build,
                                                                        const speculations_t &speculations) const {
   struct attempt_t {
@@ -1798,6 +1829,19 @@ void TofinoModuleFactory::speculate_sending_to_controller(const EP *ep, const BD
   });
 
   ctx.get_mutable_profiler().scale(node->get_ordered_branch_constraints(), (1_hr - relative_hr_sent_to_controller).value);
+}
+
+std::unordered_set<bdd_node_id_t> TofinoModuleFactory::get_ifs_skipped_by_hash(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in,
+                                                                               const EPNode *from) {
+  const bdd_node_id_t id = node->get_id();
+  const auto same_hash   = [id](const BDDNode *other_arm) { return other_arm->get_node_by_id(id) != nullptr; };
+  return TofinoContext::get_ifs_skipped_by_lookup(ep, node, {in}, same_hash, nullptr, from);
+}
+
+std::unordered_set<DS_ID> TofinoModuleFactory::get_hash_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in) {
+  std::unordered_set<DS_ID> deps = TofinoContext::get_dataflow_deps(ep, node, in);
+  deps.merge(TofinoContext::get_control_deps(ep, node, nullptr, get_ifs_skipped_by_hash(ep, node, in)));
+  return deps;
 }
 
 } // namespace Tofino

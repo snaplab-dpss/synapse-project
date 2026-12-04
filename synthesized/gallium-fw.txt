@@ -7,8 +7,8 @@ Args:
   Profile file:       fw-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
@@ -25,7 +25,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       11 seconds
+  Elapsed time:       9 seconds
   Steps:              59
   Backtracks:         0
   Search space size:  185
@@ -136,23 +136,23 @@ Objs: [guarded_map_table_1249835474944_155,guarded_map_table_1249835474944_guard
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 582'544/1'310'720 B (44.4446%)
+SRAM: 598'992/1'310'720 B (45.6995%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
+MapRAM: 16'448/786'432 B (2.09147%)
+Logical IDs: 6/16
 Hash Dist Units: 0/6
-Exact Match Crossbar: 8/128 B (6.25%)
-Objs: [dchain_table_1240352161792_148,dchain_table_1240352161792_174]
+Exact Match Crossbar: 12/128 B (9.375%)
+Objs: [dchain_table_1240352161792_148,dchain_table_1240352161792_174,vector_register_1248761733120_0]
 -------------------------------------
 -------------------------------------
 Stage 4
-SRAM: 16'448/1'310'720 B (1.25488%)
+SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 16'448/786'432 B (2.09147%)
-Logical IDs: 2/16
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
 Hash Dist Units: 0/6
-Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [vector_register_1248761733120_0]
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_154,compute_forward_180,compute_forward_241]
 -------------------------------------
 ==========================================================
 ========================================================

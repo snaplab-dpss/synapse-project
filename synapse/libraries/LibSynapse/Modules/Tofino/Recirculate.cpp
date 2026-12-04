@@ -32,12 +32,30 @@ std::vector<impl_t> RecirculateFactory::process_node(const EP *ep, const BDDNode
     return decline("the previous module already recirculates");
   }
 
-  std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
+  const Symbols symbols = get_relevant_dataplane_state(ep, node);
+
+  // The build of the recirculation header is a statement of the apply block: a table
+  // (place_statements).
+  std::vector<klee::ref<klee::Expr>> carried;
+  for (const symbol_t &symbol : symbols.get()) {
+    if (symbol.name != "packet_chunks" && symbol.name != "next_time" && symbol.name != "DEVICE") {
+      carried.push_back(symbol.expr);
+    }
+  }
+  std::string why;
+  std::optional<compute_step_t> step = implement_compute_step(
+      ep, node,
+      [&](ComputeStepBuilder &builder) {
+        return place_statements(builder, ep, node, "recirculate_" + std::to_string(node->get_id()), carried, nullptr);
+      },
+      &why);
+  if (!step) {
+    return decline(why.empty() ? "no stage for the recirculation header" : why);
+  }
+  std::unique_ptr<EP> new_ep = std::move(step->ep);
 
   const hit_rate_t hr = new_ep->get_ctx().get_profiler().get_hr(ep->get_active_leaf().node);
   new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_recirculated_traffic(ep->get_node_egress(hr, ep->get_active_leaf().node));
-
-  const Symbols symbols = get_relevant_dataplane_state(ep, node);
 
   // The packet comes back through the ingress, so what it computes on the next lap is charged
   // there -- and to the same budget as the first lap, since bf-p4c lays the gress out as a whole.

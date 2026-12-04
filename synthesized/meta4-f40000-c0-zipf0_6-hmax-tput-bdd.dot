@@ -1,154 +1,154 @@
 digraph G {
-	"152"[label="152:fwd(DEVICE)\lHR=0.00000000
+	"152"[label="152:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"151"[label="151:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"148"[label="148:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"147"[label="147:vector_return(\l  vector:1248224866304,\l  index:vector_data__142,\l  value:1240032346112[(vector_data__146 + pkt_len)])\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"142"[label="142:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__136,\l  val_out:1649879810048[ -> 1240150835200])\l=>{vector_data__142}\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"140"[label="140:fwd(DEVICE)\lHR=0.00000000
+	"151"[label="151:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"148"[label="148:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"147"[label="147:vector_return(\l  vector:1248224866304,\l  index:vector_data__142,\l  value:1240032346112[(vector_data__146 + pkt_len)])\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"142"[label="142:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__136,\l  val_out:1649879810048[ -> 1240150835200])\l=>{vector_data__142}\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"140"[label="140:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"139"[label="139:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"136"[label="136:map_get(\l  map:1247687991296,\l  key:1649812701184[packet_chunks[268:272]++packet_chunks[272:276]],\l  value_out:1649686872064[4294967295 -> allocated_index__136]) -> map_has_this_key__136\l=>{map_has_this_key__136,allocated_index__136}\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"135"[label="135:fwd(DEVICE)\lHR=0.00000000
+	"139"[label="139:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"136"[label="136:map_get(\l  map:1247687991296,\l  key:1649812701184[packet_chunks[268:272]++packet_chunks[272:276]],\l  value_out:1649686872064[4294967295 -> allocated_index__136]) -> map_has_this_key__136\l=>{map_has_this_key__136,allocated_index__136}\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"135"[label="135:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"132"[label="132:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"131"[label="131:fwd(DEVICE)\lHR=0.00000000
+	"132"[label="132:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"131"[label="131:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"130"[label="130:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"150"[label="150:fwd(DEVICE)\lHR=0.49149698
+	"130"[label="130:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"150"[label="150:fwd(DEVICE)\lHR=0.491496975425
 Fwd={
-6:0.01638345,5:0.01638302,4:0.01638345,10:0.01638345,
-11:0.01638302,12:0.01638345,15:0.01638302,2:0.01638345,
-31:0.01638302,16:0.01638345,17:0.01638302,18:0.01638345,
-19:0.01638302,7:0.01638302,8:0.01638345,9:0.01638302,
-14:0.01638345,30:0.01638345,13:0.01638302,29:0.01638302,
-20:0.01638345,21:0.01638302,22:0.01638345,23:0.01638302,
-24:0.01638345,25:0.01638302,26:0.01638345,27:0.01638302,
-28:0.01638345,3:0.01638302}",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"129"[label="129:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"126"[label="126:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"123"[label="123:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"144"[label="144:vector_borrow(\l  vector:1253056708608,\l  index:vector_data__142,\l  val_out:1649997250560[ -> 1240166563840])\l=>{vector_data__144}\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"120"[label="120:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"119"[label="119:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"118"[label="118:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"117"[label="117:fwd(DEVICE)\lHR=0.00140732
+6:0.016383445847,5:0.016383019181,4:0.016383445847,10:0.016383445847,
+11:0.016383019181,12:0.016383445847,15:0.016383019181,2:0.016383445847,
+31:0.016383019181,16:0.016383445847,17:0.016383019181,18:0.016383445847,
+19:0.016383019181,7:0.016383019181,8:0.016383445847,9:0.016383019181,
+14:0.016383445847,30:0.016383445847,13:0.016383019181,29:0.016383019181,
+20:0.016383445847,21:0.016383019181,22:0.016383445847,23:0.016383019181,
+24:0.016383445847,25:0.016383019181,26:0.016383445847,27:0.016383019181,
+28:0.016383445847,3:0.016383019181}",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"129"[label="129:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"126"[label="126:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"123"[label="123:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"144"[label="144:vector_borrow(\l  vector:1253056708608,\l  index:vector_data__142,\l  val_out:1649997250560[ -> 1240166563840])\l=>{vector_data__144}\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"120"[label="120:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"119"[label="119:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"118"[label="118:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"117"[label="117:fwd(DEVICE)\lHR=0.001407324930
 Fwd={
-6:0.00004679,5:0.00004703,4:0.00004679,10:0.00004679,
-11:0.00004703,12:0.00004679,15:0.00004703,2:0.00004679,
-31:0.00004703,16:0.00004679,17:0.00004703,18:0.00004679,
-19:0.00004703,7:0.00004703,8:0.00004679,9:0.00004703,
-14:0.00004679,30:0.00004679,13:0.00004703,29:0.00004703,
-20:0.00004679,21:0.00004703,22:0.00004679,23:0.00004703,
-24:0.00004679,25:0.00004703,26:0.00004679,27:0.00004703,
-28:0.00004679,3:0.00004703}",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"115"[label="115:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"114"[label="114:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"113"[label="113:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"112"[label="112:vector_return(\l  vector:1248761737216,\l  index:allocated_index__89,\l  value:1240150835200[lpm_lookup_result__78])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"110"[label="110:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__89,\l  time:next_time) -> 1\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"125"[label="125:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"109"[label="109:fwd(DEVICE)\lHR=0.00000000
+6:0.000046794998,5:0.000047026664,4:0.000046794998,10:0.000046794998,
+11:0.000047026664,12:0.000046794998,15:0.000047026664,2:0.000046794998,
+31:0.000047026664,16:0.000046794998,17:0.000047026664,18:0.000046794998,
+19:0.000047026664,7:0.000047026664,8:0.000046794998,9:0.000047026664,
+14:0.000046794998,30:0.000046794998,13:0.000047026664,29:0.000047026664,
+20:0.000046794998,21:0.000047026664,22:0.000046794998,23:0.000047026664,
+24:0.000046794998,25:0.000047026664,26:0.000046794998,27:0.000047026664,
+28:0.000046794998,3:0.000047026664}",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"115"[label="115:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"114"[label="114:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"113"[label="113:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"112"[label="112:vector_return(\l  vector:1248761737216,\l  index:allocated_index__89,\l  value:1240150835200[lpm_lookup_result__78])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"110"[label="110:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__89,\l  time:next_time) -> 1\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"125"[label="125:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"109"[label="109:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"107"[label="107:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"106"[label="106:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"105"[label="105:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"128"[label="128:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"104"[label="104:vector_return(\l  vector:1248761737216,\l  index:new_index__91,\l  value:1240150835200[lpm_lookup_result__78])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"101"[label="101:map_put(\l  map:1247687991296,\l  key:1240037588992[dns_address__71[0:4]++packet_chunks[272:276]],\l  value:new_index__91)\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"99"[label="99:fwd(DEVICE)\lHR=0.00000000
+	"107"[label="107:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"106"[label="106:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"105"[label="105:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"128"[label="128:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"104"[label="104:vector_return(\l  vector:1248761737216,\l  index:new_index__91,\l  value:1240150835200[lpm_lookup_result__78])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"101"[label="101:map_put(\l  map:1247687991296,\l  key:1240037588992[dns_address__71[0:4]++packet_chunks[272:276]],\l  value:new_index__91)\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"99"[label="99:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"149"[label="149:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"145"[label="145:vector_return(\l  vector:1253056708608,\l  index:vector_data__142,\l  value:1240166563840[(1 + vector_data__144)])\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"98"[label="98:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"68"[label="68:((255 < ...) ? 255 : (... + ...) <= (-42 + pkt_len))\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"65"[label="65:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"72"[label="72:!dns_response_found__71\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"64"[label="64:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"63"[label="63:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"127"[label="127:fwd(DEVICE)\lHR=0.00000000
+	"149"[label="149:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"145"[label="145:vector_return(\l  vector:1253056708608,\l  index:vector_data__142,\l  value:1240166563840[(1 + vector_data__144)])\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"98"[label="98:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"68"[label="68:((255 < ...) ? 255 : (... + ...) <= (-42 + pkt_len))\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"65"[label="65:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"72"[label="72:!dns_response_found__71\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"64"[label="64:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"63"[label="63:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"127"[label="127:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"66"[label="66:fwd(DEVICE)\lHR=0.50709570
+	"66"[label="66:fwd(DEVICE)\lHR=0.507095699645
 Fwd={
-6:0.01690309,5:0.01690329,4:0.01690309,10:0.01690309,
-11:0.01690329,12:0.01690309,15:0.01690329,2:0.01690309,
-31:0.01690329,16:0.01690309,17:0.01690329,18:0.01690309,
-19:0.01690329,7:0.01690329,8:0.01690309,9:0.01690329,
-14:0.01690309,30:0.01690309,13:0.01690329,29:0.01690329,
-20:0.01690309,21:0.01690329,22:0.01690309,23:0.01690329,
-24:0.01690309,25:0.01690329,26:0.01690309,27:0.01690329,
-28:0.01690309,3:0.01690329}",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"70"[label="70:(packet_chunks[770] & 128)\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"77"[label="77:fwd(DEVICE)\lHR=0.00000000
+6:0.016903092488,5:0.016903287488,4:0.016903092488,10:0.016903092488,
+11:0.016903287488,12:0.016903092488,15:0.016903287488,2:0.016903092488,
+31:0.016903287488,16:0.016903092488,17:0.016903287488,18:0.016903092488,
+19:0.016903287488,7:0.016903287488,8:0.016903092488,9:0.016903287488,
+14:0.016903092488,30:0.016903092488,13:0.016903287488,29:0.016903287488,
+20:0.016903092488,21:0.016903287488,22:0.016903092488,23:0.016903287488,
+24:0.016903092488,25:0.016903287488,26:0.016903092488,27:0.016903287488,
+28:0.016903092488,3:0.016903287488}",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"70"[label="70:(packet_chunks[770] & 128)\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"77"[label="77:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"111"[label="111:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__89,\l  val_out:1649896587264[ -> 1240150835200])\l=>{vector_data__111}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"103"[label="103:vector_borrow(\l  vector:1248761737216,\l  index:new_index__91,\l  val_out:1649930141696[ -> 1240150835200])\l=>{vector_data__103}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"61"[label="61:vector_borrow(\l  vector:1248224866304,\l  index:vector_data__57,\l  val_out:1650055970816[ -> 1240032346112])\l=>{vector_data__61}\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"108"[label="108:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"48"[label="48:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:8,\l  chunk:1650022416384[ -> 1101625557504])\l=>{packet_chunks}\lHR=0.50850302",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"71"[label="71:dns_get_response(\l  msg:1101625557760,\l  length:(255 < (... + ...)) ? 255 : (18446744073709551608 + packet_chunks[516]++packet_chunks[517]),\l  name:1650978717696[(w520 2301726274279086786788049091456702431672693012400990637267555395138682126198037617476387644221781821374740527937143581812446784211669698219510115368197401515) -> dns_name__71],\l  address:1649745592320[0 -> dns_address__71]) -> dns_response_found__71\l=>{dns_name__71,dns_address__71,dns_response_found__71}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"92"[label="92:!not_out_of_space__91\nHR=0.00000000",shape=ellipse,style="filled,",fillcolor="#0000ff54",border=0,];
-	"49"[label="49:(!(13568 == packet_chunks[514:516]) & !(13568 == packet_chunks[512:514]))\nHR=0.50850302",shape=ellipse,style="filled,",fillcolor="#81007d54",border=0,];
-	"86"[label="86:!lpm_lookup_match__85\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"87"[label="87:vector_borrow(\l  vector:1246614245376,\l  index:lpm_lookup_result__78,\l  val_out:1650022416384[ -> 1240161320960])\l=>{vector_data__87}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"53"[label="53:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"44"[label="44:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:14,\l  chunk:1649997250560[ -> 1101625556992])\l=>{packet_chunks}\lHR=1.00000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
-	"56"[label="56:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__50,\l  time:next_time) -> 1\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"79"[label="79:!lpm_lookup_match__78\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"133"[label="133:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"80"[label="80:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"258"[label="258:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:20,\l  chunk:1649997250560[ -> 1101625557248])\l=>{packet_chunks}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"60"[label="60:vector_return(\l  vector:1253056708608,\l  index:vector_data__57,\l  value:1240166563840[(1 + vector_data__59)])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"51"[label="51:!map_has_this_key__50\nHR=0.50709570",shape=ellipse,style="filled,",fillcolor="#81007d54",border=0,];
-	"259"[label="259:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:8,\l  chunk:1650022416384[ -> 1101625557504])\l=>{packet_chunks}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"57"[label="57:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__50,\l  val_out:1650014027776[ -> 1240150835200])\l=>{vector_data__57}\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"45"[label="45:((8 == packet_chunks[12:14]) & (20 <= (... + ...)))\nHR=1.00000000",shape=ellipse,style="filled,",fillcolor="#ff000054",border=0,];
-	"67"[label="67:(20 <= packet_chunks[516]++packet_chunks[517])\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"59"[label="59:vector_borrow(\l  vector:1253056708608,\l  index:vector_data__57,\l  val_out:1649997250560[ -> 1240166563840])\l=>{vector_data__59}\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"50"[label="50:map_get(\l  map:1247687991296,\l  key:1650030804992[packet_chunks[268:272]++packet_chunks[272:276]],\l  value_out:1649745592320[4294967295 -> allocated_index__50]) -> map_has_this_key__50\l=>{map_has_this_key__50,allocated_index__50}\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"54"[label="54:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"52"[label="52:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"46"[label="46:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:20,\l  chunk:1649997250560[ -> 1101625557248])\l=>{packet_chunks}\lHR=1.00000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
-	"62"[label="62:vector_return(\l  vector:1248224866304,\l  index:vector_data__57,\l  value:1240032346112[(vector_data__61 + pkt_len)])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"55"[label="55:fwd(DEVICE)\lHR=0.00000000
+	"111"[label="111:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__89,\l  val_out:1649896587264[ -> 1240150835200])\l=>{vector_data__111}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"103"[label="103:vector_borrow(\l  vector:1248761737216,\l  index:new_index__91,\l  val_out:1649930141696[ -> 1240150835200])\l=>{vector_data__103}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"61"[label="61:vector_borrow(\l  vector:1248224866304,\l  index:vector_data__57,\l  val_out:1650055970816[ -> 1240032346112])\l=>{vector_data__61}\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"108"[label="108:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"48"[label="48:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:8,\l  chunk:1650022416384[ -> 1101625557504])\l=>{packet_chunks}\lHR=0.508503024575",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"71"[label="71:dns_get_response(\l  msg:1101625557760,\l  length:(255 < (... + ...)) ? 255 : (18446744073709551608 + packet_chunks[516]++packet_chunks[517]),\l  name:1650978717696[(w520 2301726274279086786788049091456702431672693012400990637267555395138682126198037617476387644221781821374740527937143581812446784211669698219510115368197401515) -> dns_name__71],\l  address:1649745592320[0 -> dns_address__71]) -> dns_response_found__71\l=>{dns_name__71,dns_address__71,dns_response_found__71}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"92"[label="92:!not_out_of_space__91\nHR=0.000000000000",shape=ellipse,style="filled,",fillcolor="#0000ff54",border=0,];
+	"49"[label="49:(!(13568 == packet_chunks[514:516]) & !(13568 == packet_chunks[512:514]))\nHR=0.508503024575",shape=ellipse,style="filled,",fillcolor="#81007d54",border=0,];
+	"86"[label="86:!lpm_lookup_match__85\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"87"[label="87:vector_borrow(\l  vector:1246614245376,\l  index:lpm_lookup_result__78,\l  val_out:1650022416384[ -> 1240161320960])\l=>{vector_data__87}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"53"[label="53:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"44"[label="44:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:14,\l  chunk:1649997250560[ -> 1101625556992])\l=>{packet_chunks}\lHR=1.000000000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
+	"56"[label="56:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__50,\l  time:next_time) -> 1\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"79"[label="79:!lpm_lookup_match__78\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"133"[label="133:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"80"[label="80:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"258"[label="258:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:20,\l  chunk:1649997250560[ -> 1101625557248])\l=>{packet_chunks}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"60"[label="60:vector_return(\l  vector:1253056708608,\l  index:vector_data__57,\l  value:1240166563840[(1 + vector_data__59)])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"51"[label="51:!map_has_this_key__50\nHR=0.507095699645",shape=ellipse,style="filled,",fillcolor="#81007d54",border=0,];
+	"259"[label="259:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:8,\l  chunk:1650022416384[ -> 1101625557504])\l=>{packet_chunks}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"57"[label="57:vector_borrow(\l  vector:1248761737216,\l  index:allocated_index__50,\l  val_out:1650014027776[ -> 1240150835200])\l=>{vector_data__57}\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"45"[label="45:((8 == packet_chunks[12:14]) & (20 <= (... + ...)))\nHR=1.000000000000",shape=ellipse,style="filled,",fillcolor="#ff000054",border=0,];
+	"67"[label="67:(20 <= packet_chunks[516]++packet_chunks[517])\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"59"[label="59:vector_borrow(\l  vector:1253056708608,\l  index:vector_data__57,\l  val_out:1649997250560[ -> 1240166563840])\l=>{vector_data__59}\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"50"[label="50:map_get(\l  map:1247687991296,\l  key:1650030804992[packet_chunks[268:272]++packet_chunks[272:276]],\l  value_out:1649745592320[4294967295 -> allocated_index__50]) -> map_has_this_key__50\l=>{map_has_this_key__50,allocated_index__50}\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"54"[label="54:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"52"[label="52:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"46"[label="46:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:20,\l  chunk:1649997250560[ -> 1101625557248])\l=>{packet_chunks}\lHR=1.000000000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
+	"62"[label="62:vector_return(\l  vector:1248224866304,\l  index:vector_data__57,\l  value:1240032346112[(vector_data__61 + pkt_len)])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"55"[label="55:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"121"[label="121:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"260"[label="260:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:(255 < ...) ? 255 : (... + ...),\l  chunk:1650055970816[ -> 1101625557760])\l=>{packet_chunks}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"97"[label="97:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"73"[label="73:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"146"[label="146:vector_borrow(\l  vector:1248224866304,\l  index:vector_data__142,\l  val_out:1649988861952[ -> 1240032346112])\l=>{vector_data__146}\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"74"[label="74:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"143"[label="143:vector_return(\l  vector:1248761737216,\l  index:allocated_index__136,\l  value:1240150835200[vector_data__142])\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"75"[label="75:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"76"[label="76:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"141"[label="141:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__136,\l  time:next_time) -> 1\lHR=0.49149698",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
-	"90"[label="90:!map_has_this_key__89\nHR=0.00140732",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
-	"78"[label="78:lpm_lookup(\l  lpm:1240977113088,\l  prefix:1650978717696[dns_name__71],\l  value_out:1649628151808[4294967295 -> lpm_lookup_result__78]) -> lpm_lookup_match__78\l=>{lpm_lookup_match__78,lpm_lookup_result__78}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"82"[label="82:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"89"[label="89:map_get(\l  map:1247687991296,\l  key:1649997250560[dns_address__71[0:4]++packet_chunks[272:276]],\l  value_out:1649762369536[4294967295 -> allocated_index__89]) -> map_has_this_key__89\l=>{map_has_this_key__89,allocated_index__89}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"69"[label="69:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:(255 < ...) ? 255 : (... + ...),\l  chunk:1650055970816[ -> 1101625557760])\l=>{packet_chunks}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"81"[label="81:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"95"[label="95:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"138"[label="138:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"83"[label="83:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"134"[label="134:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"58"[label="58:vector_return(\l  vector:1248761737216,\l  index:allocated_index__50,\l  value:1240150835200[vector_data__57])\lHR=0.50709570",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
-	"84"[label="84:fwd(DEVICE)\lHR=0.00000000
+	"121"[label="121:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"260"[label="260:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:(255 < ...) ? 255 : (... + ...),\l  chunk:1650055970816[ -> 1101625557760])\l=>{packet_chunks}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"97"[label="97:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"73"[label="73:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"146"[label="146:vector_borrow(\l  vector:1248224866304,\l  index:vector_data__142,\l  val_out:1649988861952[ -> 1240032346112])\l=>{vector_data__146}\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"74"[label="74:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"143"[label="143:vector_return(\l  vector:1248761737216,\l  index:allocated_index__136,\l  value:1240150835200[vector_data__142])\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"75"[label="75:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"76"[label="76:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"141"[label="141:dchain_rejuvenate_index(\l  chain:1241111330816,\l  index:allocated_index__136,\l  time:next_time) -> 1\lHR=0.491496975425",shape=box,style="filled,",fillcolor="#7d008154",border=0,];
+	"90"[label="90:!map_has_this_key__89\nHR=0.001407324930",shape=ellipse,style="filled,",fillcolor="#0000fe54",border=0,];
+	"78"[label="78:lpm_lookup(\l  lpm:1240977113088,\l  prefix:1650978717696[dns_name__71],\l  value_out:1649628151808[4294967295 -> lpm_lookup_result__78]) -> lpm_lookup_match__78\l=>{lpm_lookup_match__78,lpm_lookup_result__78}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"82"[label="82:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"89"[label="89:map_get(\l  map:1247687991296,\l  key:1649997250560[dns_address__71[0:4]++packet_chunks[272:276]],\l  value_out:1649762369536[4294967295 -> allocated_index__89]) -> map_has_this_key__89\l=>{map_has_this_key__89,allocated_index__89}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"69"[label="69:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:(255 < ...) ? 255 : (... + ...),\l  chunk:1650055970816[ -> 1101625557760])\l=>{packet_chunks}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"81"[label="81:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"95"[label="95:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557760[packet_chunks[768:780]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"138"[label="138:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557248[packet_chunks[256:276]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"83"[label="83:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"134"[label="134:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"58"[label="58:vector_return(\l  vector:1248761737216,\l  index:allocated_index__50,\l  value:1240150835200[vector_data__57])\lHR=0.507095699645",shape=box,style="filled,",fillcolor="#81007d54",border=0,];
+	"84"[label="84:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"85"[label="85:lpm_lookup(\l  lpm:1240306024448,\l  prefix:1101625557264[packet_chunks[272:276]],\l  value_out:1649712037888[0 -> lpm_lookup_result__85]) -> lpm_lookup_match__85\l=>{lpm_lookup_match__85,lpm_lookup_result__85}\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"137"[label="137:!map_has_this_key__136\nHR=0.49149698",shape=ellipse,style="filled,",fillcolor="#7d008154",border=0,];
-	"88"[label="88:vector_return(\l  vector:1246614245376,\l  index:lpm_lookup_result__78,\l  value:1240161320960[(1 + vector_data__87)])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"257"[label="257:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:14,\l  chunk:1649997250560[ -> 1101625556992])\l=>{packet_chunks}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"122"[label="122:fwd(DEVICE)\lHR=0.00000000
+	"85"[label="85:lpm_lookup(\l  lpm:1240306024448,\l  prefix:1101625557264[packet_chunks[272:276]],\l  value_out:1649712037888[0 -> lpm_lookup_result__85]) -> lpm_lookup_match__85\l=>{lpm_lookup_match__85,lpm_lookup_result__85}\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"137"[label="137:!map_has_this_key__136\nHR=0.491496975425",shape=ellipse,style="filled,",fillcolor="#7d008154",border=0,];
+	"88"[label="88:vector_return(\l  vector:1246614245376,\l  index:lpm_lookup_result__78,\l  value:1240161320960[(1 + vector_data__87)])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"257"[label="257:packet_borrow_next_chunk(\l  p:1247151124592,\l  length:14,\l  chunk:1649997250560[ -> 1101625556992])\l=>{packet_chunks}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"122"[label="122:fwd(DEVICE)\lHR=0.000000000000
 Fwd={}",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"116"[label="116:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.00140732",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
-	"91"[label="91:dchain_allocate_new_index(\l  chain:1241111330816,\l  index_out:1649762369536[4294967295 -> new_index__91],\l  time:next_time) -> not_out_of_space__91\l=>{not_out_of_space__91,new_index__91}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"124"[label="124:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"93"[label="93:vector_borrow(\l  vector:1250909216768,\l  index:lpm_lookup_result__78,\l  val_out:1650055970816[ -> 1239892885504])\l=>{vector_data__93}\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"94"[label="94:vector_return(\l  vector:1250909216768,\l  index:lpm_lookup_result__78,\l  value:1239892885504[(1 + vector_data__93)])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
-	"43"[label="43:expire_items_single_map(\l  chain:1241111330816,\l  vector:1251982962688,\l  time:(18446744072709551616 + next_time),\l  map:1247687991296) -> number_of_freed_flows__43\l=>{number_of_freed_flows__43}\lHR=1.00000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
-	"47"[label="47:((17 == packet_chunks[265]) & (8 <= (-34 + ...)))\nHR=1.00000000",shape=ellipse,style="filled,",fillcolor="#ff000054",border=0,];
-	"96"[label="96:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.00000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"116"[label="116:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625556992[packet_chunks])\lHR=0.001407324930",shape=box,style="filled,",fillcolor="#0000fe54",border=0,];
+	"91"[label="91:dchain_allocate_new_index(\l  chain:1241111330816,\l  index_out:1649762369536[4294967295 -> new_index__91],\l  time:next_time) -> not_out_of_space__91\l=>{not_out_of_space__91,new_index__91}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"124"[label="124:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"93"[label="93:vector_borrow(\l  vector:1250909216768,\l  index:lpm_lookup_result__78,\l  val_out:1650055970816[ -> 1239892885504])\l=>{vector_data__93}\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"94"[label="94:vector_return(\l  vector:1250909216768,\l  index:lpm_lookup_result__78,\l  value:1239892885504[(1 + vector_data__93)])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
+	"43"[label="43:expire_items_single_map(\l  chain:1241111330816,\l  vector:1251982962688,\l  time:(18446744072709551616 + next_time),\l  map:1247687991296) -> number_of_freed_flows__43\l=>{number_of_freed_flows__43}\lHR=1.000000000000",shape=box,style="filled,",fillcolor="#ff000054",border=0,];
+	"47"[label="47:((17 == packet_chunks[265]) & (8 <= (-34 + ...)))\nHR=1.000000000000",shape=ellipse,style="filled,",fillcolor="#ff000054",border=0,];
+	"96"[label="96:packet_return_chunk(\l  p:1247151124592,\l  the_chunk:1101625557504[packet_chunks[512:520]])\lHR=0.000000000000",shape=box,style="filled,",fillcolor="#0000ff54",border=0,];
 	"43" -> "44";
 	"44" -> "45";
 	"45" -> "46" [label="True"];

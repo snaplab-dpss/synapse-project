@@ -1,0 +1,2 @@
+error: Ternary table tree_0 uses 560b as ternary match key. Maximum number of bits allowed is 524b.
+1 error, 2 warnings generated.

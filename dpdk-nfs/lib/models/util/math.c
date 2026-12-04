@@ -11,6 +11,17 @@ unsigned hash_obj(void *obj, unsigned size_bytes) {
   return klee_int("hash");
 }
 
+unsigned hash_obj_symmetric(void *obj, unsigned size_bytes, const struct symmetric_pair *pairs, unsigned pair_count) {
+  klee_trace_ret();
+  klee_trace_param_u64((uint64_t)obj, "obj");
+  klee_trace_param_tagged_ptr(obj, size_bytes, "obj", "obj", TD_IN);
+  klee_trace_param_u32(size_bytes, "size");
+  klee_trace_param_u64((uint64_t)pairs, "pairs");
+  klee_trace_param_tagged_ptr((void *)pairs, pair_count * sizeof(struct symmetric_pair), "pairs", "pairs", TD_IN);
+  klee_trace_param_u32(pair_count, "pair_count");
+  return klee_int("hash");
+}
+
 unsigned count_trailing_zeros(unsigned x) {
   klee_trace_ret();
   klee_trace_param_u32(x, "x");
@@ -28,6 +39,13 @@ unsigned min(unsigned a, unsigned b) {
   klee_trace_param_u32(a, "a");
   klee_trace_param_u32(b, "b");
   return klee_int("min");
+}
+
+unsigned max(unsigned a, unsigned b) {
+  klee_trace_ret();
+  klee_trace_param_u32(a, "a");
+  klee_trace_param_u32(b, "b");
+  return klee_int("max");
 }
 
 unsigned rotate_left(unsigned x, unsigned n) {
@@ -48,6 +66,13 @@ unsigned divide(unsigned numerator, unsigned denominator) {
   klee_trace_param_u32(numerator, "numerator");
   klee_trace_param_u32(denominator, "denominator");
   return klee_int("quotient");
+}
+
+unsigned approximate_square(unsigned x, unsigned significant_bits) {
+  klee_trace_ret();
+  klee_trace_param_u32(x, "x");
+  klee_trace_param_u32(significant_bits, "significant_bits");
+  return klee_int("approximate_square");
 }
 
 unsigned ln(unsigned x, unsigned scale) {

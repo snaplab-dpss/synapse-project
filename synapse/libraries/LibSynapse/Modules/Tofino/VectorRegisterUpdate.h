@@ -39,6 +39,9 @@ class VectorRegisterUpdateFactory : public TofinoModuleFactory {
 public:
   VectorRegisterUpdateFactory() : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterUpdate, "VectorRegisterUpdate") {}
 
+  // Whether the value this return writes is one the plain update can write.
+  static bool value_fits(const LibBDD::Call *vector_return);
+
 protected:
   virtual std::optional<spec_impl_t> speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const override;
   virtual std::vector<impl_t> process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const override;

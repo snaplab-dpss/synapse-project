@@ -31,6 +31,7 @@ class DchainTableLookup;
 class VectorTableLookup;
 class VectorRegisterLookup;
 class VectorRegisterUpdate;
+class VectorRegisterModify;
 class VectorRegisterReadConditionalUpdate;
 class VectorRegisterReadConditionalUpdateSingleAction;
 class VectorRegisterReadConditionalIncrement;
@@ -54,12 +55,17 @@ class BloomFilterQuery;
 class BloomFilterSet;
 class BloomFilterQueryAndSet;
 class LPMLookup;
+class CacheTableLookup;
+class CacheTablePut;
+class DecisionTreePredict;
 class DnsGetResponse;
 class CuckooHashTableReadWrite;
 class HashObj;
 class Crc32HasherHash;
 class VectorIncOrSwap;
 class CountTrailingZeros;
+class ApproximateSquare;
+class MinMax;
 class FindFirstSetBit;
 class PowerOfTwo;
 class Ln;
@@ -138,6 +144,18 @@ class DataplaneLPMLookup;
 class LPMAllocate;
 class LPMUpdate;
 class LPMLookup;
+class DataplaneCacheTableAllocate;
+class DataplaneCacheTableLookup;
+class DataplaneCacheTablePut;
+class CacheAllocate;
+class CacheGet;
+class CachePut;
+class DataplaneDecisionTreeAllocate;
+class DataplaneDecisionTreeFromFile;
+class DataplaneDecisionTreePredict;
+class DecisionTreeAllocate;
+class DecisionTreeFromFile;
+class DecisionTreePredict;
 class DataplaneIntegerAllocatorAllocate;
 class DataplaneIntegerAllocatorFreeIndex;
 class DataplaneCMSAllocate;
@@ -165,6 +183,8 @@ class ChtFindBackend;
 class HashObj;
 class FindFirstSetBit;
 class CountTrailingZeros;
+class ApproximateSquare;
+class Max;
 class Min;
 class PowerOfTwo;
 class Divide;
@@ -262,6 +282,7 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorTableLookup *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *m) {
     return Action::doChildren;
@@ -287,12 +308,17 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::BloomFilterSet *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::BloomFilterQueryAndSet *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::LPMLookup *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTableLookup *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTablePut *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DecisionTreePredict *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DnsGetResponse *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CuckooHashTableReadWrite *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HashObj *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Crc32HasherHash *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorIncOrSwap *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CountTrailingZeros *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::ApproximateSquare *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MinMax *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FindFirstSetBit *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::PowerOfTwo *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Ln *m) { return Action::doChildren; }
@@ -356,6 +382,8 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::HashObj *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::FindFirstSetBit *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::CountTrailingZeros *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::ApproximateSquare *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::Max *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::Min *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::PowerOfTwo *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::Divide *m) { return Action::doChildren; }
@@ -405,6 +433,18 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMAllocate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMUpdate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMLookup *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableAllocate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableLookup *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTablePut *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheAllocate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheGet *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::CachePut *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeAllocate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeFromFile *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreePredict *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorAllocate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorFreeIndex *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCMSAllocate *m) { return Action::doChildren; }

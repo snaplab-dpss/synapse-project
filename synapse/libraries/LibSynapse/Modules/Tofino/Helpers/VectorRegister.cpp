@@ -9,7 +9,15 @@ namespace Tofino {
 
 namespace {
 
-VectorRegister *build_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data) {
+// Whether `ds` can be placed after `deps`, or after everything placed since the last
+// recirculation when no `deps` are given.
+bool can_place(const EP *ep, const BDDNode *node, const DS *ds, const std::optional<std::unordered_set<DS_ID>> &deps) {
+  const TofinoContext *tofino_ctx = ep->get_ctx().get_target_ctx<TofinoContext>();
+  return deps ? tofino_ctx->can_place(ep, node, ds, *deps) : tofino_ctx->can_place(ep, node, ds);
+}
+
+VectorRegister *build_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data,
+                                      const std::optional<std::unordered_set<DS_ID>> &deps) {
   const TofinoContext *tofino_ctx    = ep->get_ctx().get_target_ctx<TofinoContext>();
   const tna_properties_t &properties = tofino_ctx->get_tna().tna_config.properties;
 
@@ -25,7 +33,21 @@ VectorRegister *build_vector_register(const EP *ep, const BDDNode *node, const v
 
   VectorRegister *vector_register = new VectorRegister(properties, id, data.capacity, data.index->getWidth(), values_sizes);
 
-  if (!tofino_ctx->can_place(ep, node, vector_register)) {
+  // Every borrow of the vector is a place the program accesses it from, each a table in the
+  // register's stage. Some may end up on the controller: an upper bound.
+  u32 sites = 0;
+  ep->get_bdd()->get_root()->visit_nodes([&](const BDDNode *n) {
+    if (n->get_type() == BDDNodeType::Call) {
+      const LibBDD::call_t &call = dynamic_cast<const Call *>(n)->get_call();
+      if (call.function_name == "vector_borrow" && LibCore::expr_addr_to_obj_addr(call.args.at("vector").expr) == data.obj) {
+        sites++;
+      }
+    }
+    return BDDNodeVisitAction::Continue;
+  });
+  vector_register->set_sites(std::max<u32>(sites, 1));
+
+  if (!can_place(ep, node, vector_register, deps)) {
     delete vector_register;
     vector_register = nullptr;
   }
@@ -53,31 +75,51 @@ VectorRegister *get_vector_register(const EP *ep, const BDDNode *node, const vec
 
 DS_ID TofinoModuleFactory::build_vector_register_id(addr_t obj) { return "vector_register_" + std::to_string(obj); }
 
-VectorRegister *TofinoModuleFactory::build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data) {
+std::unordered_set<DS_ID> TofinoModuleFactory::get_register_access_deps(const EP *ep, const BDDNode *node,
+                                                                        const std::vector<klee::ref<klee::Expr>> &reads) {
+  std::unordered_set<DS_ID> deps = TofinoContext::get_control_deps(ep, node);
+  for (klee::ref<klee::Expr> read : reads) {
+    if (read.isNull()) {
+      continue;
+    }
+    const std::unordered_set<DS_ID> producers = TofinoContext::get_dataflow_deps(ep, node, read);
+    deps.insert(producers.begin(), producers.end());
+  }
+  return deps;
+}
+
+VectorRegister *TofinoModuleFactory::build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data,
+                                                                    const std::optional<std::unordered_set<DS_ID>> &deps) {
   VectorRegister *vector_register;
 
   const Context &ctx  = ep->get_ctx();
   bool already_placed = ctx.check_ds_impl(data.obj, DSImpl::Tofino_VectorRegister);
 
   if (already_placed) {
+    // In place already: usable from here only if it comes after what this point of the program
+    // waits for, or can be moved there.
     vector_register = get_vector_register(ep, node, data);
+    if (vector_register && !can_place(ep, node, vector_register, deps)) {
+      vector_register = nullptr;
+    }
   } else {
-    vector_register = build_vector_register(ep, node, data);
+    vector_register = build_vector_register(ep, node, data, deps);
   }
 
   return vector_register;
 }
 
-bool TofinoModuleFactory::can_build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data) {
+bool TofinoModuleFactory::can_build_or_reuse_vector_register(const EP *ep, const BDDNode *node, const vector_register_data_t &data,
+                                                             const std::optional<std::unordered_set<DS_ID>> &deps) {
   const Context &ctx       = ep->get_ctx();
   bool regs_already_placed = ctx.check_ds_impl(data.obj, DSImpl::Tofino_VectorRegister);
 
   if (regs_already_placed) {
     VectorRegister *vector_register = get_vector_register(ep, node, data);
-    return vector_register != nullptr;
+    return vector_register != nullptr && can_place(ep, node, vector_register, deps);
   }
 
-  VectorRegister *vector_register = build_vector_register(ep, node, data);
+  VectorRegister *vector_register = build_vector_register(ep, node, data, deps);
 
   if (vector_register == nullptr) {
     return false;

@@ -91,14 +91,15 @@ bool should_ignore(const Context &ctx, const BDDNode *node) {
   const call_t &call    = call_node->get_call();
 
   const std::unordered_set<std::string> functions_to_always_ignore{
-      "expire_items_single_map",
-      "tb_expire",
-      "cms_periodic_cleanup",
-      "bf_periodic_cleanup",
-      "vector_periodic_clear",
+      "expire_items_single_map", "tb_expire", "cms_periodic_cleanup", "bf_periodic_cleanup", "vector_periodic_clear",
   };
 
   if (functions_to_always_ignore.find(call.function_name) != functions_to_always_ignore.end()) {
+    return true;
+  }
+
+  // A min/max of a borrowed cell that the return after it writes back is that return's register action.
+  if (TofinoModuleFactory::is_absorbed_by_register_modification(node)) {
     return true;
   }
 

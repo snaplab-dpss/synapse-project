@@ -1,4 +1,8 @@
+#include <algorithm>
+
 #include <LibBDD/Nodes/Branch.h>
+#include <LibBDD/Nodes/Call.h>
+#include <LibCore/Solver.h>
 #include <LibBDD/Nodes/NodeManager.h>
 #include <LibCore/Expr.h>
 
@@ -77,8 +81,25 @@ bool Branch::is_parser_condition() const {
   std::vector<const Call *> future_borrows_on_true  = next->get_future_functions({"packet_borrow_next_chunk"}, true);
   std::vector<const Call *> future_borrows_on_false = on_false->get_future_functions({"packet_borrow_next_chunk"}, true);
 
+  // The two sides must go on to parse the packet differently. Up to their next branch, one of them
+  // borrows more headers than the other; or, further down, they borrow headers of other lengths
+  // (a TCP header on one side and a UDP one on the other, say).
   if (future_borrows_on_true.size() == future_borrows_on_false.size()) {
-    return false;
+    const auto borrowed_lengths = [](const BDDNode *side) {
+      std::vector<u64> lengths;
+      for (const Call *borrow : side->get_future_functions({"packet_borrow_next_chunk"})) {
+        klee::ref<klee::Expr> length = borrow->get_call().args.at("length").expr;
+        if (!LibCore::is_constant(length)) {
+          return std::vector<u64>{};
+        }
+        lengths.push_back(LibCore::solver_toolbox.value_from_expr(length));
+      }
+      std::sort(lengths.begin(), lengths.end());
+      return lengths;
+    };
+    if (borrowed_lengths(next) == borrowed_lengths(on_false)) {
+      return false;
+    }
   }
 
   // Not the device: the parser only sees the port, and the port-to-device mapping is a

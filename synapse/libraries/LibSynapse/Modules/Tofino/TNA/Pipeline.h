@@ -95,7 +95,8 @@ struct Stage {
   bits_t available_exact_match_xbar;
   int available_logical_ids;
   int available_hash_dist_units;
-  std::unordered_set<DS_ID> data_structures;
+  // A placement copies every stage and changes one or two: copies share the sets until then.
+  LibCore::Cow<std::unordered_set<DS_ID>> data_structures;
 };
 
 struct PipelineResources {
@@ -151,7 +152,7 @@ struct Pipeline {
   Pipeline(const Pipeline &other, const DataStructures &_data_structures);
 
   u8 get_used_stages() const {
-    return std::count_if(resources->stages.begin(), resources->stages.end(), [](const Stage &stage) { return !stage.data_structures.empty(); });
+    return std::count_if(resources->stages.begin(), resources->stages.end(), [](const Stage &stage) { return !stage.data_structures->empty(); });
   }
 
   bits_t get_memory_usage() const {
@@ -185,6 +186,10 @@ struct Pipeline {
   Gress get_gress() const { return resources->gress; }
 
   bool detect_changes_to_already_placed_data_structure(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
+  std::unordered_set<DS_ID> new_dependencies(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
+  // The pipeline's requests with `ds` waiting for `deps` as well; empty when it already sits after them.
+  std::vector<PlacementRequest> requests_delaying(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
+  PlacementStatus can_reach_again(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
   int get_soonest_stage_satisfying_all_dependencies(const std::unordered_set<DS_ID> &deps) const;
 
   int get_placed_stage(DS_ID ds_id) const;

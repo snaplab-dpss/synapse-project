@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> dev;
 
@@ -98,6 +99,8 @@ struct synapse_ingress_headers_t {
 }
 
 struct synapse_ingress_metadata_t {
+  bit<8> vector_register_1248761733120_0_op;
+  bit<8> register_index_0;
   bit<16> ingress_port;
   bit<32> dev;
   bit<32> time;
@@ -445,15 +448,15 @@ control Ingress(
 
   Register<bit<16>,_>(32, 0) vector_register_1248761733120_0;
 
-  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_1172 = {
+  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_1196 = {
     void apply(inout bit<16> value, out bit<16> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1248761733120_0_read_1172() {
-    meta.vector_reg_value0 = vector_register_1248761733120_0_read_1172.execute(meta.dev);
+  action regexec_vector_register_1248761733120_0_read_1196() {
+    meta.vector_reg_value0 = vector_register_1248761733120_0_read_1196.execute((bit<32>)meta.register_index_0);
   }
   bit<32> guarded_map_table_1249835474944_155_get_value_param0 = 32w0;
   action guarded_map_table_1249835474944_155_get_value(bit<32> _guarded_map_table_1249835474944_155_get_value_param0) {
@@ -485,15 +488,15 @@ control Ingress(
     guarded_map_table_1249835474944_guard_value_1570 = guarded_map_table_1249835474944_guard_read_2507.execute(0);
   }
 
-  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_3154 = {
+  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_3203 = {
     void apply(inout bit<16> value, out bit<16> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1248761733120_0_read_3154() {
-    meta.vector_reg_value1 = vector_register_1248761733120_0_read_3154.execute(meta.dev);
+  action regexec_vector_register_1248761733120_0_read_3203() {
+    meta.vector_reg_value0 = vector_register_1248761733120_0_read_3203.execute((bit<32>)meta.register_index_0);
   }
   table dchain_table_1240352161792_174 {
     key = {
@@ -507,17 +510,28 @@ control Ingress(
   }
 
 
-  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_1863 = {
+  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1248761733120_0) vector_register_1248761733120_0_read_1891 = {
     void apply(inout bit<16> value, out bit<16> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1248761733120_0_read_1863() {
-    meta.vector_reg_value2 = vector_register_1248761733120_0_read_1863.execute(meta.dev);
+  action regexec_vector_register_1248761733120_0_read_1891() {
+    meta.vector_reg_value0 = vector_register_1248761733120_0_read_1891.execute((bit<32>)meta.register_index_0);
   }
 
+  table vector_register_1248761733120_0_tbl {
+    key = { meta.vector_register_1248761733120_0_op: exact; }
+    actions = { regexec_vector_register_1248761733120_0_read_1196; regexec_vector_register_1248761733120_0_read_3203; regexec_vector_register_1248761733120_0_read_1891; NoAction; }
+    const entries = {
+      1 : regexec_vector_register_1248761733120_0_read_1196();
+      2 : regexec_vector_register_1248761733120_0_read_3203();
+      3 : regexec_vector_register_1248761733120_0_read_1891();
+    }
+    default_action = NoAction();
+    size = 3;
+  }
   apply {
     meta.pkt_len = 0;
     if (hdr.hdr1.isValid()) {
@@ -526,11 +540,15 @@ control Ingress(
 
     ingress_port_to_nf_dev.apply();
 
+    ig_tm_md.bypass_egress = 1;
+
+
     if (hdr.cpu.isValid() && hdr.cpu.trigger_dataplane_execution == 0) {
       nf_dev[15:0] = hdr.cpu.egress_dev;
     } else if (hdr.recirc.isValid() && !hdr.cuckoo.isValid()) {
 
     } else {
+
       // EP node  0:Ignore
       // BDD node 133:expire_items_single_map
       // EP node  4:ParserExtraction
@@ -585,9 +603,11 @@ control Ingress(
                     // BDD node 148:dchain_rejuvenate_index
                     meta.key_32b_0 = guarded_map_table_1249835474944_142_get_value_param0;
                     dchain_table_1240352161792_148.apply();
-                    // EP node  1172:VectorRegisterLookup
+                    // EP node  1196:VectorRegisterLookup
                     // BDD node 149:vector_borrow
-                    regexec_vector_register_1248761733120_0_read_1172();
+                    meta.register_index_0 = (bit<8>)(meta.dev);
+                    meta.vector_register_1248761733120_0_op = 1;
+                    vector_register_1248761733120_0_tbl.apply();
                     // EP node  1312:Ignore
                     // BDD node 150:vector_return
                     // EP node  1709:Forward
@@ -630,14 +650,16 @@ control Ingress(
                     } else {
                       // EP node  2510:Else
                       // BDD node 157:dchain_allocate_new_index
-                      // EP node  3154:VectorRegisterLookup
+                      // EP node  3203:VectorRegisterLookup
                       // BDD node 236:vector_borrow
-                      regexec_vector_register_1248761733120_0_read_3154();
+                      meta.register_index_0 = (bit<8>)(meta.dev);
+                      meta.vector_register_1248761733120_0_op = 2;
+                      vector_register_1248761733120_0_tbl.apply();
                       // EP node  3798:Ignore
                       // BDD node 237:vector_return
                       // EP node  4940:Forward
                       // BDD node 241:FORWARD
-                      nf_dev[15:0] = meta.vector_reg_value1;
+                      nf_dev[15:0] = meta.vector_reg_value0;
                     }
                   } else {
                     // EP node  1009:Else
@@ -646,14 +668,16 @@ control Ingress(
                     // BDD node 174:dchain_rejuvenate_index
                     meta.key_32b_0 = guarded_map_table_1249835474944_155_get_value_param0;
                     dchain_table_1240352161792_174.apply();
-                    // EP node  1863:VectorRegisterLookup
+                    // EP node  1891:VectorRegisterLookup
                     // BDD node 175:vector_borrow
-                    regexec_vector_register_1248761733120_0_read_1863();
+                    meta.register_index_0 = (bit<8>)(meta.dev);
+                    meta.vector_register_1248761733120_0_op = 3;
+                    vector_register_1248761733120_0_tbl.apply();
                     // EP node  1994:Ignore
                     // BDD node 176:vector_return
                     // EP node  2443:Forward
                     // BDD node 180:FORWARD
-                    nf_dev[15:0] = meta.vector_reg_value2;
+                    nf_dev[15:0] = meta.vector_reg_value0;
                   }
                 }
               }
@@ -671,7 +695,6 @@ control Ingress(
           // BDD node 185:DROP
         }
       }
-
     }
 
     forwarding_tbl.apply();
@@ -681,9 +704,6 @@ control Ingress(
     if (meta.leaving == 0) {
       hdr.cpu.setInvalid();
     }
-
-    ig_tm_md.bypass_egress = 1;
-
   }
 }
 

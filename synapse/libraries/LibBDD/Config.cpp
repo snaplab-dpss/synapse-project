@@ -368,6 +368,112 @@ lpm_config_t get_lpm_config_from_bdd(const BDD &bdd, addr_t lpm_addr) {
   panic("LPM %lu not allocated in the BDD's init", lpm_addr);
 }
 
+cache_config_t get_cache_config_from_bdd(const BDD &bdd, addr_t cache_addr) {
+  const std::vector<Call *> &init = bdd.get_init();
+
+  for (const Call *call_node : init) {
+    const call_t &call = call_node->get_call();
+
+    if (call.function_name != "cache_allocate")
+      continue;
+
+    klee::ref<klee::Expr> capacity  = call.args.at("capacity").expr;
+    klee::ref<klee::Expr> key_size  = call.args.at("key_size").expr;
+    klee::ref<klee::Expr> cache_out = call.args.at("cache_out").out;
+
+    assert(!capacity.isNull() && "Invalid capacity");
+    assert(!key_size.isNull() && "Invalid key_size");
+    assert(!cache_out.isNull() && "Invalid cache_out");
+
+    if (expr_addr_to_obj_addr(cache_out) != cache_addr)
+      continue;
+
+    const u64 capacity_value    = solver_toolbox.value_from_expr(capacity);
+    const bits_t key_size_value = solver_toolbox.value_from_expr(key_size) * 8;
+
+    return cache_config_t{capacity_value, key_size_value};
+  }
+
+  panic("Cache %lu not allocated in the BDD's init", cache_addr);
+}
+
+// What the NF loads into the tree from a file at init, as the model of decision_tree_from_file
+// traces it: the nodes; per feature, how many thresholds; and the thresholds themselves, ascending,
+// in max_bins[i] - 1 slots per feature, one feature after the other (at least one slot).
+static void load_decision_tree_contents(const std::vector<Call *> &init, addr_t tree_addr, decision_tree_config_t &cfg) {
+  for (const Call *call_node : init) {
+    const call_t &call = call_node->get_call();
+    if (call.function_name != "decision_tree_from_file" || expr_addr_to_obj_addr(call.args.at("tree").expr) != tree_addr ||
+        !call.args.contains("thresholds")) {
+      continue;
+    }
+
+    klee::ref<klee::Expr> num_thresholds = call.args.at("num_thresholds").in;
+    klee::ref<klee::Expr> thresholds     = call.args.at("thresholds").in;
+    assert_or_panic(num_thresholds->getWidth() == cfg.max_bins.size() * 32, "Decision tree %lu: one threshold count per feature", tree_addr);
+
+    cfg.nodes = solver_toolbox.value_from_expr(call.args.at("nodes").expr);
+    if (call.args.contains("min_value") && call.args.contains("max_value")) {
+      cfg.min_value = static_cast<i32>(static_cast<u32>(solver_toolbox.value_from_expr(call.args.at("min_value").expr)));
+      cfg.max_value = static_cast<i32>(static_cast<u32>(solver_toolbox.value_from_expr(call.args.at("max_value").expr)));
+    }
+    assert_or_panic(*cfg.nodes <= cfg.capacity, "Decision tree %lu: loads more nodes than it holds", tree_addr);
+
+    cfg.thresholds.emplace();
+    u64 slot = 0;
+    for (size_t i = 0; i < cfg.max_bins.size(); i++) {
+      const u64 count = solver_toolbox.value_from_expr(solver_toolbox.exprBuilder->Extract(num_thresholds, i * 32, 32));
+      assert_or_panic(count < cfg.max_bins[i], "Decision tree %lu: feature %lu has more thresholds than bins", tree_addr, i);
+      std::vector<u32> feature;
+      for (u64 k = 0; k < count; k++) {
+        feature.push_back(solver_toolbox.value_from_expr(solver_toolbox.exprBuilder->Extract(thresholds, (slot + k) * 32, 32)));
+      }
+      cfg.thresholds->push_back(feature);
+      slot += cfg.max_bins[i] - 1;
+    }
+    return;
+  }
+}
+
+decision_tree_config_t get_decision_tree_config_from_bdd(const BDD &bdd, addr_t tree_addr) {
+  const std::vector<Call *> &init = bdd.get_init();
+
+  for (const Call *call_node : init) {
+    const call_t &call = call_node->get_call();
+
+    if (call.function_name != "decision_tree_allocate")
+      continue;
+
+    klee::ref<klee::Expr> capacity     = call.args.at("capacity").expr;
+    klee::ref<klee::Expr> num_features = call.args.at("num_features").expr;
+    klee::ref<klee::Expr> max_bins     = call.args.at("max_bins").in;
+    klee::ref<klee::Expr> tree_out     = call.args.at("tree_out").out;
+
+    assert(!capacity.isNull() && "Invalid capacity");
+    assert(!num_features.isNull() && "Invalid num_features");
+    assert(!max_bins.isNull() && "Invalid max_bins");
+    assert(!tree_out.isNull() && "Invalid tree_out");
+
+    if (expr_addr_to_obj_addr(tree_out) != tree_addr)
+      continue;
+
+    decision_tree_config_t cfg;
+    cfg.capacity = solver_toolbox.value_from_expr(capacity);
+
+    // The bins are an array of 32-bit numbers in memory, the first one in the lowest bits.
+    const u64 features = solver_toolbox.value_from_expr(num_features);
+    assert_or_panic(max_bins->getWidth() == features * 32, "Decision tree %lu: the bins do not match the number of features", tree_addr);
+    for (u64 i = 0; i < features; i++) {
+      cfg.max_bins.push_back(solver_toolbox.value_from_expr(solver_toolbox.exprBuilder->Extract(max_bins, i * 32, 32)));
+    }
+
+    load_decision_tree_contents(init, tree_addr, cfg);
+    return cfg;
+  }
+
+  panic("Decision tree %lu not allocated in the BDD's init", tree_addr);
+}
+
 tb_config_t get_tb_config_from_bdd(const BDD &bdd, addr_t tb_addr) {
   const std::vector<Call *> &init = bdd.get_init();
 

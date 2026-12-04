@@ -47,6 +47,7 @@ enum class ModuleType {
   Tofino_DchainTableLookup,
   Tofino_VectorRegisterLookup,
   Tofino_VectorRegisterUpdate,
+  Tofino_VectorRegisterModify,
   Tofino_VectorRegisterReadConditionalUpdate,
   Tofino_VectorRegisterReadConditionalUpdateSingleAction,
   Tofino_VectorRegisterReadConditionalIncrement,
@@ -70,12 +71,17 @@ enum class ModuleType {
   Tofino_BloomFilterSet,
   Tofino_BloomFilterQueryAndSet,
   Tofino_LPMLookup,
+  Tofino_CacheTableLookup,
+  Tofino_CacheTablePut,
+  Tofino_DecisionTreePredict,
   Tofino_DnsGetResponse,
   Tofino_CuckooHashTableReadWrite,
   Tofino_HashObj,
   Tofino_Crc32HasherHash,
   Tofino_VectorIncOrSwap,
   Tofino_CountTrailingZeros,
+  Tofino_ApproximateSquare,
+  Tofino_MinMax,
   Tofino_FindFirstSetBit,
   Tofino_PowerOfTwo,
   Tofino_Ln,
@@ -152,6 +158,18 @@ enum class ModuleType {
   Controller_LPMAllocate,
   Controller_LPMUpdate,
   Controller_LPMLookup,
+  Controller_DataplaneCacheTableAllocate,
+  Controller_DataplaneCacheTableLookup,
+  Controller_DataplaneCacheTablePut,
+  Controller_CacheAllocate,
+  Controller_CacheGet,
+  Controller_CachePut,
+  Controller_DataplaneDecisionTreeAllocate,
+  Controller_DataplaneDecisionTreeFromFile,
+  Controller_DataplaneDecisionTreePredict,
+  Controller_DecisionTreeAllocate,
+  Controller_DecisionTreeFromFile,
+  Controller_DecisionTreePredict,
   Controller_DataplaneGuardedMapTableAllocate,
   Controller_DataplaneGuardedMapTableLookup,
   Controller_DataplaneGuardedMapTableUpdate,
@@ -182,6 +200,8 @@ enum class ModuleType {
   Controller_HashObj,
   Controller_FindFirstSetBit,
   Controller_CountTrailingZeros,
+  Controller_ApproximateSquare,
+  Controller_Max,
   Controller_Min,
   Controller_PowerOfTwo,
   Controller_Divide,
@@ -309,6 +329,9 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
   case ModuleType::Tofino_VectorRegisterUpdate:
     os << "Tofino_VectorRegisterUpdate";
     break;
+  case ModuleType::Tofino_VectorRegisterModify:
+    os << "Tofino_VectorRegisterModify";
+    break;
   case ModuleType::Tofino_VectorRegisterReadConditionalUpdate:
     os << "Tofino_VectorRegisterReadConditionalUpdate";
     break;
@@ -384,6 +407,15 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
   case ModuleType::Tofino_LPMLookup:
     os << "Tofino_LPMLookup";
     break;
+  case ModuleType::Tofino_CacheTableLookup:
+    os << "Tofino_CacheTableLookup";
+    break;
+  case ModuleType::Tofino_CacheTablePut:
+    os << "Tofino_CacheTablePut";
+    break;
+  case ModuleType::Tofino_DecisionTreePredict:
+    os << "Tofino_DecisionTreePredict";
+    break;
   case ModuleType::Tofino_DnsGetResponse:
     os << "Tofino_DnsGetResponse";
     break;
@@ -401,6 +433,12 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
     break;
   case ModuleType::Tofino_CountTrailingZeros:
     os << "Tofino_CountTrailingZeros";
+    break;
+  case ModuleType::Tofino_ApproximateSquare:
+    os << "Tofino_ApproximateSquare";
+    break;
+  case ModuleType::Tofino_MinMax:
+    os << "Tofino_MinMax";
     break;
   case ModuleType::Tofino_FindFirstSetBit:
     os << "Tofino_FindFirstSetBit";
@@ -645,6 +683,12 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
   case ModuleType::Controller_CountTrailingZeros:
     os << "Controller_CountTrailingZeros";
     break;
+  case ModuleType::Controller_ApproximateSquare:
+    os << "Controller_ApproximateSquare";
+    break;
+  case ModuleType::Controller_Max:
+    os << "Controller_Max";
+    break;
   case ModuleType::Controller_Min:
     os << "Controller_Min";
     break;
@@ -728,6 +772,42 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
     break;
   case ModuleType::Controller_LPMLookup:
     os << "Controller_LPMLookup";
+    break;
+  case ModuleType::Controller_DataplaneCacheTableAllocate:
+    os << "Controller_DataplaneCacheTableAllocate";
+    break;
+  case ModuleType::Controller_DataplaneCacheTableLookup:
+    os << "Controller_DataplaneCacheTableLookup";
+    break;
+  case ModuleType::Controller_DataplaneCacheTablePut:
+    os << "Controller_DataplaneCacheTablePut";
+    break;
+  case ModuleType::Controller_CacheAllocate:
+    os << "Controller_CacheAllocate";
+    break;
+  case ModuleType::Controller_CacheGet:
+    os << "Controller_CacheGet";
+    break;
+  case ModuleType::Controller_CachePut:
+    os << "Controller_CachePut";
+    break;
+  case ModuleType::Controller_DataplaneDecisionTreeAllocate:
+    os << "Controller_DataplaneDecisionTreeAllocate";
+    break;
+  case ModuleType::Controller_DataplaneDecisionTreeFromFile:
+    os << "Controller_DataplaneDecisionTreeFromFile";
+    break;
+  case ModuleType::Controller_DataplaneDecisionTreePredict:
+    os << "Controller_DataplaneDecisionTreePredict";
+    break;
+  case ModuleType::Controller_DecisionTreeAllocate:
+    os << "Controller_DecisionTreeAllocate";
+    break;
+  case ModuleType::Controller_DecisionTreeFromFile:
+    os << "Controller_DecisionTreeFromFile";
+    break;
+  case ModuleType::Controller_DecisionTreePredict:
+    os << "Controller_DecisionTreePredict";
     break;
   case ModuleType::Controller_CMSAllocate:
     os << "Controller_CMSAllocate";

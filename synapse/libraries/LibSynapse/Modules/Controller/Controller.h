@@ -55,6 +55,8 @@
 #include <LibSynapse/Modules/Controller/HashObj.h>
 #include <LibSynapse/Modules/Controller/FindFirstSetBit.h>
 #include <LibSynapse/Modules/Controller/CountTrailingZeros.h>
+#include <LibSynapse/Modules/Controller/ApproximateSquare.h>
+#include <LibSynapse/Modules/Controller/Max.h>
 #include <LibSynapse/Modules/Controller/Min.h>
 #include <LibSynapse/Modules/Controller/PowerOfTwo.h>
 #include <LibSynapse/Modules/Controller/ArithmeticOp.h>
@@ -103,6 +105,18 @@
 #include <LibSynapse/Modules/Controller/LPMAllocate.h>
 #include <LibSynapse/Modules/Controller/LPMUpdate.h>
 #include <LibSynapse/Modules/Controller/LPMLookup.h>
+#include <LibSynapse/Modules/Controller/DataplaneCacheTableAllocate.h>
+#include <LibSynapse/Modules/Controller/DataplaneCacheTableLookup.h>
+#include <LibSynapse/Modules/Controller/DataplaneCacheTablePut.h>
+#include <LibSynapse/Modules/Controller/CacheAllocate.h>
+#include <LibSynapse/Modules/Controller/CacheGet.h>
+#include <LibSynapse/Modules/Controller/CachePut.h>
+#include <LibSynapse/Modules/Controller/DataplaneDecisionTreeAllocate.h>
+#include <LibSynapse/Modules/Controller/DataplaneDecisionTreeFromFile.h>
+#include <LibSynapse/Modules/Controller/DataplaneDecisionTreePredict.h>
+#include <LibSynapse/Modules/Controller/DecisionTreeAllocate.h>
+#include <LibSynapse/Modules/Controller/DecisionTreeFromFile.h>
+#include <LibSynapse/Modules/Controller/DecisionTreePredict.h>
 #include <LibSynapse/Modules/Controller/DataplaneIntegerAllocatorAllocate.h>
 #include <LibSynapse/Modules/Controller/DataplaneIntegerAllocatorFreeIndex.h>
 #include <LibSynapse/Modules/Controller/CMSAllocate.h>
@@ -176,6 +190,8 @@ struct ControllerTarget : public Target {
               f.push_back(std::make_unique<HashObjFactory>());
               f.push_back(std::make_unique<FindFirstSetBitFactory>());
               f.push_back(std::make_unique<CountTrailingZerosFactory>());
+              f.push_back(std::make_unique<ApproximateSquareFactory>());
+              f.push_back(std::make_unique<MaxFactory>());
               f.push_back(std::make_unique<MinFactory>());
               f.push_back(std::make_unique<PowerOfTwoFactory>());
               f.push_back(std::make_unique<DivideFactory>());
@@ -223,6 +239,18 @@ struct ControllerTarget : public Target {
               f.push_back(std::make_unique<LPMAllocateFactory>());
               f.push_back(std::make_unique<LPMUpdateFactory>());
               f.push_back(std::make_unique<LPMLookupFactory>());
+              f.push_back(std::make_unique<DataplaneCacheTableAllocateFactory>());
+              f.push_back(std::make_unique<DataplaneCacheTableLookupFactory>());
+              f.push_back(std::make_unique<DataplaneCacheTablePutFactory>());
+              f.push_back(std::make_unique<CacheAllocateFactory>());
+              f.push_back(std::make_unique<CacheGetFactory>());
+              f.push_back(std::make_unique<CachePutFactory>());
+              f.push_back(std::make_unique<DataplaneDecisionTreeAllocateFactory>());
+              f.push_back(std::make_unique<DataplaneDecisionTreeFromFileFactory>());
+              f.push_back(std::make_unique<DataplaneDecisionTreePredictFactory>());
+              f.push_back(std::make_unique<DecisionTreeAllocateFactory>());
+              f.push_back(std::make_unique<DecisionTreeFromFileFactory>());
+              f.push_back(std::make_unique<DecisionTreePredictFactory>());
               f.push_back(std::make_unique<DataplaneIntegerAllocatorAllocateFactory>());
               f.push_back(std::make_unique<DataplaneIntegerAllocatorFreeIndexFactory>());
               f.push_back(std::make_unique<CMSAllocateFactory>());

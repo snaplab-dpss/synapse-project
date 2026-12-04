@@ -148,6 +148,8 @@ private:
 
   const std::filesystem::path out_file;
   const handoff_layout_t handoff_layout;
+  size_t cpu_field_index = 0; // into handoff_layout.cpu_field_padding
+  void align_cpu_hdr_extra_field(coder_t &cpu_extra);
   std::unordered_set<code_t> cpu_hdr_extra_fields; // Declared in cpu_hdr_extra_t so far: a symbol two hand-offs ship is one field.
   Template code_template;
 
@@ -228,6 +230,8 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::HashObj *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::FindFirstSetBit *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CountTrailingZeros *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::ApproximateSquare *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::Max *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::Min *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::PowerOfTwo *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::Divide *node) override final;
@@ -277,6 +281,18 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTablePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheGet *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CachePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeFromFile *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreePredict *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorFreeIndex *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CMSAllocate *node) override final;
@@ -318,6 +334,9 @@ private:
   void transpile_map_table_decl(const Tofino::MapTable *map_table);
   void transpile_meter_decl(const EP *ep, const Tofino::Meter *meter);
   void transpile_lpm_decl(const Tofino::LPM *lpm);
+  void transpile_cache_table_decl(const Tofino::CacheTable *cache_table);
+  void transpile_decision_tree_tables_decl(const Tofino::DecisionTreeTables *tables);
+  std::unordered_set<DS_ID> declared_decision_tree_tables;
   void transpile_map_set_table_decl(const Tofino::MapSetTable *map_set_table);
   void transpile_guarded_map_table_decl(const Tofino::GuardedMapTable *guarded_map_table);
   void transpile_vector_table_decl(const EP *ep, const Tofino::VectorTable *vector_table);

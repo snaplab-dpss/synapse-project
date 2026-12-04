@@ -809,6 +809,16 @@ coder_t &ControllerSynthesizer::get_current_coder() { return in_nf_init ? get(MA
 
 coder_t &ControllerSynthesizer::get(const std::string &marker) { return code_template.get(marker); }
 
+void ControllerSynthesizer::align_cpu_hdr_extra_field(coder_t &cpu_extra) {
+  assert_or_panic(cpu_field_index < handoff_layout.cpu_field_padding.size(), "The cpu header has fields the data plane did not declare");
+  const bits_t pad = handoff_layout.cpu_field_padding[cpu_field_index];
+  if (pad > 0) {
+    cpu_extra.indent();
+    cpu_extra << "u8 align_" << cpu_field_index << "[" << pad / 8 << "];\n";
+  }
+  cpu_field_index++;
+}
+
 void ControllerSynthesizer::synthesize() {
   synthesize_nf_init();
 
@@ -831,6 +841,7 @@ void ControllerSynthesizer::synthesize() {
   // 65 us resolution, and 48 bits of nanoseconds wrap every three days, as the data plane's do.
   if (handoff_layout.ships_time) {
     coder_t &cpu_extra = get(MARKER_CPU_HDR_EXTRA);
+    align_cpu_hdr_extra_field(cpu_extra);
     cpu_extra.indent();
     cpu_extra << "u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].\n";
 
@@ -838,9 +849,20 @@ void ControllerSynthesizer::synthesize() {
     prologue.indent();
     prologue << "now = ((time_ns_t)bswap32(cpu_hdr_extra->time)) << 16;\n";
   }
+  if (handoff_layout.ships_time_low) {
+    coder_t &cpu_extra = get(MARKER_CPU_HDR_EXTRA);
+    align_cpu_hdr_extra_field(cpu_extra);
+    cpu_extra.indent();
+    cpu_extra << "u16 time_low; // ingress_mac_tstamp[15:0], the clock below that.\n";
+
+    coder_t &prologue = get(MARKER_NF_PROCESS_PROLOGUE);
+    prologue.indent();
+    prologue << "now |= bswap16(cpu_hdr_extra->time_low);\n";
+  }
 
   synthesize_cpu_token_bucket_sweep();
   synthesize_nf_process();
+  assert_or_panic(cpu_field_index == handoff_layout.cpu_field_padding.size(), "The cpu header has fields the data plane did not declare");
   synthesize_state_member_init_list();
 
   // The data plane's state header, whole, after the cpu header on every packet to the controller.
@@ -1076,6 +1098,7 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
       continue; // An earlier hand-off ships it too: the data plane declares the field once, in that order.
     }
 
+    align_cpu_hdr_extra_field(cpu_extra);
     cpu_extra.indent();
     switch (width) {
     case 8: {
@@ -1903,6 +1926,171 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
 // A Controller_Map is a libnf CPU map (embedded in libsycon), held in the controller
 // state. The key is materialized into a buffer_t (like the Dataplane map modules) and
 // passed to libnf by its raw `.data` pointer.
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableAllocate *node) {
+  transpile_cache_table_decl(get_unique_tofino_ds_from_obj<Tofino::CacheTable>(ep, node->get_obj()));
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableLookup *node) {
+  coder_t &coder = get_current_coder();
+
+  const Tofino::CacheTable *cache_table = get_unique_tofino_ds_from_obj<Tofino::CacheTable>(ep, node->get_obj());
+
+  const var_t key_var   = transpile_buffer_decl_and_set(coder, cache_table->id + "_key", node->get_key(), true);
+  const var_t value_var = alloc_var("value", node->get_value(), {}, NO_OPTION);
+  const var_t found_var = alloc_var("found", node->get_found().expr, {}, NO_OPTION);
+
+  coder.indent();
+  coder << "u32 " << value_var.name << ";\n";
+
+  coder.indent();
+  coder << "bool " << found_var.name << " = state->" << cache_table->id << ".get(" << key_var.name << ", " << value_var.name << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTablePut *node) {
+  coder_t &coder = get_current_coder();
+
+  const Tofino::CacheTable *cache_table = get_unique_tofino_ds_from_obj<Tofino::CacheTable>(ep, node->get_obj());
+
+  const var_t key_var = transpile_buffer_decl_and_set(coder, cache_table->id + "_key", node->get_key(), true);
+
+  coder.indent();
+  coder << "state->" << cache_table->id << ".put(" << key_var.name << ", " << transpiler.transpile(node->get_value()) << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+// The cache kept by the controller itself: libnf's, the very structure the NF's C code runs.
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::CacheAllocate *node) {
+  const code_t name = "cpu_cache_" + std::to_string(node->get_obj());
+
+  coder_t &state_fields = get(MARKER_STATE_FIELDS);
+  state_fields.indent();
+  state_fields << "libnf::Cache *" << name << " = nullptr;\n";
+
+  coder_t &nf_init = get(MARKER_NF_INIT);
+  nf_init.indent();
+  nf_init << "libnf::cache_allocate(" << transpiler.transpile(node->get_capacity()) << ", " << transpiler.transpile(node->get_key_size())
+          << ", &state->" << name << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::CacheGet *node) {
+  coder_t &coder = get_current_coder();
+
+  const code_t name     = "cpu_cache_" + std::to_string(node->get_obj());
+  const var_t key_var   = transpile_buffer_decl_and_set(coder, "cache_key", node->get_key(), true);
+  const var_t value_var = alloc_var("cache_value", node->get_value(), {}, NO_OPTION);
+  const var_t found_var = alloc_var("cache_has_key", node->get_found().expr, {}, NO_OPTION);
+
+  coder.indent();
+  coder << "int " << value_var.name << ";\n";
+  coder.indent();
+  coder << "int " << found_var.name << " = libnf::cache_get(state->" << name << ", " << key_var.name << ".data, &" << value_var.name << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::CachePut *node) {
+  coder_t &coder = get_current_coder();
+
+  const code_t name   = "cpu_cache_" + std::to_string(node->get_obj());
+  const var_t key_var = transpile_buffer_decl_and_set(coder, "cache_key", node->get_key(), true);
+
+  coder.indent();
+  coder << "libnf::cache_put(state->" << name << ", " << key_var.name << ".data, " << transpiler.transpile(node->get_value()) << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeAllocate *node) {
+  transpile_decision_tree_tables_decl(get_unique_tofino_ds_from_obj<Tofino::DecisionTreeTables>(ep, node->get_obj()));
+  return EPVisitor::Action::doChildren;
+}
+
+// The file is read when the controller starts, as the NF reads it when it starts.
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeFromFile *node) {
+  const Tofino::DecisionTreeTables *tables = get_unique_tofino_ds_from_obj<Tofino::DecisionTreeTables>(ep, node->get_obj());
+
+  coder_t &nf_init = get(MARKER_NF_INIT);
+  nf_init.indent();
+  nf_init << "state->" << tables->id << ".from_file(" << tables->tree_index(node->get_obj()) << ", \"" << LibCore::expr_to_ascii(node->get_fname())
+          << "\");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreePredict *node) {
+  coder_t &coder = get_current_coder();
+
+  const Tofino::DecisionTreeTables *tables = get_unique_tofino_ds_from_obj<Tofino::DecisionTreeTables>(ep, node->get_obj());
+
+  const var_t features_var   = transpile_buffer_decl_and_set(coder, tables->id + "_features", node->get_features(), true, /*memory_image=*/true);
+  const var_t prediction_var = alloc_var("prediction", node->get_prediction(), {}, NO_OPTION);
+
+  coder.indent();
+  coder << "u32 " << prediction_var.name << " = state->" << tables->id << ".predict(" << tables->tree_index(node->get_obj()) << ", "
+        << features_var.name << ");\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+// The tree kept by the controller itself: libnf's, the very structure the NF's C code runs.
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *node) {
+  const code_t name                 = "cpu_tree_" + std::to_string(node->get_obj());
+  const decision_tree_config_t &cfg = ep->get_ctx().get_decision_tree_config(node->get_obj());
+
+  coder_t &state_fields = get(MARKER_STATE_FIELDS);
+  state_fields.indent();
+  state_fields << "libnf::DecisionTree *" << name << " = nullptr;\n";
+
+  coder_t &nf_init = get(MARKER_NF_INIT);
+  nf_init.indent();
+  nf_init << "{\n";
+  nf_init.inc();
+  nf_init.indent();
+  nf_init << "const u32 max_bins[] = {";
+  for (size_t i = 0; i < cfg.max_bins.size(); i++) {
+    nf_init << (i == 0 ? "" : ", ") << cfg.max_bins[i];
+  }
+  nf_init << "};\n";
+  nf_init.indent();
+  nf_init << "libnf::decision_tree_allocate(" << cfg.capacity << ", " << cfg.max_bins.size() << ", max_bins, &state->" << name << ");\n";
+  nf_init.dec();
+  nf_init.indent();
+  nf_init << "}\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *node) {
+  const code_t name = "cpu_tree_" + std::to_string(node->get_obj());
+
+  coder_t &nf_init = get(MARKER_NF_INIT);
+  nf_init.indent();
+  nf_init << "libnf::decision_tree_from_file(state->" << name << ", sycon::nf_file(\"" << LibCore::expr_to_ascii(node->get_fname())
+          << "\").c_str());\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *node) {
+  coder_t &coder = get_current_coder();
+
+  const code_t name          = "cpu_tree_" + std::to_string(node->get_obj());
+  const var_t features_var   = transpile_buffer_decl_and_set(coder, "tree_features", node->get_features(), true, /*memory_image=*/true);
+  const var_t prediction_var = alloc_var("prediction", node->get_prediction(), {}, NO_OPTION);
+
+  coder.indent();
+  coder << "int " << prediction_var.name << " = libnf::decision_tree_predict(state->" << name << ", (const u32 *)" << features_var.name
+        << ".data);\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
 EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::MapAllocate *node) {
   const code_t name = "cpu_map_" + std::to_string(node->get_map_addr());
 
@@ -1977,12 +2165,31 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
 
 EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::HashObj *node) {
   coder_t &coder = get_current_coder();
+
+  const klee::ref<klee::Expr> in   = node->get_in();
+  const klee::ref<klee::Expr> hash = node->get_hash();
+  const bytes_t size               = in->getWidth() / 8;
+
+  const var_t obj_var  = transpile_buffer_decl_and_set(coder, "hashed_obj", in, true, /*memory_image=*/true);
+  const var_t hash_var = alloc_var("hash", hash, {}, NO_OPTION);
+
+  const std::vector<LibBDD::symmetric_pair_t> &pairs = node->get_symmetric_pairs();
+  if (pairs.empty()) {
+    coder.indent();
+    coder << Transpiler::type_from_expr(hash) << " " << hash_var.name << " = libnf::hash_obj(" << obj_var.name << ".data, " << size << ");\n";
+    return EPVisitor::Action::doChildren;
+  }
+
+  const code_t pairs_name = hash_var.name + "_pairs";
   coder.indent();
-  // TODO: Controller::HashObj needs the hashed object's bytes as a contiguous buffer on
-  // the controller (libnf::hash_obj(void*, size)); wiring that from the CPU header is
-  // separate work. In HLL the hash is computed on the switch before any offload, so this
-  // path isn't exercised there.
-  panic("TODO: Controller::HashObj");
+  coder << "static const libnf::symmetric_pair " << pairs_name << "[] = {";
+  for (const LibBDD::symmetric_pair_t &pair : pairs) {
+    coder << "{" << pair.offset_a << ", " << pair.offset_b << ", " << pair.size << "},";
+  }
+  coder << "};\n";
+  coder.indent();
+  coder << Transpiler::type_from_expr(hash) << " " << hash_var.name << " = libnf::hash_obj_symmetric(" << obj_var.name << ".data, " << size << ", "
+        << pairs_name << ", " << pairs.size() << ");\n";
   return EPVisitor::Action::doChildren;
 }
 
@@ -2007,6 +2214,28 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   const var_t out_var             = alloc_var("trailing_zeros", out, {}, NO_OPTION);
   coder.indent();
   coder << Transpiler::type_from_expr(out) << " " << out_var.name << " = libnf::count_trailing_zeros(" << x_code << ");\n";
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::Max *node) {
+  coder_t &coder                  = get_current_coder();
+  const code_t a_code             = transpiler.transpile(node->get_a());
+  const code_t b_code             = transpiler.transpile(node->get_b());
+  const klee::ref<klee::Expr> out = node->get_out();
+  const var_t out_var             = alloc_var("maximum", out, {}, NO_OPTION);
+  coder.indent();
+  coder << Transpiler::type_from_expr(out) << " " << out_var.name << " = libnf::max(" << a_code << ", " << b_code << ");\n";
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Controller::ApproximateSquare *node) {
+  coder_t &coder                  = get_current_coder();
+  const code_t x_code             = transpiler.transpile(node->get_x());
+  const code_t bits_code          = transpiler.transpile(node->get_significant_bits());
+  const klee::ref<klee::Expr> out = node->get_out();
+  const var_t out_var             = alloc_var("squared", out, {}, NO_OPTION);
+  coder.indent();
+  coder << Transpiler::type_from_expr(out) << " " << out_var.name << " = libnf::approximate_square(" << x_code << ", " << bits_code << ");\n";
   return EPVisitor::Action::doChildren;
 }
 
@@ -3160,6 +3389,84 @@ void ControllerSynthesizer::transpile_map_table_decl(const Tofino::MapTable *map
     member_init_list << ", " << expiration_time_ms << "LL";
   }
 
+  member_init_list << ")";
+
+  state_member_init_list.push_back(member_init_list.dump());
+}
+
+void ControllerSynthesizer::transpile_cache_table_decl(const Tofino::CacheTable *cache_table) {
+  coder_t &state_fields = get(MARKER_STATE_FIELDS);
+
+  const code_t name = assert_unique_name(cache_table->id);
+
+  state_fields.indent();
+  state_fields << "CacheTable " << name << ";\n";
+
+  synapse_data_structures_instances.push_back(name);
+
+  coder_t member_init_list;
+  member_init_list << name;
+  member_init_list << "(";
+  member_init_list << "\"" << name << "\",";
+  member_init_list << "{";
+  for (const Tofino::Table &table : cache_table->tables) {
+    member_init_list << "\"" << gress() << table.id << "\",";
+  }
+  member_init_list << "}";
+  member_init_list << ", \"IngressDeparser." << cache_table->digest.id << "\"";
+  member_init_list << ", " << cache_table->capacity;
+  if (cache_table->derived_keys && !cache_table->derived_keys->empty()) {
+    member_init_list << ", {";
+    for (const std::vector<u32> &fields : *cache_table->derived_keys) {
+      member_init_list << "{";
+      for (const u32 field : fields) {
+        member_init_list << field << ",";
+      }
+      member_init_list << "},";
+    }
+    member_init_list << "}";
+  }
+  member_init_list << ")";
+
+  state_member_init_list.push_back(member_init_list.dump());
+}
+
+void ControllerSynthesizer::transpile_decision_tree_tables_decl(const Tofino::DecisionTreeTables *tables) {
+  coder_t &state_fields = get(MARKER_STATE_FIELDS);
+
+  // Declared by the first of its trees the NF allocates.
+  if (!declared_decision_tree_tables.insert(tables->id).second) {
+    return;
+  }
+
+  const code_t name = assert_unique_name(tables->id);
+
+  state_fields.indent();
+  state_fields << "DecisionTreeTables " << name << ";\n";
+
+  synapse_data_structures_instances.push_back(name);
+
+  // One table name per feature, empty where the feature has no table.
+  coder_t member_init_list;
+  member_init_list << name;
+  member_init_list << "(";
+  member_init_list << "\"" << name << "\", ";
+  member_init_list << "{";
+  for (const Tofino::DecisionTreeTables::feature_t &feature : tables->features) {
+    member_init_list << "\"" << (feature.table ? gress() + feature.table->id : "") << "\",";
+  }
+  member_init_list << "}, ";
+  member_init_list << "\"" << gress() << tables->tree_table.id << "\", ";
+  // What each tree is allocated with, in the order of their numbers.
+  member_init_list << "{";
+  for (const Tofino::DecisionTreeTables::tree_t &tree : tables->trees) {
+    member_init_list << "{" << tree.capacity << ", {";
+    for (u32 bins : tree.max_bins) {
+      member_init_list << bins << ",";
+    }
+    member_init_list << "}},";
+  }
+  member_init_list << "}";
   member_init_list << ")";
 
   state_member_init_list.push_back(member_init_list.dump());

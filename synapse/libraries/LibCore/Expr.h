@@ -75,6 +75,15 @@ klee::ref<klee::Expr> stitch_conditions(const std::vector<klee::ref<klee::Expr>>
 bool is_increment_by_one(klee::ref<klee::Expr> old_expr, klee::ref<klee::Expr> new_expr);
 bool is_condition_from_symbol(klee::ref<klee::Expr> condition, const std::string &symbol);
 std::string expr_to_ascii(klee::ref<klee::Expr> expr);
+// An upper bound on the bits the value can occupy, from its shape.
+bits_t max_value_bits(klee::ref<klee::Expr> value);
+// The low bits, or zero-extended. Built by KLEE, which folds.
+klee::ref<klee::Expr> resize_expr(klee::ref<klee::Expr> value, bits_t width);
+// Without the zero/sign extensions and low-bit extracts around it.
+klee::ref<klee::Expr> strip_width_casts(klee::ref<klee::Expr> value);
+bool expr_reads_symbol(klee::ref<klee::Expr> expr, const std::string &symbol);
+// Whether a whole sub-expression of `expr` always equals `value`.
+bool has_subexpr_equal_to(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> value);
 
 struct expr_pos_t {
   bits_t offset;

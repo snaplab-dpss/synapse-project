@@ -120,6 +120,7 @@ void sycon::nf_user_signal_handler() {
 }
 
 struct cpu_hdr_extra_t {
+  u8 align_0[3];
   u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].
   u32 first_set_bit__7;
   u32 hash__6;
@@ -241,21 +242,21 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           } else {
             // EP node  1084
             // BDD node 21:if ((Ult (ReadLSB w32 (w32 0) vector_data__17) (w32 64))
-            // EP node  4856
+            // EP node  5024
             // BDD node 27:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__16) (Concat w72 (Read w8 (w32 2) quotient__16) (Concat w64 (Read w8 (w32 1) quotient__16) (Concat w56 (Read w8 (w32 0) quotient__16) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-            const u8 hdr_0_4856_b6 = quotient_0 & 0xffull;
-            const u8 hdr_0_4856_b7 = (quotient_0>>8) & 0xffull;
-            const u8 hdr_0_4856_b8 = (quotient_0>>16) & 0xffull;
-            const u8 hdr_0_4856_b9 = (quotient_0>>24) & 0xffull;
-            const u8 hdr_0_4856_b10 = 0;
-            const u8 hdr_0_4856_b11 = 0;
-            hdr_0[6] = hdr_0_4856_b6;
-            hdr_0[7] = hdr_0_4856_b7;
-            hdr_0[8] = hdr_0_4856_b8;
-            hdr_0[9] = hdr_0_4856_b9;
-            hdr_0[10] = hdr_0_4856_b10;
-            hdr_0[11] = hdr_0_4856_b11;
-            // EP node  5444
+            const u8 hdr_0_5024_b6 = quotient_0 & 0xffull;
+            const u8 hdr_0_5024_b7 = (quotient_0>>8) & 0xffull;
+            const u8 hdr_0_5024_b8 = (quotient_0>>16) & 0xffull;
+            const u8 hdr_0_5024_b9 = (quotient_0>>24) & 0xffull;
+            const u8 hdr_0_5024_b10 = 0;
+            const u8 hdr_0_5024_b11 = 0;
+            hdr_0[6] = hdr_0_5024_b6;
+            hdr_0[7] = hdr_0_5024_b7;
+            hdr_0[8] = hdr_0_5024_b8;
+            hdr_0[9] = hdr_0_5024_b9;
+            hdr_0[10] = hdr_0_5024_b10;
+            hdr_0[11] = hdr_0_5024_b11;
+            // EP node  5537
             // BDD node 28:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           }
@@ -283,82 +284,82 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       } else {
         // EP node  805
         // BDD node 18:if ((Eq false (Eq (w32 0) (ReadLSB w32 (w32 0) min__11)))
-        // EP node  4317
+        // EP node  4549
         // BDD node 32:vector_return(vector:(w64 1251982962688), index:(w32 0), value:(w64 1240169709568)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__17))])
         vector_cell_2[0] = (u8)(((1) + (vector_value_2)));
         vector_cell_2[1] = (u8)(((1) + (vector_value_2))>>8);
         vector_cell_2[2] = (u8)(((1) + (vector_value_2))>>16);
         vector_cell_2[3] = (u8)(((1) + (vector_value_2))>>24);
         libnf::vector_return(state->cpu_vector_1251982962688, 0, vector_cell_2);
-        // EP node  4698
+        // EP node  4862
         // BDD node 33:if ((Ult (ReadLSB w32 (w32 0) quotient__16) (w32 160))
         if ((quotient_0) < (160)) {
-          // EP node  4699
+          // EP node  4863
           // BDD node 33:if ((Ult (ReadLSB w32 (w32 0) quotient__16) (w32 160))
-          // EP node  5186
+          // EP node  5276
           // BDD node 34:if ((Ult (Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__17)) (w32 64))
           if (((1) + (vector_value_2)) < (64)) {
-            // EP node  5187
+            // EP node  5277
             // BDD node 34:if ((Ult (Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__17)) (w32 64))
-            // EP node  5712
+            // EP node  5717
             // BDD node 35:ln(x:(Sub w32 (w32 63) (ReadLSB w32 (w32 0) vector_data__17)), scale:(w32 64))
             u32 logarithm_1 = libnf::ln((63) - (vector_value_2), 64);
-            // EP node  6359
+            // EP node  6364
             // BDD node 37:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Extract w8 24 (Sub w32 (w32 266) (ReadLSB w32 (w32 0) ln__35))) (Concat w72 (Extract w8 16 (Sub w32 (w32 266) (ReadLSB w32 (w32 0) ln__35))) (Concat w64 (Extract w8 8 (Sub w32 (w32 266) (ReadLSB w32 (w32 0) ln__35))) (Concat w56 (Extract w8 0 (Sub w32 (w32 266) (ReadLSB w32 (w32 0) ln__35))) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-            const u8 hdr_0_6359_b6 = (u8)(((266) - (logarithm_1)));
-            const u8 hdr_0_6359_b7 = (u8)(((266) - (logarithm_1))>>8);
-            const u8 hdr_0_6359_b8 = (u8)(((266) - (logarithm_1))>>16);
-            const u8 hdr_0_6359_b9 = (u8)(((266) - (logarithm_1))>>24);
-            const u8 hdr_0_6359_b10 = 0;
-            const u8 hdr_0_6359_b11 = 0;
-            hdr_0[6] = hdr_0_6359_b6;
-            hdr_0[7] = hdr_0_6359_b7;
-            hdr_0[8] = hdr_0_6359_b8;
-            hdr_0[9] = hdr_0_6359_b9;
-            hdr_0[10] = hdr_0_6359_b10;
-            hdr_0[11] = hdr_0_6359_b11;
-            // EP node  6552
+            const u8 hdr_0_6364_b6 = (u8)(((266) - (logarithm_1)));
+            const u8 hdr_0_6364_b7 = (u8)(((266) - (logarithm_1))>>8);
+            const u8 hdr_0_6364_b8 = (u8)(((266) - (logarithm_1))>>16);
+            const u8 hdr_0_6364_b9 = (u8)(((266) - (logarithm_1))>>24);
+            const u8 hdr_0_6364_b10 = 0;
+            const u8 hdr_0_6364_b11 = 0;
+            hdr_0[6] = hdr_0_6364_b6;
+            hdr_0[7] = hdr_0_6364_b7;
+            hdr_0[8] = hdr_0_6364_b8;
+            hdr_0[9] = hdr_0_6364_b9;
+            hdr_0[10] = hdr_0_6364_b10;
+            hdr_0[11] = hdr_0_6364_b11;
+            // EP node  6557
             // BDD node 38:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           } else {
-            // EP node  5188
+            // EP node  5278
             // BDD node 34:if ((Ult (Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__17)) (w32 64))
-            // EP node  6170
+            // EP node  6175
             // BDD node 40:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__16) (Concat w72 (Read w8 (w32 2) quotient__16) (Concat w64 (Read w8 (w32 1) quotient__16) (Concat w56 (Read w8 (w32 0) quotient__16) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-            const u8 hdr_0_6170_b6 = quotient_0 & 0xffull;
-            const u8 hdr_0_6170_b7 = (quotient_0>>8) & 0xffull;
-            const u8 hdr_0_6170_b8 = (quotient_0>>16) & 0xffull;
-            const u8 hdr_0_6170_b9 = (quotient_0>>24) & 0xffull;
-            const u8 hdr_0_6170_b10 = 0;
-            const u8 hdr_0_6170_b11 = 0;
-            hdr_0[6] = hdr_0_6170_b6;
-            hdr_0[7] = hdr_0_6170_b7;
-            hdr_0[8] = hdr_0_6170_b8;
-            hdr_0[9] = hdr_0_6170_b9;
-            hdr_0[10] = hdr_0_6170_b10;
-            hdr_0[11] = hdr_0_6170_b11;
-            // EP node  6455
+            const u8 hdr_0_6175_b6 = quotient_0 & 0xffull;
+            const u8 hdr_0_6175_b7 = (quotient_0>>8) & 0xffull;
+            const u8 hdr_0_6175_b8 = (quotient_0>>16) & 0xffull;
+            const u8 hdr_0_6175_b9 = (quotient_0>>24) & 0xffull;
+            const u8 hdr_0_6175_b10 = 0;
+            const u8 hdr_0_6175_b11 = 0;
+            hdr_0[6] = hdr_0_6175_b6;
+            hdr_0[7] = hdr_0_6175_b7;
+            hdr_0[8] = hdr_0_6175_b8;
+            hdr_0[9] = hdr_0_6175_b9;
+            hdr_0[10] = hdr_0_6175_b10;
+            hdr_0[11] = hdr_0_6175_b11;
+            // EP node  6460
             // BDD node 41:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           }
         } else {
-          // EP node  4700
+          // EP node  4864
           // BDD node 33:if ((Ult (ReadLSB w32 (w32 0) quotient__16) (w32 160))
-          // EP node  5985
+          // EP node  5990
           // BDD node 43:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__16) (Concat w72 (Read w8 (w32 2) quotient__16) (Concat w64 (Read w8 (w32 1) quotient__16) (Concat w56 (Read w8 (w32 0) quotient__16) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-          const u8 hdr_0_5985_b6 = quotient_0 & 0xffull;
-          const u8 hdr_0_5985_b7 = (quotient_0>>8) & 0xffull;
-          const u8 hdr_0_5985_b8 = (quotient_0>>16) & 0xffull;
-          const u8 hdr_0_5985_b9 = (quotient_0>>24) & 0xffull;
-          const u8 hdr_0_5985_b10 = 0;
-          const u8 hdr_0_5985_b11 = 0;
-          hdr_0[6] = hdr_0_5985_b6;
-          hdr_0[7] = hdr_0_5985_b7;
-          hdr_0[8] = hdr_0_5985_b8;
-          hdr_0[9] = hdr_0_5985_b9;
-          hdr_0[10] = hdr_0_5985_b10;
-          hdr_0[11] = hdr_0_5985_b11;
-          // EP node  6264
+          const u8 hdr_0_5990_b6 = quotient_0 & 0xffull;
+          const u8 hdr_0_5990_b7 = (quotient_0>>8) & 0xffull;
+          const u8 hdr_0_5990_b8 = (quotient_0>>16) & 0xffull;
+          const u8 hdr_0_5990_b9 = (quotient_0>>24) & 0xffull;
+          const u8 hdr_0_5990_b10 = 0;
+          const u8 hdr_0_5990_b11 = 0;
+          hdr_0[6] = hdr_0_5990_b6;
+          hdr_0[7] = hdr_0_5990_b7;
+          hdr_0[8] = hdr_0_5990_b8;
+          hdr_0[9] = hdr_0_5990_b9;
+          hdr_0[10] = hdr_0_5990_b10;
+          hdr_0[11] = hdr_0_5990_b11;
+          // EP node  6269
           // BDD node 44:FORWARD
           cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
         }
@@ -448,21 +449,21 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           } else {
             // EP node  3802
             // BDD node 56:if ((Ult (ReadLSB w32 (w32 0) vector_data__52) (w32 64))
-            // EP node  5102
+            // EP node  5191
             // BDD node 62:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__51) (Concat w72 (Read w8 (w32 2) quotient__51) (Concat w64 (Read w8 (w32 1) quotient__51) (Concat w56 (Read w8 (w32 0) quotient__51) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-            const u8 hdr_0_5102_b6 = quotient_1 & 0xffull;
-            const u8 hdr_0_5102_b7 = (quotient_1>>8) & 0xffull;
-            const u8 hdr_0_5102_b8 = (quotient_1>>16) & 0xffull;
-            const u8 hdr_0_5102_b9 = (quotient_1>>24) & 0xffull;
-            const u8 hdr_0_5102_b10 = 0;
-            const u8 hdr_0_5102_b11 = 0;
-            hdr_0[6] = hdr_0_5102_b6;
-            hdr_0[7] = hdr_0_5102_b7;
-            hdr_0[8] = hdr_0_5102_b8;
-            hdr_0[9] = hdr_0_5102_b9;
-            hdr_0[10] = hdr_0_5102_b10;
-            hdr_0[11] = hdr_0_5102_b11;
-            // EP node  5711
+            const u8 hdr_0_5191_b6 = quotient_1 & 0xffull;
+            const u8 hdr_0_5191_b7 = (quotient_1>>8) & 0xffull;
+            const u8 hdr_0_5191_b8 = (quotient_1>>16) & 0xffull;
+            const u8 hdr_0_5191_b9 = (quotient_1>>24) & 0xffull;
+            const u8 hdr_0_5191_b10 = 0;
+            const u8 hdr_0_5191_b11 = 0;
+            hdr_0[6] = hdr_0_5191_b6;
+            hdr_0[7] = hdr_0_5191_b7;
+            hdr_0[8] = hdr_0_5191_b8;
+            hdr_0[9] = hdr_0_5191_b9;
+            hdr_0[10] = hdr_0_5191_b10;
+            hdr_0[11] = hdr_0_5191_b11;
+            // EP node  5716
             // BDD node 63:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           }
@@ -530,42 +531,42 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           } else {
             // EP node  3396
             // BDD node 69:if ((Ult (Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__52)) (w32 64))
-            // EP node  5019
+            // EP node  5107
             // BDD node 75:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__51) (Concat w72 (Read w8 (w32 2) quotient__51) (Concat w64 (Read w8 (w32 1) quotient__51) (Concat w56 (Read w8 (w32 0) quotient__51) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-            const u8 hdr_0_5019_b6 = quotient_1 & 0xffull;
-            const u8 hdr_0_5019_b7 = (quotient_1>>8) & 0xffull;
-            const u8 hdr_0_5019_b8 = (quotient_1>>16) & 0xffull;
-            const u8 hdr_0_5019_b9 = (quotient_1>>24) & 0xffull;
-            const u8 hdr_0_5019_b10 = 0;
-            const u8 hdr_0_5019_b11 = 0;
-            hdr_0[6] = hdr_0_5019_b6;
-            hdr_0[7] = hdr_0_5019_b7;
-            hdr_0[8] = hdr_0_5019_b8;
-            hdr_0[9] = hdr_0_5019_b9;
-            hdr_0[10] = hdr_0_5019_b10;
-            hdr_0[11] = hdr_0_5019_b11;
-            // EP node  5621
+            const u8 hdr_0_5107_b6 = quotient_1 & 0xffull;
+            const u8 hdr_0_5107_b7 = (quotient_1>>8) & 0xffull;
+            const u8 hdr_0_5107_b8 = (quotient_1>>16) & 0xffull;
+            const u8 hdr_0_5107_b9 = (quotient_1>>24) & 0xffull;
+            const u8 hdr_0_5107_b10 = 0;
+            const u8 hdr_0_5107_b11 = 0;
+            hdr_0[6] = hdr_0_5107_b6;
+            hdr_0[7] = hdr_0_5107_b7;
+            hdr_0[8] = hdr_0_5107_b8;
+            hdr_0[9] = hdr_0_5107_b9;
+            hdr_0[10] = hdr_0_5107_b10;
+            hdr_0[11] = hdr_0_5107_b11;
+            // EP node  5626
             // BDD node 76:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           }
         } else {
           // EP node  3270
           // BDD node 68:if ((Ult (ReadLSB w32 (w32 0) quotient__51) (w32 160))
-          // EP node  4937
+          // EP node  4317
           // BDD node 78:packet_return_chunk(p:(w64 1248761737328), the_chunk:(w64 1101625556992)[(Concat w112 (Read w8 (w32 13) packet_chunks) (Concat w104 (Read w8 (w32 12) packet_chunks) (Concat w96 (w8 0) (Concat w88 (w8 0) (Concat w80 (Read w8 (w32 3) quotient__51) (Concat w72 (Read w8 (w32 2) quotient__51) (Concat w64 (Read w8 (w32 1) quotient__51) (Concat w56 (Read w8 (w32 0) quotient__51) (ReadLSB w48 (w32 0) packet_chunks)))))))))])
-          const u8 hdr_0_4937_b6 = quotient_1 & 0xffull;
-          const u8 hdr_0_4937_b7 = (quotient_1>>8) & 0xffull;
-          const u8 hdr_0_4937_b8 = (quotient_1>>16) & 0xffull;
-          const u8 hdr_0_4937_b9 = (quotient_1>>24) & 0xffull;
-          const u8 hdr_0_4937_b10 = 0;
-          const u8 hdr_0_4937_b11 = 0;
-          hdr_0[6] = hdr_0_4937_b6;
-          hdr_0[7] = hdr_0_4937_b7;
-          hdr_0[8] = hdr_0_4937_b8;
-          hdr_0[9] = hdr_0_4937_b9;
-          hdr_0[10] = hdr_0_4937_b10;
-          hdr_0[11] = hdr_0_4937_b11;
-          // EP node  5532
+          const u8 hdr_0_4317_b6 = quotient_1 & 0xffull;
+          const u8 hdr_0_4317_b7 = (quotient_1>>8) & 0xffull;
+          const u8 hdr_0_4317_b8 = (quotient_1>>16) & 0xffull;
+          const u8 hdr_0_4317_b9 = (quotient_1>>24) & 0xffull;
+          const u8 hdr_0_4317_b10 = 0;
+          const u8 hdr_0_4317_b11 = 0;
+          hdr_0[6] = hdr_0_4317_b6;
+          hdr_0[7] = hdr_0_4317_b7;
+          hdr_0[8] = hdr_0_4317_b8;
+          hdr_0[9] = hdr_0_4317_b9;
+          hdr_0[10] = hdr_0_4317_b10;
+          hdr_0[11] = hdr_0_4317_b11;
+          // EP node  4394
           // BDD node 79:FORWARD
           cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
         }

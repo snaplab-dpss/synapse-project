@@ -20,7 +20,11 @@ std::optional<spec_impl_t> ForwardFactory::speculate(const EP *ep, const BDDNode
     return {};
   }
 
-  Context new_ctx = speculations.ctx;
+  // The forwarding statement's table is charged when the forward is placed (process_node), not in
+  // the lookahead: charging every speculated forward copies the pipeline along each lookahead
+  // path, which dominates the search's time without changing the plan it picks.
+  std::optional<spec_impl_t> spec(std::in_place, decide(ep, node), speculations.ctx);
+  Context &new_ctx = spec->ctx;
 
   const hit_rate_t node_hr                          = new_ctx.get_profiler().get_hr(node);
   const port_ingress_t node_egress                  = ep->get_speculative_node_egress(node_hr, node, speculations);
@@ -41,7 +45,7 @@ std::optional<spec_impl_t> ForwardFactory::speculate(const EP *ep, const BDDNode
     new_ctx.get_mutable_perf_oracle().add_fwd_traffic(device, dev_egress);
   }
 
-  return spec_impl_t(decide(ep, node), new_ctx);
+  return spec;
 }
 
 std::vector<impl_t> ForwardFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {
@@ -58,7 +62,18 @@ std::vector<impl_t> ForwardFactory::process_node(const EP *ep, const BDDNode *no
 
   klee::ref<klee::Expr> dst_device = route_node->get_dst_device();
 
-  std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
+  // The forwarding decision is a statement of the apply block: a table (place_statements).
+  std::string why;
+  std::optional<compute_step_t> step = implement_compute_step(
+      ep, node,
+      [&](ComputeStepBuilder &builder) {
+        return place_statements(builder, ep, node, "forward_" + std::to_string(node->get_id()), {dst_device}, nullptr);
+      },
+      &why);
+  if (!step) {
+    return decline(why.empty() ? "no stage for the forwarding decision" : why);
+  }
+  std::unique_ptr<EP> new_ep = std::move(step->ep);
 
   Module *module   = new Forward(node, dst_device);
   EPNode *fwd_node = new EPNode(module);

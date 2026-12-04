@@ -19,6 +19,8 @@
 #include <LibSynapse/Modules/Tofino/DataStructures/GuardedMapTable.h>
 #include <LibSynapse/Modules/Tofino/DataStructures/CuckooHashTable.h>
 #include <LibSynapse/Modules/Tofino/DataStructures/BloomFilter.h>
+#include <LibSynapse/Modules/Tofino/DataStructures/CacheTable.h>
+#include <LibSynapse/Modules/Tofino/DataStructures/DecisionTreeTables.h>
 
 #include <LibCore/Debug.h>
 #include <LibCore/Cow.h>
@@ -107,6 +109,12 @@ public:
     m.data_per_obj[addr].insert(ds.get());
     m.data_per_id[ds->id] = ds.get();
     m.data.emplace_back(std::move(ds));
+  }
+
+  // A data structure already saved, found from another object it also implements.
+  void share(addr_t addr, const DS_ID &id) {
+    Impl &m = impl.mutate();
+    m.data_per_obj[addr].insert(m.data_per_id.at(id));
   }
 
   void debug() const {

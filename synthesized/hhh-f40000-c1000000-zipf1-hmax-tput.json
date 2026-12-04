@@ -2,13 +2,13 @@
   "bdd": "hhh.bdd",
   "global_stats": {
     "num_execution_plans_generated": 250,
-    "num_phase1_speculations": 23388,
-    "num_phase2_speculations": 392,
-    "num_speculated_modules": 193808,
-    "time_per_instantiation_us": 110,
-    "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 27746,
-    "total_time_spent_speculating_us": 78570
+    "num_phase1_speculations": 27714,
+    "num_phase2_speculations": 393,
+    "num_speculated_modules": 236811,
+    "time_per_instantiation_us": 103,
+    "time_per_speculation_us": 9,
+    "total_time_spent_generating_execution_plans_us": 25865,
+    "total_time_spent_speculating_us": 2186086
   },
   "heuristic": {
     "meta": [
@@ -29,11 +29,11 @@
         "name": "BDD Progress"
       },
       {
-        "description": "16",
+        "description": "12",
         "name": "Stages"
       },
       {
-        "description": "6710272 bits",
+        "description": "6969984 bits",
         "name": "Memory Usage"
       }
     ],
@@ -41,8 +41,8 @@
       0,
       2250000000,
       53,
-      -16,
-      -6710272,
+      -12,
+      -6969984,
       0
     ]
   },
@@ -81,7 +81,7 @@
     },
     {
       "addr": 1252519837696,
-      "implementation": "Tofino::VectorTable"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1246077374464,

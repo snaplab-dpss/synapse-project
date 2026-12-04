@@ -306,6 +306,8 @@ private:
   // brace of the If the sites diverge at. Sites in different egress blocks leave a marker, and the
   // blocks come out as one arm of the code-path ladder, each block's own statements nested under
   // its code path around the one call sequence (synthesize).
+  // Where an ingress shared run is called (plan_shared_runs).
+  enum class run_place_t { AfterJoin, BeforeJoin, Sites };
   struct shared_run_t {
     std::vector<DS_ID> actions;               // In stage order.
     std::unordered_set<const EPNode *> sites; // The runs' first steps.
@@ -315,6 +317,8 @@ private:
     // Ingress, sites in several passes (a loop's iterations, loop_key_t): the calls follow the
     // passes' whole if / else chain, under the flag.
     bool after_passes = false;
+    // The run's inputs exist before the If: called ahead of it, unflagged.
+    bool before_join = false;
     // Egress, blocks calling different parts of the run: by action, the crossings of the blocks
     // calling it (every block when absent).
     std::unordered_map<DS_ID, std::vector<const EPNode *>> callers;
@@ -323,6 +327,24 @@ private:
   std::unordered_map<const EPNode *, std::vector<size_t>> shared_runs_by_site;
   std::unordered_map<const EPNode *, std::vector<size_t>> shared_runs_by_join;
   std::unordered_map<const EPNode *, code_path_t> egress_code_path_of; // Crossing -> the egress block it opens.
+  // Lookups hoisted above Ifs, keyed by the outermost If, under their parser guards as a tree.
+  struct early_block_t;
+  struct early_guard_t {
+    ep_node_id_t guard; // A ParserCondition or ParserExtraction (its condition: guard_conditions).
+    std::unique_ptr<early_block_t> on_true;
+    std::unique_ptr<early_block_t> on_false;
+  };
+  struct early_block_t {
+    std::vector<code_t> statements;
+    std::vector<early_guard_t> guards;
+  };
+  struct early_lookup_t {
+    const EPNode *ahead_of;                            // The outermost If skipped.
+    std::vector<std::pair<ep_node_id_t, bool>> guards; // Outermost first; the arm the lookup is in.
+  };
+  std::unordered_map<const EPNode *, early_lookup_t> early_lookups; // By the prediction or hash.
+  std::unordered_map<ep_node_id_t, early_block_t> early_blocks;     // By the If they go ahead of.
+  std::unordered_map<ep_node_id_t, code_t> guard_conditions;        // Parser guards as written.
   // A hand-off to the controller sends the state header whole, after the cpu header: copying its
   // words into cpu fields costs what the chain cannot spare (hash-distribution units, or the
   // sliced cluster on the ALU). Which word holds which symbol at each hand-off, for the
@@ -411,6 +433,7 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DchainTableLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalIncrement *node) override final;
@@ -424,6 +447,9 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HHTableRead *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HHTableOutOfBandUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::LPMLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTableLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTablePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DecisionTreePredict *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DnsGetResponse *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CMSIncrement *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CMSIncAndQuery *node) override final;
@@ -436,6 +462,8 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Crc32HasherHash *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorIncOrSwap *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CountTrailingZeros *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::ApproximateSquare *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MinMax *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FindFirstSetBit *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::PowerOfTwo *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Ln *node) override final;
@@ -475,6 +503,15 @@ private:
   void emit_action_variants(const TofinoContext *tofino_ctx);
   // The shared runs joining at `join`, an If just closed: their calls, each under its flag.
   void emit_shared_runs_after(const EPNode *join);
+  void emit_shared_runs_before(const EPNode *join);
+  static constexpr const char *SHARED_RUN_BEFORE_MARKER = "// @shared-run-before ";
+  code_t expand_shared_runs_before(const code_t &program) const;
+  void plan_early_lookups(const EP *ep);
+  // Replaced by expand_early_lookups once the guards' conditions are known.
+  static constexpr const char *EARLY_LOOKUPS_MARKER = "// @early-lookups ";
+  void emit_early_lookups_marker(const EPNode *if_node);
+  void add_early_lookup(const early_lookup_t &lookup, const std::vector<code_t> &statements);
+  code_t expand_early_lookups(const code_t &program) const;
   // The calls of a shared run's actions, companions included, at the time the join is written:
   // an action whose every statement folded into another (an exit xor into its reader) is not
   // declared, so it is not called either.
@@ -494,6 +531,10 @@ private:
   // before it writes them are the ones the pass before it left, and no other travels. Moves the
   // rest to the scratch header, in the text and in the hand-off layout (see carried_slots).
   code_t refine_carried_words(const code_t &program);
+  static code_t copy_fields_read_in_pieces_through_hash(const code_t &program);
+  static code_t group_assignments_ahead_of_register_executes(const code_t &program);
+  static code_t merge_identical_recirculation_code_paths(const code_t &program);
+  static code_t write_tree_values_into_recirculation_header(const code_t &program);
   // Compute actions in the order their calls are written: by stage, a stage's loop steps last.
   bool called_before(const DS_ID &a, const DS_ID &b) const;
   // The symbols anything past the cut at `cut_node` still uses: what a BDD node reachable from it
@@ -604,9 +645,57 @@ private:
   // regexec_* actions). For a constant index we emit it inline, unchanged. `lhs` is the
   // (metadata) destination of the returned value, or empty for a value-less execute.
   void emit_register_execute(const code_t &lhs, const code_t &action_name, const klee::ref<klee::Expr> &index, const code_t &index_code,
-                             const EPNode *ep_node, const std::vector<code_t> &extra_outs = {});
+                             const EPNode *ep_node, const std::vector<code_t> &extra_outs = {}, bool shared_action = false);
+
+  // bf-p4c allows 4 RegisterActions per Register, and a stateful ALU reads one operand field.
+  static constexpr const size_t MAX_REGISTER_ACTIONS = 4;
+  std::unordered_set<DS_ID> vector_registers_sharing_actions;
+
+  // Variables of the apply block that hold a copy of a variable of the control (which an action
+  // can read, unlike them): local -> the control's.
+  std::unordered_map<code_t, code_t> control_scope_source;
+  void survey_plan();
+
+  // Per feature, one value and one code field shared by all trees: per-tree sets get overlaid by
+  // bf-p4c and miscompiled ("Container H41 contains fields which overlap").
+  struct decision_tree_field_t {
+    bits_t value_bits = 0;
+    bits_t code_bits  = 0;
+  };
+  std::vector<decision_tree_field_t> decision_tree_fields;
+  std::unordered_set<code_t> sized_containers; // Fields given @pa_container_size (MinMax operands).
+
+  struct register_site_t {
+    DS_ID reg;
+    u32 capacity;
+    klee::ref<klee::Expr> index;
+  };
+  std::unordered_map<code_t, DS_ID> register_of_action;       // RegisterAction -> register.
+  std::unordered_map<DS_ID, u32> register_capacity;           // Register -> cells.
+  std::unordered_map<code_t, register_site_t> register_sites; // Executing action -> site.
+
+  // A register executed from several places gets one table: bf-p4c otherwise splits it across
+  // stages and misplaces or miscompiles it (tofino/experiments/salu-split-shared). See
+  // TofinoRegisterTables.cpp.
+  code_t one_table_per_register(const code_t &program) const;
+  // Kept until all predictions on its tables are known, to key feature tables on a shared field.
+  struct decision_tree_site_t {
+    code_t load_action;
+    size_t tree_index;
+    std::vector<code_t> values;  // Per feature, the value as the table matches it ("" without a table).
+    std::vector<code_t> sources; // Per feature, the field or slice holding that value as is ("" if none).
+  };
+  struct decision_tree_set_t {
+    const DecisionTreeTables *tables;
+    std::vector<decision_tree_site_t> sites;
+  };
+  std::vector<DS_ID> decision_tree_set_order;
+  std::unordered_map<DS_ID, decision_tree_set_t> decision_tree_sets;
+  void emit_decision_tree_tables();
+  var_t register_operand_field(const Register *reg);
   static code_t crc_polynomial_args(const crc32_config_t &poly);
-  void transpile_hash_decl(const Hash *hash);
+  // `symmetric`: pairs of the inputs whose order does not matter (@symmetric).
+  void transpile_hash_decl(const Hash *hash, const std::vector<std::pair<code_t, code_t>> &symmetric = {});
   // `output_hash` is declared at control scope unless given (then a field the caller declared).
   void transpile_hash_calculation(const Hash *hash, const std::vector<code_t> &inputs, code_t &hash_calculator, code_t &output_hash,
                                   bool output_declared = false);
@@ -631,12 +720,24 @@ private:
   void transpile_cuckoo_hash_table_decl(const CuckooHashTable *cuckoo_hash_table);
   void transpile_if_condition(const If::condition_t &condition);
   // The hash unit `hash_id` over the object's bytes, bound to the hash symbol.
-  void emit_hash_of_object(const EP *ep, DS_ID hash_id, klee::ref<klee::Expr> in, klee::ref<klee::Expr> hash);
+  void emit_hash_of_object(const EP *ep, const EPNode *ep_node, DS_ID hash_id, klee::ref<klee::Expr> in, klee::ref<klee::Expr> hash,
+                           const std::vector<LibBDD::symmetric_pair_t> &symmetric_pairs);
   void transpile_inc_or_swap_action_decl(const Register *reg, const code_t &action_name, const code_t &key_in, const code_t &count_in, bool evict);
   // Packet bytes the NF read little-endian, as they are or under bytewise operators and constants.
   bool is_masked_packet_read(klee::ref<klee::Expr> expr) const;
   code_t transpile_bytes(klee::ref<klee::Expr> expr);
   code_t transpile_number(klee::ref<klee::Expr> expr);
+  code_t transpile_ordered_number(klee::ref<klee::Expr> expr);
+  code_t materialize_number(klee::ref<klee::Expr> number, const var_t &field);
+  code_t assignment_statement(const code_t &field, klee::ref<klee::Expr> value, const code_t &code) const;
+  code_t transpile_gateway_condition(klee::ref<klee::Expr> condition);
+
+  // `time` is ingress_mac_tstamp[47:16]; programs reading finer get the low 16 bits too.
+  bool fine_clock = false;
+  // `width` bits of the clock from bit `shift` up.
+  code_t fine_clock_code(u64 shift, bits_t width) const;
+  std::optional<code_t> transpile_fine_clock(klee::ref<klee::Expr> expr) const;
+  static bool bdd_reads_fine_clock(const BDD *bdd);
   code_t transpile_unsigned_less_than_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b);
   void transpile_digest(const Digest &digest, const std::vector<code_t> &fields);
 

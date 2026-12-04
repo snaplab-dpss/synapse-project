@@ -41,6 +41,7 @@ const std::unordered_set<std::string> functions_cannot_cross_branches{
     "tb_trace",
     "tb_update_and_check",
     "lpm_update",
+    "cache_put",
 };
 
 const std::vector<std::string> functions_cannot_reorder_lookup{

@@ -576,6 +576,7 @@ void sycon::nf_user_signal_handler() {
 }
 
 struct cpu_hdr_extra_t {
+  u8 align_0[3];
   u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].
   u32 DEVICE;
 

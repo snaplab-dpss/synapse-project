@@ -2,13 +2,13 @@
   "bdd": "kvs.bdd",
   "global_stats": {
     "num_execution_plans_generated": 171,
-    "num_phase1_speculations": 6896,
+    "num_phase1_speculations": 6901,
     "num_phase2_speculations": 86,
-    "num_speculated_modules": 84056,
-    "time_per_instantiation_us": 724,
-    "time_per_speculation_us": 6,
-    "total_time_spent_generating_execution_plans_us": 123853,
-    "total_time_spent_speculating_us": 587348
+    "num_speculated_modules": 84111,
+    "time_per_instantiation_us": 712,
+    "time_per_speculation_us": 62,
+    "total_time_spent_generating_execution_plans_us": 121788,
+    "total_time_spent_speculating_us": 5267728
   },
   "heuristic": {
     "meta": [
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "5",
+        "description": "6",
         "name": "Stages"
       },
       {
@@ -41,7 +41,7 @@
       0,
       2030000000,
       49,
-      -5,
+      -6,
       -20217776,
       0
     ]
@@ -486,6 +486,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2-kvs.toml",
-  "tput_estimation_bps": 1435119621056,
-  "tput_estimation_pps": 2038522189
+  "tput_estimation_bps": 1435119169792,
+  "tput_estimation_pps": 2038521548
 }

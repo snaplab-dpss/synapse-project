@@ -36,7 +36,9 @@ using Bps_t = u64;
 using fpm_t = u64;
 using fps_t = u64;
 
-constexpr const double EPSILON = 1e-8;
+// Must stay well below one packet of a profile (1.7e-9 at 600M packets): hit rates under it are
+// snapped to 0, and the perf oracle's final check fails once enough snapped shares add up.
+constexpr const double EPSILON = 1e-12;
 
 constexpr const u64 THOUSAND = 1000LLU;
 constexpr const u64 MILLION  = THOUSAND * THOUSAND;

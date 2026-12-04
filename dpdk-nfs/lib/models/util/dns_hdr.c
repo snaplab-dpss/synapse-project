@@ -6,10 +6,8 @@
 //
 // Done in the open, that walk decides how many bytes to read from bytes it has just read, so
 // symbolic execution forks at every step that could end the name or the record chain -- and since
-// paths never rejoin, everything done afterwards is copied into each arm. Measured on meta4: the
-// label walk alone emitted the whole session-learning path five times, and the record walk doubled
-// that again. Modeled, the walk is one node with a symbolic result, and the NF's own logic appears
-// once.
+// paths never rejoin, everything done afterwards is copied into each arm. Modeled, the walk is one
+// node with a symbolic result, and the NF's own logic appears once.
 
 int dns_get_response(const struct dns_hdr *msg, uint16_t length, struct dns_name *name, uint32_t *address) {
   klee_trace_ret();

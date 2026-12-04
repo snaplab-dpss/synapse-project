@@ -301,11 +301,11 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       const GRBVar &e = e_s_t.at({s, ds->id});
       const GRBVar &p = p_s_t.at({s, ds->id});
 
-      sram_used_per_stage[s]        = sram_used_per_stage[s] + e * ds_sram_per_entry_used;
-      tcam_used_per_stage[s]        = tcam_used_per_stage[s] + e * ds_tcam_per_entry_used;
-      map_ram_used_per_stage[s]     = map_ram_used_per_stage[s] + e * ds_map_ram_per_entry_used;
-      xbar_used_per_stage[s]        = xbar_used_per_stage[s] + p * ds_xbar_used;
-      logical_ids_used_per_stage[s] = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
+      sram_used_per_stage[s]            = sram_used_per_stage[s] + e * ds_sram_per_entry_used;
+      tcam_used_per_stage[s]            = tcam_used_per_stage[s] + e * ds_tcam_per_entry_used;
+      map_ram_used_per_stage[s]         = map_ram_used_per_stage[s] + e * ds_map_ram_per_entry_used;
+      xbar_used_per_stage[s]            = xbar_used_per_stage[s] + p * ds_xbar_used;
+      logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
     }
 
@@ -404,7 +404,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   // than letting the freshly built PipelineResources zero it.
   pipeline_resources.used_compute_ops_ingress = pipeline.resources->used_compute_ops_ingress;
   pipeline_resources.used_compute_ops_egress  = pipeline.resources->used_compute_ops_egress;
-  pipeline_resources.gress                   = pipeline.resources->gress;
+  pipeline_resources.gress                    = pipeline.resources->gress;
 
   for (int s = 0; s < TotalStages; s++) {
     pipeline_resources.stages[s].available_sram -= static_cast<bits_t>(sram_used_per_stage[s].getValue());
@@ -417,7 +417,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     for (const DS *ds : ds_relationships.primitive_data_structures) {
       const int p = std::round(p_s_t.at({s, ds->id}).get(GRB_DoubleAttr_X));
       if (p != 0) {
-        pipeline_resources.stages[s].data_structures.insert(ds->id);
+        pipeline_resources.stages[s].data_structures.mutate().insert(ds->id);
       }
 
       // const z3::expr entries = model.eval(e_s_t.at({s, ds->id}));
@@ -671,11 +671,11 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       z3::expr e = e_s_t.at({s, ds->id});
       z3::expr p = p_s_t.at({s, ds->id});
 
-      sram_used_per_stage[s]        = sram_used_per_stage[s] + e * ds_sram_per_entry_used;
-      tcam_used_per_stage[s]        = tcam_used_per_stage[s] + e * ds_tcam_per_entry_used;
-      map_ram_used_per_stage[s]     = map_ram_used_per_stage[s] + e * ds_map_ram_per_entry_used;
-      xbar_used_per_stage[s]        = xbar_used_per_stage[s] + p * ds_xbar_used;
-      logical_ids_used_per_stage[s] = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
+      sram_used_per_stage[s]            = sram_used_per_stage[s] + e * ds_sram_per_entry_used;
+      tcam_used_per_stage[s]            = tcam_used_per_stage[s] + e * ds_tcam_per_entry_used;
+      map_ram_used_per_stage[s]         = map_ram_used_per_stage[s] + e * ds_map_ram_per_entry_used;
+      xbar_used_per_stage[s]            = xbar_used_per_stage[s] + p * ds_xbar_used;
+      logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
     }
 
@@ -775,7 +775,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   // than letting the freshly built PipelineResources zero it.
   pipeline_resources.used_compute_ops_ingress = pipeline.resources->used_compute_ops_ingress;
   pipeline_resources.used_compute_ops_egress  = pipeline.resources->used_compute_ops_egress;
-  pipeline_resources.gress                   = pipeline.resources->gress;
+  pipeline_resources.gress                    = pipeline.resources->gress;
 
   for (int s = 0; s < TotalStages; s++) {
     pipeline_resources.stages[s].available_sram -= model.eval(sram_used_per_stage[s]).get_numeral_int();
@@ -788,7 +788,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     for (const DS *ds : ds_relationships.primitive_data_structures) {
       const z3::expr placed = model.eval(p_s_t.at({s, ds->id}));
       if (placed.get_numeral_int()) {
-        pipeline_resources.stages[s].data_structures.insert(ds->id);
+        pipeline_resources.stages[s].data_structures.mutate().insert(ds->id);
       }
 
       // const z3::expr entries = model.eval(e_s_t.at({s, ds->id}));

@@ -2,6 +2,7 @@
 #include <LibSynapse/Modules/Tofino/TNA/TNA.h>
 
 #include <iostream>
+#include <algorithm>
 #include <cassert>
 
 namespace LibSynapse {
@@ -16,7 +17,7 @@ Register::Register(const tna_properties_t &properties, DS_ID _id, u32 _capacity,
 
 Register::Register(const Register &other)
     : DS(other.type, other.primitive, other.id), capacity(other.capacity), index_size(other.index_size), value_size(other.value_size),
-      actions(other.actions) {}
+      actions(other.actions), sites(other.sites) {}
 
 DS *Register::clone() const { return new Register(*this); }
 
@@ -25,7 +26,7 @@ bits_t Register::get_consumed_sram() const {
   return value_size * capacity + index_sram_block;
 }
 
-u32 Register::get_num_logical_ids() const { return (u32)actions.size(); }
+u32 Register::get_num_logical_ids() const { return std::max((u32)actions.size(), sites); }
 
 void Register::debug() const {
   std::cerr << "\n";
@@ -60,6 +61,15 @@ void Register::debug() const {
       break;
     case RegisterActionType::AddValue:
       ss << "ADD_VALUE";
+      break;
+    case RegisterActionType::AddValueAndReturnOldValue:
+      ss << "ADD_VALUE_AND_RETURN_OLD_VALUE";
+      break;
+    case RegisterActionType::MinValue:
+      ss << "MIN_VALUE";
+      break;
+    case RegisterActionType::MaxValue:
+      ss << "MAX_VALUE";
       break;
     case RegisterActionType::SetToOne:
       ss << "SET_TO_ONE";

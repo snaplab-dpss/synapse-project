@@ -43,6 +43,7 @@ header cpu_h {
   // recirculation header carries for the same reason. Written by the data plane.
   bit<16> ingress_dev;
   bit<16> ingress_port;
+  @padding bit<24> align_0;
   bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.
   bit<32> vector_reg_value0;
   bit<32> dev;
@@ -117,7 +118,7 @@ struct synapse_ingress_metadata_t {
   bit<2> leaving;
   bit<32> key_32b_0;
   bit<32> vector_reg_value0;
-  bit<32> regexec_vector_register_1249835474944_0_read_1403_index0;
+  bit<32> regexec_vector_register_1249835474944_0_read_1425_index0;
   bit<16> vector_reg_value1;
   bit<16> pkt_len;
   bit<1> pc_145;
@@ -270,7 +271,7 @@ parser IngressParser(
 }
 
 
-@pa_no_overlay("ingress", "meta.regexec_vector_register_1249835474944_0_read_1403_index0")
+@pa_no_overlay("ingress", "meta.regexec_vector_register_1249835474944_0_read_1425_index0")
 @pa_solitary("ingress", "meta.pc_145")
 @pa_solitary("ingress", "meta.pc_147")
 
@@ -424,27 +425,27 @@ control Ingress(
 
   Register<bit<32>,_>(256, 0) vector_register_1249835474944_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1249835474944_0) vector_register_1249835474944_0_read_1403 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1249835474944_0) vector_register_1249835474944_0_read_1425 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1249835474944_0_read_1403() {
-    meta.vector_reg_value0 = vector_register_1249835474944_0_read_1403.execute(meta.regexec_vector_register_1249835474944_0_read_1403_index0);
+  action regexec_vector_register_1249835474944_0_read_1425() {
+    meta.vector_reg_value0 = vector_register_1249835474944_0_read_1425.execute(meta.regexec_vector_register_1249835474944_0_read_1425_index0);
   }
   Register<bit<16>,_>(32, 0) vector_register_1252519837696_0;
 
-  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1252519837696_0) vector_register_1252519837696_0_read_1481 = {
+  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1252519837696_0) vector_register_1252519837696_0_read_1504 = {
     void apply(inout bit<16> value, out bit<16> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1252519837696_0_read_1481() {
-    meta.vector_reg_value1 = vector_register_1252519837696_0_read_1481.execute(meta.dev);
+  action regexec_vector_register_1252519837696_0_read_1504() {
+    meta.vector_reg_value1 = vector_register_1252519837696_0_read_1504.execute(meta.dev);
   }
 
   apply {
@@ -507,13 +508,13 @@ control Ingress(
                 if ((32w0x00000000) == (vector_table_1246077374464_157_get_value_param0)){
                   // EP node  1266:Then
                   // BDD node 159:if
-                  // EP node  1403:VectorRegisterLookup
+                  // EP node  1425:VectorRegisterLookup
                   // BDD node 160:vector_borrow
-                  meta.regexec_vector_register_1249835474944_0_read_1403_index0 = (bit<32>)(hdr.hdr1.data4[31:24]);
-                  regexec_vector_register_1249835474944_0_read_1403();
+                  meta.regexec_vector_register_1249835474944_0_read_1425_index0 = (bit<32>)(hdr.hdr1.data4[31:24]);
+                  fwd_op = fwd_op_t.FORWARD_TO_CPU;
+                  regexec_vector_register_1249835474944_0_read_1425();
                   // EP node  1762:SendToController
                   // BDD node 161:vector_return
-                  fwd_op = fwd_op_t.FORWARD_TO_CPU;
                   build_cpu_hdr(0);
                   hdr.cpu.time = meta.time;
                   hdr.cpu.vector_reg_value0 = meta.vector_reg_value0;
@@ -521,14 +522,14 @@ control Ingress(
                 } else {
                   // EP node  1267:Else
                   // BDD node 159:if
-                  // EP node  1481:VectorRegisterLookup
+                  // EP node  1504:VectorRegisterLookup
                   // BDD node 184:vector_borrow
-                  regexec_vector_register_1252519837696_0_read_1481();
+                  meta.to_egress = 1;
+                  regexec_vector_register_1252519837696_0_read_1504();
                   // EP node  1889:Ignore
                   // BDD node 185:vector_return
                   // EP node  2034:SendToEgress
                   // BDD node 186:packet_return_chunk
-                  meta.to_egress = 1;
                   hdr.recirc.setValid();
                   hdr.egress_state.setValid();
                   hdr.egress_state.code_path = 0;

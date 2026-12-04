@@ -24,6 +24,7 @@ public:
       : TofinoModule(_type, _name, _node), table_id(_table_id), in(_in), out(_out) {}
 
   DS_ID get_table_id() const { return table_id; }
+  void set_table_id(const DS_ID &id) { table_id = id; }
   klee::ref<klee::Expr> get_in() const { return in; }
   klee::ref<klee::Expr> get_out() const { return out; }
 
@@ -33,8 +34,9 @@ public:
 // True if `node` is a Call to `fn`.
 bool compute_table_matches(const BDDNode *node, const std::string &fn);
 
-// Build the EP for a compute table: create the const-populated Table, place it,
-// and attach the (already-constructed) module. The Table id is taken from the module.
+// Build the EP for a compute table: create the const-populated Table, or take one with the same
+// entries that this path does not apply yet, place it, and attach the (already-constructed)
+// module, whose table id becomes the table's.
 std::unique_ptr<EP> build_compute_table_ep(const EP *ep, const BDDNode *node, ComputeTable *module, klee::ref<klee::Expr> in, TableMatch match,
                                            const std::vector<table_entry_t> &entries);
 

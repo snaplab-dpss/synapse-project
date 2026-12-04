@@ -7,6 +7,18 @@
 
 unsigned hash_obj(void *obj, unsigned size_bytes);
 
+// Two equal-size fields of an object, by byte offset, whose order does not matter to the hash.
+struct symmetric_pair {
+  uint8_t offset_a;
+  uint8_t offset_b;
+  uint8_t size;
+};
+
+// hash_obj with each pair's fields replaced by their XOR, so swapping them leaves the hash
+// unchanged (symmetric receive-side scaling: Woo and Park, "Scalable TCP Session Monitoring with
+// Symmetric Receive-side Scaling", 2012).
+unsigned hash_obj_symmetric(void *obj, unsigned size_bytes, const struct symmetric_pair *pairs, unsigned pair_count);
+
 // verifast doesn't know about these.
 // Skipped when libnf is embedded in libsycon (compiled inside `namespace libnf`):
 // there these redeclarations would become libnf::__builtin_* and shadow the real
@@ -26,14 +38,17 @@ unsigned count_trailing_zeros(unsigned x);
 //   find_first_set_bit(0)      = 0   (no bits set)
 unsigned find_first_set_bit(unsigned x);
 
-// Returns the smaller of a and b.
 unsigned min(unsigned a, unsigned b);
+unsigned max(unsigned a, unsigned b);
 
 // Rotates the 32-bit value x left by n bits (n taken modulo 32).
 unsigned rotate_left(unsigned x, unsigned n);
 
 unsigned power_of_two(unsigned exponent);
 unsigned divide(unsigned numerator, unsigned denominator);
+
+// The square of x with all but its `significant_bits` leading bits cleared (100 with 4 -> 96^2).
+unsigned approximate_square(unsigned x, unsigned significant_bits);
 // Natural logarithm with a caller-provided fixed-point scale: returns ln(x) * scale.
 unsigned ln(unsigned x, unsigned scale);
 

@@ -74,7 +74,23 @@ std::optional<spec_impl_t> ModifyHeaderFactory::speculate(const EP *ep, const BD
     return {};
   }
 
-  return spec_impl_t(decide(ep, node), speculations.ctx);
+  if (returns_chunk_unchanged(node)) {
+    return spec_impl_t(decide(ep, node), speculations.ctx);
+  }
+
+  // The rewrite is a statement of the apply block: a table, after what it writes in
+  // (place_statements).
+  std::optional<spec_impl_t> spec = speculate_compute_step(
+      ep, node,
+      [&](ComputeStepBuilder &builder) {
+        return place_statements(builder, ep, node, "rewrite_" + std::to_string(node->get_id()), {call.args.at("the_chunk").in}, &speculations);
+      },
+      speculations);
+  if (spec) {
+    spec->compute_step = false;
+    spec->compute_actions.clear();
+  }
+  return spec;
 }
 
 std::vector<impl_t> ModifyHeaderFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {
@@ -114,11 +130,26 @@ std::vector<impl_t> ModifyHeaderFactory::process_node(const EP *ep, const BDDNod
     change->offset = new_index_changes_size_bits - 8 - change->offset;
   }
 
-  std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
+  std::unique_ptr<EP> new_ep;
 
   if (changes.empty()) {
+    new_ep = std::make_unique<EP>(*ep);
     new_ep->process_leaf(node->get_next());
   } else {
+    // The rewrite is a statement of the apply block: a table, after what it writes in
+    // (place_statements).
+    std::string why;
+    std::optional<compute_step_t> step = implement_compute_step(
+        ep, node,
+        [&](ComputeStepBuilder &builder) {
+          return place_statements(builder, ep, node, "rewrite_" + std::to_string(node->get_id()), {returned}, nullptr);
+        },
+        &why);
+    if (!step) {
+      return decline(why.empty() ? "no stage for the header rewrite" : why);
+    }
+    new_ep = std::move(step->ep);
+
     Module *module  = new ModifyHeader(node, hdr_addr, borrowed, changes, swaps);
     EPNode *ep_node = new EPNode(module);
     EPLeaf leaf(ep_node, node->get_next());

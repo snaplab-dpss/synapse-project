@@ -1,0 +1,4 @@
+error: This program violates action constraints imposed by Tofino2.
+error: Unable to slice the following group of fields due to unsatisfiable constraints: ingress::hdr.v.fine, ingress::hdr.o.shifted, ingress::hdr.v.fine, ingress::hdr.o.clock_copy, ingress::hdr.v.clock, ingress::hdr.o.shifted, ingress::hdr.o.clock_copy, ingress::hdr.v.clock, ingress::hdr.o.low, ingress::md.a, ingress::md.b, ingress::hdr.v.a, ingress::hdr.v.b, ingress::hdr.o.low, ingress::md.a, ingress::md.b, ingress::hdr.v.a, ingress::hdr.v.b, ingress::hdr.o.digest, ingress::hdr.o.z, ingress::hdr.o.y, ingress::hdr.o.x, ingress::hdr.o.low, ingress::md.a, ingress::md.b
+Number of errors exceeded set maximum of 1
+2 errors, 2 warnings generated.

@@ -101,6 +101,16 @@ const std::unordered_map<std::string, std::unordered_set<std::string>> symbols_f
     {"lpm_lookup", {"lpm_lookup_match", "lpm_lookup_result"}},
     {"lpm_update", {"lpm_update_elem_result"}},
 
+    {"cache_allocate", {"cache_alloc_success"}},
+    {"cache_get", {"cache_has_this_key", "cache_value"}},
+    {"cache_put", {}},
+
+    {"decision_tree_allocate", {"decision_tree_alloc_success"}},
+    {"decision_tree_split", {"decision_tree_split_success", "decision_tree_left", "decision_tree_right"}},
+    {"decision_tree_set_value", {"decision_tree_set_value_success"}},
+    {"decision_tree_from_file", {"decision_tree_load_success"}},
+    {"decision_tree_predict", {"decision_tree_prediction"}},
+
     {"rte_lcore_count", {"lcores"}},
     {"rte_ether_addr_hash", {"rte_ether_addr_hash"}},
 
@@ -113,6 +123,7 @@ const std::unordered_map<std::string, std::unordered_set<std::string>> symbols_f
     {"cht_find_preferred_available_backend", {"chosen_backend", "prefered_backend_found"}},
 
     {"hash_obj", {"hash"}},
+    {"hash_obj_symmetric", {"hash"}},
 
     {"crc32_hasher_init", {}},
     {"crc32_hasher_hash", {"hash"}},
@@ -122,9 +133,11 @@ const std::unordered_map<std::string, std::unordered_set<std::string>> symbols_f
     {"count_trailing_zeros", {"trailing_zeros"}},
     {"find_first_set_bit", {"first_set_bit"}},
     {"min", {"min"}},
+    {"max", {"max"}},
     {"rotate_left", {"rotated"}},
     {"power_of_two", {"power_of_two"}},
     {"divide", {"quotient"}},
+    {"approximate_square", {"approximate_square"}},
     {"ln", {"ln"}},
 
     // Unrolled arithmetic (see Unroll.h).

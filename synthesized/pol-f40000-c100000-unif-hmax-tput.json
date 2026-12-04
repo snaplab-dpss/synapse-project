@@ -5,10 +5,10 @@
     "num_phase1_speculations": 4392,
     "num_phase2_speculations": 47,
     "num_speculated_modules": 78889,
-    "time_per_instantiation_us": 109,
-    "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 18658,
-    "total_time_spent_speculating_us": 18670
+    "time_per_instantiation_us": 117,
+    "time_per_speculation_us": 11,
+    "total_time_spent_generating_execution_plans_us": 19959,
+    "total_time_spent_speculating_us": 935468
   },
   "heuristic": {
     "meta": [
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "4",
+        "description": "5",
         "name": "Stages"
       },
       {
@@ -41,7 +41,7 @@
       0,
       161000000,
       57,
-      -4,
+      -5,
       -2108096,
       0
     ]

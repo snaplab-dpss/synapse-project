@@ -118,6 +118,7 @@ void sycon::nf_user_signal_handler() {
 }
 
 struct cpu_hdr_extra_t {
+  u8 align_0[3];
   u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].
   u64 unrolled__226;
   // The data plane's state header, as it follows the cpu header on every packet.
@@ -151,24 +152,24 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
 
 
   if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  730472
+    // EP node  698179
     // BDD node 212:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(Sub w32 (ReadLSB w32 (w32 0) unrolled__226) (Concat w32 (Concat w24 (ReadMSB w16 (w32 768) packet_chunks) (Read w8 (w32 770) packet_chunks)) (Read w8 (w32 771) packet_chunks)))])
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  730473
+    // EP node  698180
     // BDD node 212:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(Sub w32 (ReadLSB w32 (w32 0) unrolled__226) (Concat w32 (Concat w24 (ReadMSB w16 (w32 768) packet_chunks) (Read w8 (w32 770) packet_chunks)) (Read w8 (w32 771) packet_chunks)))])
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  730474
+    // EP node  698181
     // BDD node 212:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(Sub w32 (ReadLSB w32 (w32 0) unrolled__226) (Concat w32 (Concat w24 (ReadMSB w16 (w32 768) packet_chunks) (Read w8 (w32 770) packet_chunks)) (Read w8 (w32 771) packet_chunks)))])
     u8* hdr_2 = packet_consume(pkt, 8);
-    // EP node  730475
+    // EP node  698182
     // BDD node 212:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(Sub w32 (ReadLSB w32 (w32 0) unrolled__226) (Concat w32 (Concat w24 (ReadMSB w16 (w32 768) packet_chunks) (Read w8 (w32 770) packet_chunks)) (Read w8 (w32 771) packet_chunks)))])
     u8* hdr_3 = packet_consume(pkt, 4);
-    // EP node  730477
+    // EP node  731429
     // BDD node 212:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(Sub w32 (ReadLSB w32 (w32 0) unrolled__226) (Concat w32 (Concat w24 (ReadMSB w16 (w32 768) packet_chunks) (Read w8 (w32 770) packet_chunks)) (Read w8 (w32 771) packet_chunks)))])
     buffer_t vector_table_1247687987200_value_0(4);
     vector_table_1247687987200_value_0.set(0, 4, (bswap64(cpu_hdr_extra->unrolled__226) & 0xffffffffull) - (bswap32(*(u32*)hdr_3)));
     state->vector_table_1247687987200.write(0, vector_table_1247687987200_value_0);
-    // EP node  732782
+    // EP node  733734
     // BDD node 217:DROP
     result.forward = false;
   }

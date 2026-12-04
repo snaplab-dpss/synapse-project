@@ -27,6 +27,7 @@
 #include <LibSynapse/Modules/Tofino/DchainTableLookup.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterLookup.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdate.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdateSingleAction.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalIncrement.h>
@@ -50,12 +51,17 @@
 #include <LibSynapse/Modules/Tofino/BloomFilterQuery.h>
 #include <LibSynapse/Modules/Tofino/BloomFilterQueryAndSet.h>
 #include <LibSynapse/Modules/Tofino/LPMLookup.h>
+#include <LibSynapse/Modules/Tofino/CacheTableLookup.h>
+#include <LibSynapse/Modules/Tofino/CacheTablePut.h>
+#include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
 #include <LibSynapse/Modules/Tofino/DnsGetResponse.h>
 #include <LibSynapse/Modules/Tofino/CuckooHashTableReadWrite.h>
 #include <LibSynapse/Modules/Tofino/HashObj.h>
 #include <LibSynapse/Modules/Tofino/Crc32HasherHash.h>
 #include <LibSynapse/Modules/Tofino/VectorIncOrSwap.h>
 #include <LibSynapse/Modules/Tofino/ComputeTableCountTrailingZeros.h>
+#include <LibSynapse/Modules/Tofino/ComputeTableApproximateSquare.h>
+#include <LibSynapse/Modules/Tofino/MinMax.h>
 #include <LibSynapse/Modules/Tofino/ComputeTableFindFirstSetBit.h>
 #include <LibSynapse/Modules/Tofino/ComputeTablePowerOfTwo.h>
 #include <LibSynapse/Modules/Tofino/ArithmeticOp.h>
@@ -97,6 +103,7 @@ struct TofinoTarget : public Target {
               f.push_back(std::make_unique<VectorRegisterReadConditionalIncrementFactory>());
               f.push_back(std::make_unique<VectorRegisterLookupFactory>());
               f.push_back(std::make_unique<VectorRegisterUpdateFactory>());
+              f.push_back(std::make_unique<VectorRegisterModifyFactory>());
               f.push_back(std::make_unique<VectorTableLookupFactory>());
               f.push_back(std::make_unique<FCFSCachedSetReadFactory>());
               f.push_back(std::make_unique<FCFSCachedSetInsertFactory>());
@@ -115,12 +122,17 @@ struct TofinoTarget : public Target {
               f.push_back(std::make_unique<BloomFilterQueryFactory>());
               f.push_back(std::make_unique<BloomFilterQueryAndSetFactory>());
               f.push_back(std::make_unique<LPMLookupFactory>());
+              f.push_back(std::make_unique<CacheTableLookupFactory>());
+              f.push_back(std::make_unique<CacheTablePutFactory>());
+              f.push_back(std::make_unique<DecisionTreePredictFactory>());
               f.push_back(std::make_unique<DnsGetResponseFactory>());
               f.push_back(std::make_unique<CuckooHashTableReadWriteFactory>());
               f.push_back(std::make_unique<HashObjFactory>());
               f.push_back(std::make_unique<Crc32HasherHashFactory>());
               f.push_back(std::make_unique<VectorIncOrSwapFactory>());
               f.push_back(std::make_unique<CountTrailingZerosFactory>());
+              f.push_back(std::make_unique<ApproximateSquareFactory>());
+              f.push_back(std::make_unique<MinMaxFactory>());
               f.push_back(std::make_unique<FindFirstSetBitFactory>());
               f.push_back(std::make_unique<PowerOfTwoFactory>());
               f.push_back(std::make_unique<LnFactory>());

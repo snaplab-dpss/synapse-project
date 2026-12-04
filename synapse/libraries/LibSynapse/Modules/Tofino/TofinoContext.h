@@ -9,6 +9,7 @@
 #include <map>
 #include <unordered_map>
 #include <unordered_set>
+#include <functional>
 #include <optional>
 
 namespace LibSynapse {
@@ -102,6 +103,9 @@ struct compute_shape_match_t {
 class TofinoContext : public TargetContext {
 private:
   DataStructures data_structures;
+  // Conditions the plan evaluates differently from the BDD (e.g. a comparison a register's ALU
+  // makes); the BDD's own stay, as the profile is matched by them.
+  std::vector<std::pair<klee::ref<klee::Expr>, klee::ref<klee::Expr>>> condition_substitutions;
   TNA tna;
   LibCore::Cow<compute_reuse_state_t> compute_reuse;
 
@@ -110,7 +114,8 @@ public:
     place_port_to_nf_dev_table();
   }
   TofinoContext(const TofinoContext &other)
-      : data_structures(other.data_structures), tna(other.tna, data_structures), compute_reuse(other.compute_reuse) {}
+      : data_structures(other.data_structures), condition_substitutions(other.condition_substitutions), tna(other.tna, data_structures),
+        compute_reuse(other.compute_reuse) {}
 
   virtual TargetContext *clone() const override { return new TofinoContext(*this); }
 
@@ -119,6 +124,7 @@ public:
 
   const DataStructures &get_data_structures() const { return data_structures; }
   DataStructures &get_mutable_data_structures() { return data_structures; }
+  void set_cache_table_derived_keys(DS_ID id, const std::vector<std::vector<u32>> &derived_keys);
 
   void parser_transition(const BDDNode *_node, klee::ref<klee::Expr> hdr, const BDDNode *last_parser_op, std::optional<bool> direction);
   void parser_select(const BDDNode *_node, const parser_select_t &select, const BDDNode *last_parser_op, std::optional<bool> direction);
@@ -129,6 +135,14 @@ public:
   void place(EP *ep, const BDDNode *node, addr_t obj, DS *ds);
   void place(EP *ep, const BDDNode *node, addr_t obj, DS *ds, const std::unordered_set<DS_ID> &deps);
   void place(addr_t obj, DS *ds, const std::unordered_set<DS_ID> &deps);
+  void share(addr_t obj, const DS_ID &id) { data_structures.share(obj, id); }
+  void substitute_in_conditions(klee::ref<klee::Expr> from, klee::ref<klee::Expr> to) { condition_substitutions.emplace_back(from, to); }
+  klee::ref<klee::Expr> substituted(klee::ref<klee::Expr> condition) const {
+    for (const auto &[from, to] : condition_substitutions) {
+      condition = LibCore::substitute_expr(condition, from, to);
+    }
+    return condition;
+  }
   bool can_place(const EP *ep, const BDDNode *node, const DS *ds) const;
   bool can_place(const EP *ep, const BDDNode *node, const DS *ds, const std::unordered_set<DS_ID> &deps) const;
   bool can_place(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
@@ -238,7 +252,18 @@ public:
   // bloom filter's rows and the gateway on their estimate. Same walk as get_dataflow_deps: with
   // speculations the pass's speculated steps first, then the plan's from the leaf of the node's
   // branch, until the pass's start.
-  static std::unordered_set<DS_ID> get_control_deps(const EP *ep, const BDDNode *node, const speculations_t *speculations = nullptr);
+  // `skipped`: Ifs `node` is hoisted above (get_ifs_skipped_by_lookup).
+  static std::unordered_set<DS_ID> get_control_deps(const EP *ep, const BDDNode *node, const speculations_t *speculations = nullptr,
+                                                    const std::unordered_set<bdd_node_id_t> &skipped = {});
+  // The enclosing Ifs a side-effect-free lookup can be hoisted above, outwards, until one whose
+  // other arm `conflicts`, one of `inputs` is produced, the packet is rewritten, or the pass starts;
+  // it stays under the parser guards. Scheduled as early as its inputs allow (Click, "Global Code
+  // Motion / Global Value Numbering", PLDI 1995; tofino/experiments/early-lookup). `from`: the
+  // lookup's node in a finished plan.
+  static std::unordered_set<bdd_node_id_t> get_ifs_skipped_by_lookup(const EP *ep, const BDDNode *node,
+                                                                     const std::vector<klee::ref<klee::Expr>> &inputs,
+                                                                     const std::function<bool(const BDDNode *other_arm)> &conflicts,
+                                                                     const speculations_t *speculations = nullptr, const EPNode *from = nullptr);
   // Only the data structures that produce the symbols `value` reads (since the last
   // recirculation): what a stateless computation of `value` actually has to wait for, so
   // independent steps can share a stage.

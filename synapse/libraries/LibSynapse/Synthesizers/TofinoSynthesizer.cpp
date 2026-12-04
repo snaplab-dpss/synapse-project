@@ -123,6 +123,7 @@ constexpr const char *const MARKER_INGRESS_PARSER              = "INGRESS_PARSER
 constexpr const char *const MARKER_INGRESS_PARSER_DECLARATIONS = "INGRESS_PARSER_DECLARATIONS";
 // The clock in the egress: the ingress's, carried in the egress-state header (see the crossing).
 constexpr const char *const EGRESS_TIME                         = "hdr.egress_state.time";
+constexpr const char *const EGRESS_TIME_LOW                     = "hdr.egress_state.time_low";
 constexpr const char *const MARKER_INGRESS_CONTROL              = "INGRESS_CONTROL";
 constexpr const char *const MARKER_INGRESS_PRAGMAS              = "INGRESS_PRAGMAS";
 constexpr const char *const MARKER_INGRESS_CONTROL_APPLY        = "INGRESS_CONTROL_APPLY";
@@ -267,6 +268,10 @@ code_t TofinoSynthesizer::Transpiler::transpile(klee::ref<klee::Expr> expr, tran
                                                 std::map<klee::ref<klee::Expr>, code_t> _temporary_transpilations) {
   loaded_opt               = opt;
   temporary_transpilations = _temporary_transpilations;
+
+  if (const std::optional<code_t> clock = synthesizer->transpile_fine_clock(expr)) {
+    return *clock;
+  }
 
   if (LibCore::dbg_mode_active) {
     std::cerr << "Transpiling: " << expr_to_string(expr) << "\n";
@@ -667,8 +672,21 @@ klee::ExprVisitor::Action TofinoSynthesizer::Transpiler::visitLShr(const klee::L
   return Action::skipChildren();
 }
 
+// C shifts a narrow unsigned value as an int: an arithmetic shift of a value that was zero-extended,
+// whose sign bit is clear, so it is the logical shift.
 klee::ExprVisitor::Action TofinoSynthesizer::Transpiler::visitAShr(const klee::AShrExpr &e) {
-  panic("TODO: visitAShr");
+  klee::ref<klee::Expr> lhs = e.getKid(0);
+  klee::ref<klee::Expr> rhs = e.getKid(1);
+
+  if (lhs->getKind() != klee::Expr::ZExt) {
+    panic("TODO: visitAShr of a value that can be negative");
+  }
+
+  coder_t &coder = coders.top();
+  coder << "(" << transpile(lhs, loaded_opt, temporary_transpilations) << ")";
+  coder << " >> ";
+  coder << "(" << transpile(rhs, loaded_opt, temporary_transpilations) << ")";
+
   return Action::skipChildren();
 }
 
@@ -905,6 +923,46 @@ void TofinoSynthesizer::declare_var_in_ingress_metadata(const var_t &var) {
   ingress_metadata_var_names.insert(var.name);
 }
 
+void TofinoSynthesizer::survey_plan() {
+  std::unordered_map<DS_ID, size_t> sites;
+  target_ep->get_root()->visit_nodes([&](const EPNode *ep_node) {
+    const Module *module = ep_node->get_module();
+    if (!module) {
+      return EPNodeVisitAction::Continue;
+    }
+    if (module->get_type() == ModuleType::Tofino_VectorRegisterLookup) {
+      sites[dynamic_cast<const Tofino::VectorRegisterLookup *>(module)->get_id()]++;
+    } else if (module->get_type() == ModuleType::Tofino_VectorRegisterUpdate) {
+      sites[dynamic_cast<const Tofino::VectorRegisterUpdate *>(module)->get_id()]++;
+    } else if (module->get_type() == ModuleType::Tofino_VectorRegisterModify) {
+      vector_registers_sharing_actions.insert(dynamic_cast<const Tofino::VectorRegisterModify *>(module)->get_id());
+    } else if (module->get_type() == ModuleType::Tofino_DecisionTreePredict) {
+      const DS_ID id                   = dynamic_cast<const Tofino::DecisionTreePredict *>(module)->get_id();
+      const DecisionTreeTables *tables = get_tofino_ds<DecisionTreeTables>(target_ep, id);
+      decision_tree_fields.resize(std::max(decision_tree_fields.size(), tables->features.size()));
+      for (size_t i = 0; i < tables->features.size(); i++) {
+        decision_tree_fields[i].value_bits = std::max(decision_tree_fields[i].value_bits, tables->features[i].value_bits);
+        decision_tree_fields[i].code_bits  = std::max(decision_tree_fields[i].code_bits, tables->features[i].code_bits);
+      }
+    }
+    return EPNodeVisitAction::Continue;
+  });
+
+  for (const auto &[id, count] : sites) {
+    if (count > MAX_REGISTER_ACTIONS) {
+      vector_registers_sharing_actions.insert(id);
+    }
+  }
+}
+
+TofinoSynthesizer::var_t TofinoSynthesizer::register_operand_field(const Register *reg) {
+  const var_t field = alloc_var(reg->id + "_operand", reg->value_size, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+  if (declared_ds.insert(field.name).second) {
+    declare_var_in_ingress_metadata(field);
+  }
+  return field;
+}
+
 code_t TofinoSynthesizer::build_register_action_name(const Register *reg, RegisterActionType action, const EPNode *node) const {
   coder_t coder;
   coder << reg->id;
@@ -927,6 +985,15 @@ code_t TofinoSynthesizer::build_register_action_name(const Register *reg, Regist
     break;
   case RegisterActionType::AddValue:
     coder << "add_value";
+    break;
+  case RegisterActionType::AddValueAndReturnOldValue:
+    coder << "read_and_add";
+    break;
+  case RegisterActionType::MinValue:
+    coder << "min";
+    break;
+  case RegisterActionType::MaxValue:
+    coder << "max";
     break;
   case RegisterActionType::SetToOne:
     coder << "set_to_one";
@@ -984,7 +1051,8 @@ code_t TofinoSynthesizer::build_register_action_name(const Register *reg, Regist
 }
 
 void TofinoSynthesizer::emit_register_execute(const code_t &lhs, const code_t &action_name, const klee::ref<klee::Expr> &index,
-                                              const code_t &index_code, const EPNode *ep_node, const std::vector<code_t> &extra_outs) {
+                                              const code_t &index_code, const EPNode *ep_node, const std::vector<code_t> &extra_outs,
+                                              bool shared_action) {
   coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
 
   // Further return values (RegisterAction2/3) are out arguments of execute.
@@ -1009,14 +1077,38 @@ void TofinoSynthesizer::emit_register_execute(const code_t &lhs, const code_t &a
 
   // Computed index -> hash_action table. Isolate the execute in its own named action so no
   // following statement can be fused into it (see header comment).
-  const code_t exec_action = "regexec_" + action_name;
+  const code_t exec_action = "regexec_" + action_name + (shared_action ? "_" + std::to_string(ep_node->get_id()) : "");
 
   // The action lives at control scope, so its index operand must be visible there. Metadata
   // (meta.*) and header (hdr.*) references are visible inside actions and keep their exact P4 type,
   // so use them directly. An apply-block local (e.g. a vector-borrow index `bit<32> index0 = ...`)
   // is not visible in the action, so materialize it into ingress metadata first and reference that.
-  code_t action_index                = index_code;
-  const bool index_visible_in_action = index_code.rfind("meta.", 0) == 0 || index_code.rfind("hdr.", 0) == 0;
+  code_t action_index          = index_code;
+  bool index_visible_in_action = index_code.rfind("meta.", 0) == 0 || index_code.rfind("hdr.", 0) == 0;
+
+  // The low bits of a hash held in a variable of the control: read where they are. Masked into a
+  // field of their own first, they cost the register a stage
+  // (tofino/experiments/register-index-from-hash).
+  if (!index_visible_in_action && index->getKind() == klee::Expr::And) {
+    for (unsigned side = 0; side < 2; side++) {
+      klee::ref<klee::Expr> mask  = index->getKid(side);
+      klee::ref<klee::Expr> value = index->getKid(1 - side);
+      if (!is_constant(mask)) {
+        continue;
+      }
+      const u64 bits_kept                  = solver_toolbox.value_from_expr(mask);
+      const bits_t kept                    = static_cast<bits_t>(std::popcount(bits_kept));
+      const std::optional<var_t> value_var = ingress_vars.get(value);
+      const bool low_bits                  = bits_kept != 0 && (bits_kept & (bits_kept + 1)) == 0 && kept < index->getWidth();
+      if (low_bits && value_var && control_scope_source.contains(value_var->name)) {
+        action_index = "(" + Transpiler::type_from_size(index->getWidth()) + ")" + control_scope_source.at(value_var->name) + "[" +
+                       std::to_string(kept - 1) + ":0]";
+        index_visible_in_action = true;
+        break;
+      }
+    }
+  }
+
   if (!index_visible_in_action) {
     // expr-based alloc_var (not the size-only one, whose null expr crashes the later is_bool pass);
     // it allocates a fresh uniquely-named metadata field and never collapses back onto the local.
@@ -1029,6 +1121,10 @@ void TofinoSynthesizer::emit_register_execute(const code_t &lhs, const code_t &a
   }
 
   const code_t action_call = action_name + ".execute(" + action_index + outs + ")";
+
+  if (const auto reg = register_of_action.find(action_name); reg != register_of_action.end() && !in_egress) {
+    register_sites[exec_action] = {reg->second, register_capacity.at(reg->second), index};
+  }
 
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
   ingress.indent();
@@ -1340,6 +1436,9 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
                                                        std::optional<register_action_extras_t> extras, std::optional<bits_t> index_bits) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
 
+  register_of_action[action_name] = reg->id;
+  register_capacity[reg->id]      = reg->capacity;
+
   const code_t value_type = TofinoSynthesizer::Transpiler::type_from_size(reg->value_size);
   const code_t index_type = TofinoSynthesizer::Transpiler::type_from_size(reg->index_size);
   const code_t out_value_type =
@@ -1400,8 +1499,48 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
     ingress.indent();
     ingress << "}\n";
   } break;
-  case RegisterActionType::Swap: {
-    panic("TODO: transpile_register_actions_decl(RegisterActionType::Swap)");
+  case RegisterActionType::Swap:
+  case RegisterActionType::AddValueAndReturnOldValue:
+  case RegisterActionType::MinValue:
+  case RegisterActionType::MaxValue: {
+    assert_or_panic(extras.has_value() && extras->external_var.has_value(), "Expected an operand");
+    const code_t &operand = extras->external_var.value();
+
+    ingress.indent();
+    ingress << "void apply(inout " << value_type << " value, out " << value_type << " out_value) {\n";
+    ingress.inc();
+
+    switch (action_type) {
+    case RegisterActionType::Swap:
+      ingress.indent();
+      ingress << "out_value = value;\n";
+      ingress.indent();
+      ingress << "value = " << operand << ";\n";
+      break;
+    case RegisterActionType::AddValueAndReturnOldValue:
+      ingress.indent();
+      ingress << "out_value = value;\n";
+      ingress.indent();
+      ingress << "value = value + " << operand << ";\n";
+      break;
+    default: {
+      const bool is_min = action_type == RegisterActionType::MinValue;
+      ingress.indent();
+      ingress << "if (" << operand << (is_min ? " < " : " > ") << "value) {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "value = " << operand << ";\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n";
+      ingress.indent();
+      ingress << "out_value = value;\n";
+    } break;
+    }
+
+    ingress.dec();
+    ingress.indent();
+    ingress << "}\n";
   } break;
   case RegisterActionType::Increment: {
     ingress.indent();
@@ -1821,7 +1960,7 @@ code_t TofinoSynthesizer::crc_polynomial_args(const crc32_config_t &poly) {
          Transpiler::transpile_literal(poly.init, 32, true) + ", " + Transpiler::transpile_literal(poly.xor_out, 32, true);
 }
 
-void TofinoSynthesizer::transpile_hash_decl(const Hash *hash) {
+void TofinoSynthesizer::transpile_hash_decl(const Hash *hash, const std::vector<std::pair<code_t, code_t>> &symmetric) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
 
   if (declared_ds.find(hash->id) != declared_ds.end()) {
@@ -1847,6 +1986,12 @@ void TofinoSynthesizer::transpile_hash_decl(const Hash *hash) {
     hash_algo = "HashAlgorithm_t.CUSTOM, " + poly_id;
   }
 
+  // bf-p4c feeds each pair's two fields through the same positions of the CRC's input, so the
+  // hash is that of the pair's XOR: libnf's hash_obj_symmetric.
+  for (const auto &[a, b] : symmetric) {
+    ingress.indent();
+    ingress << "@symmetric(\"" << a << "\", \"" << b << "\")\n";
+  }
   ingress.indent();
   ingress << "Hash<";
   ingress << TofinoSynthesizer::Transpiler::type_from_size(hash->size);
@@ -2842,7 +2987,6 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
       // time_shift), so the slot is 32 bits wide whatever the symbol's width.
       klee::ref<klee::Expr> value = op->get_value();
       if (!defs.empty() && value->getKind() == klee::Expr::LShr && is_constant(value->getKid(1)) &&
-          solver_toolbox.value_from_expr(value->getKid(1)) >= 16 &&
           symbol_t::get_symbols_names(value->getKid(0)) == std::unordered_set<std::string>{ep->get_bdd()->get_time().name}) {
         defs.back().width       = 32;
         defs.back().clock_shift = true;
@@ -3969,6 +4113,14 @@ void TofinoSynthesizer::synthesize() {
   alloc_var("meta.dev", device.expr, EXACT_NAME);
   alloc_var("meta.time", solver_toolbox.exprBuilder->Extract(time.expr, 0, 64), EXACT_NAME);
 
+  fine_clock = bdd_reads_fine_clock(bdd);
+  if (fine_clock) {
+    code_template.get(MARKER_INGRESS_METADATA) << "  bit<16> time_low; // ingress_mac_tstamp[15:0], the clock below what `time` keeps\n";
+    coder_t &apply_start = code_template.get(MARKER_INGRESS_APPLY_START);
+    apply_start.indent();
+    apply_start << "meta.time_low = ig_intr_md.ingress_mac_tstamp[15:0];\n";
+  }
+
   // The NF reads the packet length as 16 bits (transpile_pkt_len).
   const symbol_t pkt_len = bdd->get_packet_len();
   if (!pkt_len.expr.isNull()) {
@@ -3976,6 +4128,8 @@ void TofinoSynthesizer::synthesize() {
   }
 
   ingress_vars.push();
+
+  survey_plan();
 
   // The chunks a ChecksumUpdate covers, for the extraction visitor's header layout: the headers
   // the call names by address are the nearest extractions of those addresses above it on its path.
@@ -4043,6 +4197,7 @@ void TofinoSynthesizer::synthesize() {
 
   plan_value_homes(target_ep);
   plan_shared_runs(target_ep);
+  plan_early_lookups(target_ep);
   EPVisitor::visit(target_ep);
   emit_action_variants(target_ep->get_ctx().get_target_ctx<TofinoContext>());
 
@@ -4133,12 +4288,36 @@ void TofinoSynthesizer::synthesize() {
   transpile_parser(get_tofino_parser(target_ep));
 
   coder_t &cpu_hdr = get(MARKER_CPU_HEADER);
+  // The template's cpu_h fields before the marker.
+  constexpr bits_t CPU_HDR_FIXED_BITS = 72;
+  bits_t cpu_offset                   = CPU_HDR_FIXED_BITS;
+  const auto align_cpu_field          = [&](bits_t width) {
+    bits_t alignment = 8;
+    while (alignment < width && alignment < 32) {
+      alignment *= 2;
+    }
+    const bits_t pad = (alignment - cpu_offset % alignment) % alignment;
+    if (pad > 0) {
+      cpu_hdr.indent();
+      cpu_hdr << "@padding bit<" << pad << "> align_" << handoff_layout.cpu_field_padding.size() << ";\n";
+    }
+    handoff_layout.cpu_field_padding.push_back(pad);
+    cpu_offset += pad + width;
+  };
+
   if (handoff_layout.ships_time) {
+    align_cpu_field(32);
     cpu_hdr.indent();
     cpu_hdr << "bit<32> time; // The ingress clock at the hand-off, the controller's now for the packet.\n";
   }
+  if (handoff_layout.ships_time_low) {
+    align_cpu_field(16);
+    cpu_hdr.indent();
+    cpu_hdr << "bit<16> time_low; // The 16 bits of the clock below those.\n";
+  }
   for (const var_t &var : cpu_hdr_vars.get_all()) {
     const bits_t pad = var.is_bool() ? var.expr->getWidth() - 1 : (8 - var.expr->getWidth()) % 8;
+    align_cpu_field(pad + (var.is_bool() ? 1 : var.expr->getWidth()));
 
     if (pad > 0) {
       cpu_hdr.indent();
@@ -4158,7 +4337,10 @@ void TofinoSynthesizer::synthesize() {
     if (!declared_recirc_slots.insert(var.get_stem()).second) {
       continue;
     }
-    bits_t pad = var.is_bool() ? 7 : (8 - var.expr->getWidth()) % 8;
+    // A value that is a condition is carried as one bit; one that merely has the shape of one
+    // (an index masked with `&`) is carried whole, and needs no more padding than its width does.
+    const bool one_bit = var.is_bool() && (var.force_bool || var.expr->getWidth() == 1);
+    bits_t pad         = one_bit ? 7 : (8 - var.expr->getWidth()) % 8;
 
     if (pad > 0) {
       recirc_hdr.indent();
@@ -4481,6 +4663,9 @@ void TofinoSynthesizer::synthesize() {
     eg_state_hdr << "header egress_state_h {\n";
     eg_state_hdr << "  bit<16> code_path;\n";
     eg_state_hdr << "  bit<32> time; // The ingress clock, ingress_mac_tstamp[47:16]: the packet's time in the egress too.\n";
+    if (fine_clock) {
+      eg_state_hdr << "  bit<16> time_low; // ingress_mac_tstamp[15:0]\n";
+    }
     std::unordered_set<code_t> declared_egress_slots;
     for (const var_t &var : egress_state_hdr_vars.get_all()) {
       if (!declared_egress_slots.insert(var.get_stem()).second) {
@@ -4640,6 +4825,7 @@ void TofinoSynthesizer::synthesize() {
   }
 
   check_state_word_budget();
+  emit_decision_tree_tables();
 
   std::vector<std::regex> folded_calls;
   for (const DS_ID &action : calls_before_declaration) {
@@ -4649,7 +4835,9 @@ void TofinoSynthesizer::synthesize() {
   }
 
   std::ofstream ofs(out_file);
-  std::stringstream program(refine_carried_words(code_template.dump()));
+  std::stringstream program(one_table_per_register(
+      group_assignments_ahead_of_register_executes(copy_fields_read_in_pieces_through_hash(write_tree_values_into_recirculation_header(
+          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump())))))))));
   for (code_t line; std::getline(program, line);) {
     if (std::none_of(folded_calls.begin(), folded_calls.end(), [&](const std::regex &call) { return std::regex_match(line, call); })) {
       ofs << line << "\n";
@@ -4782,6 +4970,16 @@ void TofinoSynthesizer::transpile_pkt_len(const EP *ep) {
 void TofinoSynthesizer::transpile_parser(const Parser &parser) {
   coder_t &ingress_parser = get(MARKER_INGRESS_PARSER);
 
+  // The parser holds every parse operation of the BDD, but the plan may run some of them on the
+  // controller, which parses the raw packet itself. The switch stops at those: their conditions name header fields it never
+  // allocated, and the bytes stay in the payload.
+  const auto on_switch = [this](const ParserState *state) {
+    if (state->type != ParserStateType::Extract && state->type != ParserStateType::Select) {
+      return true;
+    }
+    return std::any_of(state->ids.begin(), state->ids.end(), [this](bdd_node_id_t id) { return parser_vars.count(id) > 0; });
+  };
+
   std::unordered_map<const ParserState *, std::vector<code_t>> state_flags;
   {
     std::vector<code_t> cleared;
@@ -4794,6 +4992,9 @@ void TofinoSynthesizer::transpile_parser(const Parser &parser) {
         continue;
       }
       seen.insert(state);
+      if (!on_switch(state)) {
+        continue;
+      }
       switch (state->type) {
       case ParserStateType::Extract:
         pending.push_back(dynamic_cast<const ParserStateExtract *>(state)->next);
@@ -4848,6 +5049,22 @@ void TofinoSynthesizer::transpile_parser(const Parser &parser) {
         const Stack &vars = parser_vars.at(id);
         ingress_vars.insert_back(vars);
       }
+    }
+
+    if (!on_switch(state)) {
+      const code_t state_name = get_parser_state_name(state, state_init);
+      ingress_parser.indent();
+      ingress_parser << "state " << state_name << " {\n";
+      ingress_parser.inc();
+      emit_flags(state);
+      ingress_parser.indent();
+      ingress_parser << "transition accept;\n";
+      ingress_parser.dec();
+      ingress_parser.indent();
+      ingress_parser << "}\n";
+      ingress_vars.pop();
+      state_init = false;
+      continue;
     }
 
     switch (state->type) {
@@ -5155,6 +5372,11 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply.indent();
   ingress_apply << "hdr.cpu.time = meta.time;\n";
   handoff_layout.ships_time = true;
+  if (fine_clock) {
+    ingress_apply.indent();
+    ingress_apply << "hdr.cpu.time_low = meta.time_low;\n";
+    handoff_layout.ships_time_low = true;
+  }
 
   for (const symbol_t &symbol : symbols.get()) {
     std::optional<var_t> var = ingress_vars.get(symbol.expr);
@@ -5237,6 +5459,70 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
+namespace {
+
+// The packet bytes (indices into packet_chunks) `expr` reads, or nothing when it reads anything else.
+std::optional<std::unordered_set<u64>> packet_bytes_read(klee::ref<klee::Expr> expr) {
+  std::unordered_set<u64> bytes;
+  bool only_packet                                      = true;
+  const std::function<void(klee::ref<klee::Expr>)> walk = [&](klee::ref<klee::Expr> e) {
+    if (e->getKind() == klee::Expr::Read) {
+      const klee::ReadExpr *read      = llvm::dyn_cast<klee::ReadExpr>(e.get());
+      const klee::ConstantExpr *index = llvm::dyn_cast<klee::ConstantExpr>(read->index.get());
+      if (read->updates.root->name != "packet_chunks" || !index) {
+        only_packet = false;
+        return;
+      }
+      bytes.insert(index->getZExtValue());
+      return;
+    }
+    for (unsigned i = 0; i < e->getNumKids(); i++) {
+      walk(e->getKid(i));
+    }
+  };
+  walk(expr);
+  if (!only_packet || bytes.empty()) {
+    return {};
+  }
+  return bytes;
+}
+
+// The packet bytes the plan rewrites on its way to `ep_node`.
+std::unordered_set<u64> packet_bytes_rewritten(const EPNode *ep_node) {
+  std::unordered_set<u64> rewritten;
+  const auto add = [&rewritten](klee::ref<klee::Expr> original) {
+    const std::function<void(klee::ref<klee::Expr>)> walk = [&](klee::ref<klee::Expr> e) {
+      if (e->getKind() == klee::Expr::Read) {
+        if (const klee::ConstantExpr *index = llvm::dyn_cast<klee::ConstantExpr>(llvm::dyn_cast<klee::ReadExpr>(e.get())->index.get())) {
+          rewritten.insert(index->getZExtValue());
+        }
+        return;
+      }
+      for (unsigned i = 0; i < e->getNumKids(); i++) {
+        walk(e->getKid(i));
+      }
+    };
+    walk(original);
+  };
+  for (const EPNode *n = ep_node; n; n = n->get_prev()) {
+    const Tofino::ModifyHeader *modify = dynamic_cast<const Tofino::ModifyHeader *>(n->get_module());
+    if (!modify) {
+      continue;
+    }
+    klee::ref<klee::Expr> hdr = modify->get_hdr();
+    for (const LibCore::expr_mod_t &mod : modify->get_changes()) {
+      add(klee::ExtractExpr::create(hdr, mod.offset, mod.width));
+    }
+    for (const LibCore::expr_byte_swap_t &swap : modify->get_swaps()) {
+      add(klee::ExtractExpr::create(hdr, swap.byte0 * 8, 8));
+      add(klee::ExtractExpr::create(hdr, swap.byte1 * 8, 8));
+    }
+  }
+  return rewritten;
+}
+
+} // namespace
+
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::Recirculate *node) {
   assert(ep_node->get_children().size() == 1);
   const EPNode *next = ep_node->get_children()[0];
@@ -5298,6 +5584,15 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     return false;
   };
 
+  // A value made of packet bytes a header field holds and the plan has not rewritten is in the
+  // packet the next pass parses: it reads the field, and nothing goes around for it.
+  const std::unordered_set<u64> rewritten = packet_bytes_rewritten(ep_node);
+  const auto in_reparsed_packet           = [&](const var_t &var) {
+    const std::optional<std::unordered_set<u64>> bytes = packet_bytes_read(var.expr);
+    return bytes && std::none_of(bytes->begin(), bytes->end(), [&rewritten](u64 byte) { return rewritten.contains(byte); }) &&
+           ingress_vars.get_hdr(var.expr).has_value();
+  };
+
   for (const Stack &stack : ingress_vars.get_all()) {
     for (const var_t &var : stack.get_all()) {
       if (first_stack.get_exact(var.expr)) {
@@ -5309,7 +5604,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
         continue;
       }
 
-      if (!is_live(var)) {
+      if (!is_live(var) || in_reparsed_packet(var)) {
         continue;
       }
 
@@ -5429,6 +5724,10 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply << "hdr.egress_state.code_path = " << (i64)egress_code_path << ";\n";
   ingress_apply.indent();
   ingress_apply << "hdr.egress_state.time = meta.time;\n";
+  if (fine_clock) {
+    ingress_apply.indent();
+    ingress_apply << "hdr.egress_state.time_low = meta.time_low;\n";
+  }
 
   Stacks stack_backup = ingress_vars;
 
@@ -5665,6 +5964,20 @@ void TofinoSynthesizer::transpile_if_condition(const If::condition_t &condition)
 code_t TofinoSynthesizer::transpile_unsigned_less_than_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL_APPLY);
 
+  // An operand that is itself computed gets a field first, in an action of its own: the gateway
+  // reads its top bit, and takes fields only ("condition expression too complex").
+  for (const klee::ref<klee::Expr> &operand : {a, b}) {
+    const code_t code = transpiler.transpile(operand);
+    if (LibCore::is_constant(operand) || std::regex_match(code, std::regex("[A-Za-z_][A-Za-z0-9_.]*(\\[[0-9]+:[0-9]+\\])?"))) {
+      continue;
+    }
+    const var_t field = alloc_var("compared", operand, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(field);
+    transpile_action_decl(field.get_stem() + "_compute", {field.name + " = " + code + ";"});
+    ingress.indent();
+    ingress << field.get_stem() << "_compute();\n";
+  }
+
   ingress.indent();
   ingress << "calculate_diff_32b(" << transpiler.transpile(a) << ", " << transpiler.transpile(b) << ");\n";
 
@@ -5697,6 +6010,9 @@ code_t TofinoSynthesizer::transpile_unsigned_less_than_32b(klee::ref<klee::Expr>
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::If *node) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL_APPLY);
 
+  emit_early_lookups_marker(ep_node);
+  emit_shared_runs_before(ep_node);
+
   if (!node->get_materialized_operands().empty()) {
     emit_compute_run(ep, ep_node);
   }
@@ -5708,7 +6024,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   const EPNode *then_node = children[0];
   const EPNode *else_node = children[1];
 
-  if (conditions.size() == 1) {
+  if (conditions.size() == 1 && node->get_alternatives().empty()) {
     const If::condition_t &condition = conditions[0];
 
     transpile_if_condition(condition);
@@ -5737,22 +6053,73 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     return EPVisitor::Action::skipChildren;
   }
 
+  const std::vector<size_t> sizes = node->get_alternatives().empty() ? std::vector<size_t>{conditions.size()} : node->get_alternatives();
+
+  // An OR of conditions a gateway compares as they are (no helper action ahead of them, nothing to
+  // compute first): one if with the whole OR, which bf-p4c lowers to gateways in one stage. A bool
+  // set by a gateway per alternative costs two stages more (tofino/experiments/gateway-or).
+  const bool plain = !node->get_alternatives().empty() && std::all_of(conditions.begin(), conditions.end(), [](const If::condition_t &condition) {
+    return condition.phv_limitation_workaround.action_helper == If::ConditionActionHelper::None && condition.operands_to_materialize.empty();
+  });
+  if (plain) {
+    ingress.indent();
+    ingress << "if (";
+    size_t first = 0;
+    for (size_t a = 0; a < sizes.size(); a++) {
+      ingress << (a == 0 ? "" : " || ") << "(";
+      for (size_t i = first; i < first + sizes[a]; i++) {
+        ingress << (i == first ? "" : " && ") << "(" << transpiler.transpile(conditions[i].expr) << ")";
+      }
+      ingress << ")";
+      first += sizes[a];
+    }
+    ingress << ") {\n";
+
+    ingress.inc();
+    ingress_vars.push();
+    visit(ep, then_node);
+    ingress_vars.pop();
+    ingress.dec();
+
+    ingress.indent();
+    ingress << "} else {\n";
+
+    ingress.inc();
+    ingress_vars.push();
+    visit(ep, else_node);
+    ingress_vars.pop();
+    ingress.dec();
+
+    ingress.indent();
+    ingress << "}\n";
+
+    emit_shared_runs_after(ep_node);
+    return EPVisitor::Action::skipChildren;
+  }
+
   const var_t cond_var = alloc_var("cond", solver_toolbox.exprBuilder->True(), FORCE_BOOL);
   cond_var.declare(ingress, "false");
 
-  for (const If::condition_t &condition : conditions) {
-    transpile_if_condition(condition);
-    ingress << "{\n";
-    ingress.inc();
-  }
+  // Each alternative is a ladder of its conditions that sets the flag at the bottom: the flag is
+  // set when any ladder is gone down to the end.
+  size_t first = 0;
+  for (size_t size : sizes) {
+    for (size_t i = first; i < first + size; i++) {
+      transpile_if_condition(conditions[i]);
+      ingress << "{\n";
+      ingress.inc();
+    }
 
-  ingress.indent();
-  ingress << cond_var.name << " = true;\n";
-
-  for (size_t i = 0; i < conditions.size(); i++) {
-    ingress.dec();
     ingress.indent();
-    ingress << "}\n";
+    ingress << cond_var.name << " = true;\n";
+
+    for (size_t i = 0; i < size; i++) {
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n";
+    }
+
+    first += size;
   }
 
   ingress.indent();
@@ -5792,6 +6159,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
   coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
 
+  guard_conditions[ep_node->get_id()] = parser_condition_flag(id) + " == 1";
   ingress_apply.indent();
   ingress_apply << "if (" << parser_condition_flag(id) << " == 1) {\n";
   ingress_apply.inc();
@@ -6107,7 +6475,8 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     }
   }
 
-  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+  coder_t &ingress_apply              = get(MARKER_INGRESS_CONTROL_APPLY);
+  guard_conditions[ep_node->get_id()] = hdr.name + ".isValid()";
   ingress_apply.indent();
   ingress_apply << "if(" << hdr.name << ".isValid()) {\n";
 
@@ -6848,6 +7217,273 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTableLookup *node) {
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const std::vector<klee::ref<klee::Expr>> &keys = node->get_keys();
+  const CacheTable *cache_table                  = get_tofino_ds<CacheTable>(ep, node->get_id());
+
+  const Table *table = cache_table->get_table(node->get_node()->get_id());
+  assert(table && "Table not found");
+
+  const bool declared = declared_ds.contains(table->id);
+
+  std::vector<var_t> keys_vars;
+  transpile_table_decl(table, keys, {node->get_value()}, false, keys_vars);
+  assert(keys_vars.size() == keys.size());
+
+  // The value in a container of its own. Overlaid with fields of other paths, bf-p4c 9.13.4 can
+  // abort ("Compiler Bug: Metadata initialization analysis incorrect. Live ranges between ...
+  // overlap"). The value is a variable of the control, which bf-p4c names with a
+  // "_0" at the end.
+  if (const std::optional<var_t> value_var = ingress_vars.get(node->get_value()); !declared && value_var) {
+    code_template.get(MARKER_INGRESS_PRAGMAS) << "@pa_no_overlay(\"ingress\", \"" << value_var->name << "_0\")\n";
+  }
+
+  for (const var_t &key_var : keys_vars) {
+    ingress_apply.indent();
+    ingress_apply << key_var.name << " = " << transpiler.transpile(key_var.expr) << ";\n";
+  }
+
+  const var_t hit_var = alloc_var("hit", node->get_hit().expr, FORCE_BOOL | IS_INGRESS_METADATA);
+  assign_hit(hit_var, ingress_apply, table->id + ".apply().hit");
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTablePut *node) {
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const std::vector<klee::ref<klee::Expr>> &keys = node->get_keys();
+  const CacheTable *cache_table                  = get_tofino_ds<CacheTable>(ep, node->get_id());
+  const Digest &digest                           = cache_table->digest;
+
+  // What the digest carries: the key as the table matches it, then the value. The fields are the
+  // same for every put into this cache, and the deparser packs them once.
+  std::vector<var_t> fields_vars;
+  for (size_t i = 0; i < keys.size(); i++) {
+    const code_t name = digest.id + "_key_" + std::to_string(keys[i]->getWidth()) + "b_" + std::to_string(i);
+    fields_vars.push_back(alloc_var(name, keys[i]->getWidth(), SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA));
+  }
+  fields_vars.push_back(alloc_var(digest.id + "_value", node->get_value()->getWidth(), SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA));
+
+  if (declared_ds.find(digest.id) == declared_ds.end()) {
+    transpile_digest_decl(&digest);
+
+    std::vector<code_t> fields;
+    for (const var_t &field_var : fields_vars) {
+      declare_var_in_ingress_metadata(field_var);
+      fields.push_back(field_var.name);
+    }
+    transpile_digest(digest, fields);
+  }
+
+  for (size_t i = 0; i < keys.size(); i++) {
+    ingress_apply.indent();
+    ingress_apply << fields_vars[i].name << " = " << transpiler.transpile(keys[i]) << ";\n";
+  }
+  ingress_apply.indent();
+  ingress_apply << fields_vars.back().name << " = " << transpiler.transpile(node->get_value()) << ";\n";
+  ingress_apply.indent();
+  ingress_apply << "ig_dprsr_md.digest_type = " << static_cast<int>(digest.digest_type) << ";\n";
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::DecisionTreePredict *node) {
+  coder_t &ingress       = get(MARKER_INGRESS_CONTROL);
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const DecisionTreeTables *tables                   = get_tofino_ds<DecisionTreeTables>(ep, node->get_id());
+  const std::vector<klee::ref<klee::Expr>> &features = node->get_features();
+  assert(features.size() == tables->features.size() && "One value per feature");
+
+  const code_t value_name = tables->id + "_value";
+  if (!decision_tree_sets.contains(tables->id)) {
+    decision_tree_set_order.push_back(tables->id);
+    decision_tree_sets[tables->id].tables = tables;
+
+    const code_t value_type = Transpiler::type_from_size(DecisionTreeTables::VALUE_BITS);
+    ingress.indent();
+    ingress << value_type << " " << value_name << " = " << DecisionTreeTables::VALUE_BITS << "w0;\n";
+  }
+
+  decision_tree_site_t site{tables->id + "_load_" + std::to_string(ep_node->get_id()), tables->tree_index(node->get_obj()), {}, {}};
+  for (size_t i = 0; i < tables->features.size(); i++) {
+    const DecisionTreeTables::feature_t &feature = tables->features[i];
+    if (!feature.table) {
+      site.values.emplace_back();
+      site.sources.emplace_back();
+      continue;
+    }
+
+    // The feature is 32 bits to the NF; what its value takes of them is what the table matches.
+    const code_t value = transpile_ordered_number(features[i]);
+    const bool whole   = feature.value_bits == features[i]->getWidth();
+    site.values.push_back(whole ? value : "(" + Transpiler::type_from_size(feature.value_bits) + ")(" + value + ")");
+
+    klee::ref<klee::Expr> matched = features[i];
+    while (matched->getKind() == klee::Expr::ZExt && matched->getKid(0)->getWidth() >= feature.value_bits) {
+      matched = matched->getKid(0);
+    }
+    if (matched->getWidth() != feature.value_bits) {
+      matched = solver_toolbox.exprBuilder->Extract(matched, 0, feature.value_bits);
+    }
+    const std::optional<var_t> source = ingress_vars.get(matched);
+    site.sources.push_back(source && transpile_ordered_number(matched) == source->name ? source->name : "");
+  }
+
+  std::vector<code_t> statements{site.load_action + "();"};
+  for (const DecisionTreeTables::feature_t &feature : tables->features) {
+    if (feature.table) {
+      statements.push_back(feature.table->id + ".apply();");
+    }
+  }
+  statements.push_back(tables->tree_table.id + ".apply();");
+  decision_tree_sets[tables->id].sites.push_back(std::move(site));
+
+  if (const auto early = early_lookups.find(ep_node); early != early_lookups.end()) {
+    add_early_lookup(early->second, statements);
+  } else {
+    for (const code_t &statement : statements) {
+      ingress_apply.indent();
+      ingress_apply << statement << "\n";
+    }
+  }
+
+  alloc_var(value_name, node->get_prediction(), EXACT_NAME);
+
+  return EPVisitor::Action::doChildren;
+}
+
+void TofinoSynthesizer::emit_decision_tree_tables() {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+
+  // A set of tables holds several trees, and every prediction made with any of them goes through
+  // it. A feature whose value no single field holds at every prediction is loaded into a field
+  // shared by all the tables of the program (decision_tree_fields): each set uses as many low bits
+  // of it as it needs.
+  const auto low_bits = [](const code_t &field, bits_t bits, bits_t field_bits) {
+    return bits == field_bits ? field : field + "[" + std::to_string(bits - 1) + ":0]";
+  };
+
+  if (decision_tree_set_order.empty()) {
+    return;
+  }
+
+  const var_t tree_var = alloc_var("decision_tree_number", DecisionTreeTables::TREE_BITS, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(tree_var);
+
+  for (const DS_ID &id : decision_tree_set_order) {
+    const decision_tree_set_t &set   = decision_tree_sets.at(id);
+    const DecisionTreeTables *tables = set.tables;
+
+    std::vector<code_t> keys;
+    std::vector<code_t> codes;
+    std::vector<bool> loaded;
+    for (size_t i = 0; i < tables->features.size(); i++) {
+      const DecisionTreeTables::feature_t &feature = tables->features[i];
+      const decision_tree_field_t &shared          = decision_tree_fields.at(i);
+
+      if (!feature.table) {
+        keys.emplace_back();
+        codes.emplace_back();
+        loaded.push_back(false);
+        continue;
+      }
+
+      const code_t &source = set.sites.front().sources[i];
+      const bool direct    = !source.empty() && std::all_of(set.sites.begin(), set.sites.end(),
+                                                            [&](const decision_tree_site_t &site) { return site.sources[i] == source; });
+      if (direct) {
+        keys.push_back(source);
+      } else {
+        const var_t key_var =
+            alloc_var("decision_tree_feature_" + std::to_string(i), shared.value_bits, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+        declare_var_in_ingress_metadata(key_var);
+        keys.push_back(low_bits(key_var.name, feature.value_bits, shared.value_bits));
+      }
+      loaded.push_back(!direct);
+
+      const var_t code_var =
+          alloc_var("decision_tree_code_" + std::to_string(i), shared.code_bits, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+      declare_var_in_ingress_metadata(code_var);
+      codes.push_back(low_bits(code_var.name, feature.code_bits, shared.code_bits));
+    }
+
+    // The tree and all the keys in one action: a statement of its own is a table of its own, and a
+    // stage holds 16 tables.
+    for (const decision_tree_site_t &site : set.sites) {
+      std::vector<code_t> loads{tree_var.name + " = " + std::to_string(site.tree_index) + ";"};
+      for (size_t i = 0; i < tables->features.size(); i++) {
+        if (loaded[i]) {
+          loads.push_back(keys[i] + " = " + site.values[i] + ";");
+        }
+      }
+      transpile_action_decl(site.load_action, loads);
+    }
+
+    for (size_t i = 0; i < tables->features.size(); i++) {
+      const DecisionTreeTables::feature_t &feature = tables->features[i];
+      if (!feature.table) {
+        continue;
+      }
+
+      const code_t action    = feature.table->id + "_set_code";
+      const code_t code_type = Transpiler::type_from_size(feature.code_bits);
+
+      ingress.indent();
+      ingress << "action " << action << "(" << code_type << " code) { " << codes[i] << " = code; }\n";
+      ingress.indent();
+      ingress << "table " << feature.table->id << " {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "key = { " << tree_var.name << ": ternary; " << keys[i] << ": ternary; }\n";
+      ingress.indent();
+      ingress << "actions = { " << action << "; }\n";
+      ingress.indent();
+      ingress << "size = " << feature.table->capacity << ";\n";
+      // The code field may hold another prediction's code, and a tree that does not test the
+      // feature has no entries here. Bin 0 has no entries either: the controller leaves it to this
+      // default, and installs the other bins as the fewest prefixes ORTC (Draves et al.,
+      // "Constructing Optimal IP Routing Tables", INFOCOM 1999) finds, the longest one winning.
+      ingress.indent();
+      ingress << "default_action = " << action << "(0);\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n";
+    }
+
+    const code_t value_type = Transpiler::type_from_size(DecisionTreeTables::VALUE_BITS);
+    ingress.indent();
+    ingress << "action " << tables->tree_table.id << "_set_value(" << value_type << " value) { " << id << "_value = value; }\n";
+    ingress.indent();
+    ingress << "table " << tables->tree_table.id << " {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << "key = {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << tree_var.name << ": ternary;\n";
+    for (const code_t &code : codes) {
+      if (!code.empty()) {
+        ingress.indent();
+        ingress << code << ": ternary;\n";
+      }
+    }
+    ingress.dec();
+    ingress.indent();
+    ingress << "}\n";
+    ingress.indent();
+    ingress << "actions = { " << tables->tree_table.id << "_set_value; }\n";
+    ingress.indent();
+    ingress << "size = " << tables->tree_table.capacity << ";\n";
+    ingress.dec();
+    ingress.indent();
+    ingress << "}\n";
+  }
+}
+
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::MeterUpdate *node) {
   coder_t &ingress       = get(MARKER_INGRESS_CONTROL);
   coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
@@ -7151,6 +7787,154 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
+// A condition as a gateway can test it. A gateway does not shift, but comparing a value shifted
+// right by a constant with a constant is comparing the value's upper bits with it.
+code_t TofinoSynthesizer::transpile_gateway_condition(klee::ref<klee::Expr> condition) {
+  const klee::Expr::Kind kind = condition->getKind();
+  if (kind == klee::Expr::Eq || kind == klee::Expr::Ne) {
+    for (unsigned side = 0; side < 2; side++) {
+      klee::ref<klee::Expr> constant = condition->getKid(side);
+      klee::ref<klee::Expr> shifted  = condition->getKid(1 - side);
+      if (!is_constant(constant) || shifted->getKind() != klee::Expr::LShr || !is_constant(shifted->getKid(1))) {
+        continue;
+      }
+      const bits_t width = shifted->getWidth();
+      const u64 shift    = solver_toolbox.value_from_expr(shifted->getKid(1));
+      const u64 value    = solver_toolbox.value_from_expr(constant);
+      if (shift == 0 || shift >= width) {
+        continue;
+      }
+      const code_t upper_bits = "(" + transpiler.transpile(shifted->getKid(0)) + ")[" + std::to_string(width - 1) + ":" + std::to_string(shift) + "]";
+      return upper_bits + (kind == klee::Expr::Eq ? " == " : " != ") + Transpiler::transpile_literal(value, width - shift);
+    }
+  }
+  return transpiler.transpile(condition);
+}
+
+// `field = code;`, where `code` computes `value`. The fine clock is bits of two fields side by
+// side, cut at a bit that is no byte boundary: written by the ALU, the cut spreads to every field
+// the result is then added to, subtracted from or copied into, and bf-p4c finds no containers for
+// them ("PHV allocation was not successful"). The hash unit writes the field whole.
+code_t TofinoSynthesizer::assignment_statement(const code_t &field, klee::ref<klee::Expr> value, const code_t &code) const {
+  const code_t assignment = field + " = " + code + ";";
+  return transpile_fine_clock(value) ? "@in_hash { " + assignment + " }" : assignment;
+}
+
+// A number a register action needs as a plain operand: a constant as it is, anything else in
+// `field`, set ahead of the action. A comparison used as a number is 1 or 0.
+code_t TofinoSynthesizer::materialize_number(klee::ref<klee::Expr> number, const var_t &field) {
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  if (is_constant(number)) {
+    return Transpiler::transpile_literal(solver_toolbox.value_from_expr(number), number->getWidth());
+  }
+
+  // A comparison the NF widened, however it was then cut back to the cell's width.
+  klee::ref<klee::Expr> condition = number;
+  while (condition->getWidth() > 1) {
+    // Sign-extending what is already wider than the comparison keeps its 0 or 1.
+    const bool widened =
+        condition->getKind() == klee::Expr::ZExt || (condition->getKind() == klee::Expr::SExt && condition->getKid(0)->getWidth() > 1);
+    const bool low_bits = condition->getKind() == klee::Expr::Extract && llvm::dyn_cast<klee::ExtractExpr>(condition.get())->offset == 0;
+    if (!widened && !low_bits) {
+      break;
+    }
+    condition = condition->getKid(0);
+  }
+
+  if (condition->getWidth() == 1) {
+    ingress_apply.indent();
+    ingress_apply << "if (" << transpile_gateway_condition(condition) << ") {\n";
+    ingress_apply.inc();
+    ingress_apply.indent();
+    ingress_apply << field.name << " = 1;\n";
+    ingress_apply.dec();
+    ingress_apply.indent();
+    ingress_apply << "} else {\n";
+    ingress_apply.inc();
+    ingress_apply.indent();
+    ingress_apply << field.name << " = 0;\n";
+    ingress_apply.dec();
+    ingress_apply.indent();
+    ingress_apply << "}\n";
+  } else {
+    ingress_apply.indent();
+    ingress_apply << assignment_statement(field.name, number, transpile_ordered_number(number)) << "\n";
+  }
+
+  return field.name;
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) {
+  coder_t &ingress       = get(MARKER_INGRESS_CONTROL);
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const klee::ref<klee::Expr> index     = node->get_index();
+  const VectorRegister *vector_register = get_tofino_ds<VectorRegister>(ep, node->get_id());
+  assert(vector_register->regs.size() == 1 && "A modified cell is one register");
+  const Register *reg = &vector_register->regs[0];
+
+  transpile_register_decl(reg);
+  ingress << "\n";
+
+  const RegisterActionType action_type = VectorRegisterModify::action_of(node->get_kind());
+  const code_t operand                 = materialize_number(node->get_operand(), register_operand_field(reg));
+
+  // One action per kind of update for all the sites that make it; a constant operand is part of
+  // the action, so each constant has its own.
+  code_t action_name = build_register_action_name(reg, action_type);
+  if (is_constant(node->get_operand())) {
+    action_name += "_" + std::to_string(solver_toolbox.value_from_expr(node->get_operand()));
+  }
+
+  if (declared_ds.insert(action_name).second) {
+    transpile_register_action_decl(reg, action_name, action_type,
+                                   register_action_extras_t{
+                                       .external_var             = operand,
+                                       .extra_constant           = {},
+                                       .extra_condition          = {},
+                                       .write_value              = {},
+                                       .temporary_transpilations = {},
+                                   });
+  }
+
+  // What the action hands back: the cell as the borrow read it, or, for a min/max, the new cell,
+  // which is the low bits of the result of the call the NF made.
+  const bool returns_new_cell             = !node->get_absorbed_result().isNull();
+  const klee::ref<klee::Expr> absorbed    = node->get_absorbed_result();
+  const klee::ref<klee::Expr> handed_back = returns_new_cell ? klee::ExtractExpr::create(absorbed, 0, reg->value_size) : node->get_cell();
+
+  const var_t out_var = alloc_var("vector_reg_value", handed_back, IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(out_var);
+
+  ingress << "\n";
+  emit_register_execute(out_var.name, action_name, index, transpile_number(index), ep_node, {}, true);
+
+  // An addition hands back the cell as it was. Where the NF goes on to use the sum, it is computed
+  // from that, in a field of its own.
+  const Call *vector_return = dynamic_cast<const Call *>(node->get_node());
+  if (node->get_kind() == RegisterModificationKind::Add && TofinoModuleFactory::reads_written_cell_later(vector_return)) {
+    const var_t sum_var = alloc_var("reg_sum", vector_return->get_call().args.at("value").in, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(sum_var);
+    // In an action of its own: written inline, bf-p4c substitutes the addition for the field
+    // wherever the field is read, and a header rewrite cannot take an addition as its source.
+    const code_t sum_action = action_name + "_sum";
+    transpile_action_decl(sum_action, {sum_var.name + " = " + out_var.name + " + " + operand + ";"});
+    ingress_apply.indent();
+    ingress_apply << sum_action << "();\n";
+  }
+
+  // The NF holds the result of its min/max call at the call's own width.
+  if (returns_new_cell && absorbed->getWidth() > reg->value_size) {
+    const var_t result_var = alloc_var("reg_result", absorbed, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(result_var);
+    ingress_apply.indent();
+    ingress_apply << result_var.name << " = (" << Transpiler::type_from_size(absorbed->getWidth()) << ")(" << out_var.name << ");\n";
+  }
+
+  return EPVisitor::Action::doChildren;
+}
+
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
 
@@ -7175,11 +7959,69 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     ingress << "\n";
   }
 
+  const bool shares_actions = vector_registers_sharing_actions.contains(id);
+
+  // A cell only compared: the stateful ALU compares it with the time the register takes as its one
+  // input, and hands back 1 when `time - cell < bound` (tofino/experiments/salu-compare). The cell
+  // comes back too, as a second value: a path the controller takes on from reads it.
+  if (const std::optional<Tofino::VectorRegisterLookup::compared_t> &compared = node->get_compared()) {
+    assert_or_panic(regs.size() == 1, "A compared cell is one register");
+    const Register *reg = regs[0];
+
+    const var_t operand    = register_operand_field(reg);
+    coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+    ingress_apply.indent();
+    ingress_apply << assignment_statement(operand.name, compared->time, transpiler.transpile(compared->time)) << "\n";
+
+    const code_t action_name = reg->id + "_age_below_" + std::to_string(compared->bound);
+    if (declared_ds.insert(action_name).second) {
+      const code_t value_type = Transpiler::type_from_size(reg->value_size);
+      ingress.indent();
+      ingress << "RegisterAction2<" << value_type << ", bit<32>, bit<8>, " << value_type << ">(" << reg->id << ") " << action_name << " = {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "void apply(inout " << value_type << " value, out bit<8> out_value, out " << value_type << " cell) {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "cell = value;\n";
+      ingress.indent();
+      ingress << "if (" << operand.name << " - value < " << Transpiler::transpile_literal(compared->bound, reg->value_size) << ") {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "out_value = 1;\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "} else {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "out_value = 0;\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "};\n";
+    }
+
+    const var_t flag_var = alloc_var("vector_reg_value", compared->flag, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(flag_var);
+    const var_t cell_var = alloc_var("vector_reg_value", node->get_value(), IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(cell_var);
+    ingress << "\n";
+    emit_register_execute(flag_var.name, action_name, index, transpile_number(index), ep_node, {cell_var.name}, true);
+    return EPVisitor::Action::doChildren;
+  }
+
   int i         = 0;
   bits_t offset = 0;
   for (const Register *reg : regs) {
-    const code_t action_name = build_register_action_name(reg, RegisterActionType::Read, ep_node);
-    transpile_register_action_decl(reg, action_name, RegisterActionType::Read);
+    const code_t action_name = build_register_action_name(reg, RegisterActionType::Read, shares_actions ? nullptr : ep_node);
+    if (!shares_actions || declared_ds.insert(action_name).second) {
+      transpile_register_action_decl(reg, action_name, RegisterActionType::Read);
+    }
 
     const klee::ref<klee::Expr> entry_expr = solver_toolbox.exprBuilder->Extract(value, offset, reg->value_size);
 
@@ -7191,7 +8033,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     declare_var_in_ingress_metadata(value_var);
 
     ingress << "\n";
-    emit_register_execute(value_var.name, action_name, index, transpile_number(index), ep_node);
+    emit_register_execute(value_var.name, action_name, index, transpile_number(index), ep_node, {}, shares_actions);
 
     offset += reg->value_size;
     i++;
@@ -7298,7 +8140,41 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   bits_t offset = 0;
   for (const Register *reg : regs) {
     const klee::ref<klee::Expr> reg_write_expr = solver_toolbox.exprBuilder->Extract(write_value, offset, reg->value_size);
-    std::optional<var_t> reg_write_var         = ingress_vars.get(reg_write_expr);
+
+    if (vector_registers_sharing_actions.contains(id)) {
+      // One write action for all the sites, writing the register's one operand field. A constant
+      // is part of the action instead, so each constant has its own: setting the field would be
+      // one more table, and a stage holds 16.
+      code_t action_name = build_register_action_name(reg, RegisterActionType::Write);
+      code_t written;
+      if (is_constant(reg_write_expr)) {
+        const u64 constant = solver_toolbox.value_from_expr(reg_write_expr);
+        action_name += "_" + std::to_string(constant);
+        written = Transpiler::transpile_literal(constant, reg->value_size);
+      } else {
+        const var_t operand = register_operand_field(reg);
+        ingress_apply.indent();
+        ingress_apply << assignment_statement(operand.name, reg_write_expr, transpiler.transpile(reg_write_expr)) << "\n";
+        written = operand.name;
+      }
+
+      if (declared_ds.insert(action_name).second) {
+        transpile_register_action_decl(reg, action_name, RegisterActionType::Write,
+                                       register_action_extras_t{
+                                           .external_var             = written,
+                                           .extra_constant           = {},
+                                           .extra_condition          = {},
+                                           .write_value              = {},
+                                           .temporary_transpilations = {},
+                                       });
+      }
+      emit_register_execute("", action_name, index, transpile_number(index), ep_node, {}, true);
+
+      offset += reg->value_size;
+      continue;
+    }
+
+    std::optional<var_t> reg_write_var = ingress_vars.get(reg_write_expr);
 
     if (!reg_write_var) {
       const code_t write_expr       = transpiler.transpile(reg_write_expr);
@@ -9432,12 +10308,12 @@ code_t TofinoSynthesizer::create_unique_name(const code_t &prefix) {
 }
 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::HashObj *node) {
-  emit_hash_of_object(ep, node->get_hash_id(), node->get_in(), node->get_hash());
+  emit_hash_of_object(ep, ep_node, node->get_hash_id(), node->get_in(), node->get_hash(), node->get_symmetric_pairs());
   return EPVisitor::Action::doChildren;
 }
 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::Crc32HasherHash *node) {
-  emit_hash_of_object(ep, node->get_hash_id(), node->get_in(), node->get_hash());
+  emit_hash_of_object(ep, ep_node, node->get_hash_id(), node->get_in(), node->get_hash(), {});
   return EPVisitor::Action::doChildren;
 }
 
@@ -9654,6 +10530,138 @@ code_t TofinoSynthesizer::transpile_bytes(klee::ref<klee::Expr> expr) {
   return transpiler.transpile(expr, is_masked_packet_read(expr) ? TRANSPILER_OPT_SWAP_CONST_ENDIANNESS : TRANSPILER_OPT_NO_OPTION);
 }
 
+// `expr` as the number the NF computes, where its order matters (it is compared with thresholds).
+// A packet field the NF reads as it lies in memory is, to the NF, the field's bytes reversed: its
+// most significant byte is the last one on the wire. A field the NF converts to host order first
+// is read most significant byte first, and transpiles to the field's own value.
+code_t TofinoSynthesizer::transpile_ordered_number(klee::ref<klee::Expr> expr) {
+  klee::ref<klee::Expr> field = expr;
+  while (field->getKind() == klee::Expr::ZExt) {
+    field = field->getKid(0);
+  }
+
+  // The byte each piece of a concatenation reads, most significant piece first.
+  std::vector<u64> offsets;
+  bool plain_read = true;
+  for (klee::ref<klee::Expr> rest = field; plain_read;) {
+    klee::ref<klee::Expr> piece = rest->getKind() == klee::Expr::Concat ? rest->getKid(0) : rest;
+    if (piece->getKind() != klee::Expr::Read || !is_constant(piece->getKid(0)) ||
+        llvm::dyn_cast<klee::ReadExpr>(piece.get())->updates.root->name != "packet_chunks") {
+      plain_read = false;
+      break;
+    }
+    offsets.push_back(solver_toolbox.value_from_expr(piece->getKid(0)));
+    if (rest->getKind() != klee::Expr::Concat) {
+      break;
+    }
+    rest = rest->getKid(1);
+  }
+
+  const bits_t width      = field->getWidth();
+  const bool memory_order = plain_read && offsets.size() > 1 && offsets.front() > offsets.back();
+  if (!memory_order || (width != 16 && width != 32)) {
+    return transpiler.transpile(expr);
+  }
+
+  const code_t reversed = "bswap" + std::to_string(width) + "(" + transpiler.transpile(field) + ")";
+  return width == expr->getWidth() ? reversed : "(" + Transpiler::type_from_size(expr->getWidth()) + ")(" + reversed + ")";
+}
+
+namespace {
+
+// The shift, when `expr` is the 64-bit clock shifted right by a constant.
+std::optional<u64> clock_shift_of(klee::ref<klee::Expr> expr, const symbol_t &time) {
+  if (expr->getKind() != klee::Expr::LShr || !is_constant(expr->getKid(1))) {
+    return {};
+  }
+  klee::ref<klee::Expr> shifted = expr->getKid(0);
+  if (shifted->getWidth() != time.expr->getWidth() || !solver_toolbox.are_exprs_always_equal(shifted, time.expr)) {
+    return {};
+  }
+  return solver_toolbox.value_from_expr(expr->getKid(1));
+}
+
+bool reads_clock_below_its_kept_bits(klee::ref<klee::Expr> expr, const symbol_t &time) {
+  if (expr.isNull()) {
+    return false;
+  }
+  if (const std::optional<u64> shift = clock_shift_of(expr, time)) {
+    return *shift < 16;
+  }
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    if (reads_clock_below_its_kept_bits(expr->getKid(i), time)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+// Whether the NF reads its clock finer than the data plane keeps it.
+bool TofinoSynthesizer::bdd_reads_fine_clock(const BDD *bdd) {
+  const symbol_t time = bdd->get_time();
+  bool found          = false;
+  bdd->get_root()->visit_nodes([&](const BDDNode *node) {
+    if (node->get_type() == BDDNodeType::Call) {
+      const call_t &call = dynamic_cast<const Call *>(node)->get_call();
+      for (const auto &[name, arg] : call.args) {
+        found |= reads_clock_below_its_kept_bits(arg.expr, time) || reads_clock_below_its_kept_bits(arg.in, time) ||
+                 reads_clock_below_its_kept_bits(arg.out, time);
+      }
+    } else if (node->get_type() == BDDNodeType::Branch) {
+      found |= reads_clock_below_its_kept_bits(dynamic_cast<const LibBDD::Branch *>(node)->get_condition(), time);
+    }
+    return found ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
+  });
+  return found;
+}
+
+// The clock is 48 bits, `time` its top 32 and `time_low` the 16 below; this is `width` bits of it
+// from bit `shift` up.
+code_t TofinoSynthesizer::fine_clock_code(u64 shift, bits_t width) const {
+  assert(fine_clock && "The program does not carry the low bits of the clock");
+  assert(shift < 48 && "The clock has 48 bits");
+
+  const code_t time = in_egress ? EGRESS_TIME : "meta.time";
+  const code_t low  = in_egress ? EGRESS_TIME_LOW : "meta.time_low";
+
+  const bits_t taken = std::min<bits_t>(width, 48 - shift);
+  const bits_t top   = taken + shift - 1;
+
+  code_t code;
+  if (top < 16) {
+    code = low + "[" + std::to_string(top) + ":" + std::to_string(shift) + "]";
+  } else if (shift >= 16) {
+    code = time + "[" + std::to_string(top - 16) + ":" + std::to_string(shift - 16) + "]";
+  } else {
+    code = time + "[" + std::to_string(top - 16) + ":0] ++ " + low + "[15:" + std::to_string(shift) + "]";
+  }
+
+  return taken == width ? "(" + code + ")" : "(" + Transpiler::type_from_size(width) + ")(" + code + ")";
+}
+
+// The clock shifted right by less than 16, or any slice of that.
+std::optional<code_t> TofinoSynthesizer::transpile_fine_clock(klee::ref<klee::Expr> expr) const {
+  if (!fine_clock) {
+    return {};
+  }
+
+  bits_t offset                    = 0;
+  klee::ref<klee::Expr> shift_expr = expr;
+  while (shift_expr->getKind() == klee::Expr::Extract) {
+    offset += llvm::dyn_cast<klee::ExtractExpr>(shift_expr.get())->offset;
+    shift_expr = shift_expr->getKid(0);
+  }
+
+  const std::optional<u64> shift = clock_shift_of(shift_expr, target_ep->get_bdd()->get_time());
+  if (!shift || *shift >= 16 || *shift + offset >= 48) {
+    return {};
+  }
+
+  return fine_clock_code(*shift + offset, expr->getWidth());
+}
+
 // `expr` as the number the NF computes, what every register index is: the low bytes of a field,
 // masked, are the field's top bytes on the wire, and the number they make reads them upwards from
 // the top (`addr & 0xffff` is `hdr.addr[23:16] ++ hdr.addr[31:24]`), at the expression's width
@@ -9696,9 +10704,9 @@ code_t TofinoSynthesizer::transpile_number(klee::ref<klee::Expr> expr) {
   return code.dump();
 }
 
-void TofinoSynthesizer::emit_hash_of_object(const EP *ep, DS_ID hash_id, klee::ref<klee::Expr> in, klee::ref<klee::Expr> hash_r) {
+void TofinoSynthesizer::emit_hash_of_object(const EP *ep, const EPNode *ep_node, DS_ID hash_id, klee::ref<klee::Expr> in,
+                                            klee::ref<klee::Expr> hash_r, const std::vector<LibBDD::symmetric_pair_t> &symmetric_pairs) {
   const Hash *hash = get_tofino_ds<Hash>(ep, hash_id);
-  transpile_hash_decl(hash);
 
   // The hash runs over the object's bytes in memory order. KLEE reads an object of several fields
   // as one value whose high part is the field at the higher address (a struct {src, dst} of two
@@ -9715,26 +10723,93 @@ void TofinoSynthesizer::emit_hash_of_object(const EP *ep, DS_ID hash_id, klee::r
       parts.push_back(expr);
     }
   };
-  flatten(in);
+
+  // A symmetric pair's fields are inputs of their own, each a whole field (bf-p4c's @symmetric
+  // names fields): the object is cut at their bytes, and the rest flattened as above.
+  std::set<bytes_t> paired_offsets;
+  std::unordered_map<bytes_t, bytes_t> paired_size;
+  for (const LibBDD::symmetric_pair_t &pair : symmetric_pairs) {
+    for (const bytes_t offset : {pair.offset_a, pair.offset_b}) {
+      paired_offsets.insert(offset);
+      paired_size[offset] = pair.size;
+    }
+  }
+  if (paired_offsets.empty()) {
+    flatten(in);
+  } else {
+    const bytes_t object_bytes = in->getWidth() / 8;
+    const auto bytes_of        = [&in](bytes_t offset, bytes_t size) { return solver_toolbox.exprBuilder->Extract(in, offset * 8, size * 8); };
+    // Highest address first, as `parts` keeps them.
+    std::vector<std::pair<bytes_t, bytes_t>> ranges;
+    for (bytes_t offset = 0; offset < object_bytes;) {
+      if (paired_offsets.contains(offset)) {
+        ranges.emplace_back(offset, paired_size.at(offset));
+        offset += paired_size.at(offset);
+        continue;
+      }
+      const auto next   = paired_offsets.upper_bound(offset);
+      const bytes_t end = next == paired_offsets.end() ? object_bytes : *next;
+      ranges.emplace_back(offset, end - offset);
+      offset = end;
+    }
+    for (auto it = ranges.rbegin(); it != ranges.rend(); ++it) {
+      if (paired_offsets.contains(it->first)) {
+        parts.push_back(bytes_of(it->first, it->second));
+      } else {
+        flatten(bytes_of(it->first, it->second));
+      }
+    }
+  }
 
   coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  // The input computations and the calculation: what goes ahead of the Ifs the hash runs ahead of
+  // (plan_early_lookups), if any.
+  std::vector<code_t> statements;
+  const auto flush = [&]() {
+    if (const auto early = early_lookups.find(ep_node); early != early_lookups.end()) {
+      add_early_lookup(early->second, statements);
+      return;
+    }
+    for (const code_t &statement : statements) {
+      ingress_apply.indent();
+      ingress_apply << statement << "\n";
+    }
+  };
 
   // The hash action's table has no key, so the action may carry no action data: an input that is
   // not a field (a masked address, say) is computed into metadata first and the field hashed.
   std::vector<code_t> hash_inputs;
+  std::unordered_map<bytes_t, code_t> paired_inputs; // By the field's offset in the object.
+  bytes_t part_offset = 0;
   for (auto it = parts.rbegin(); it != parts.rend(); ++it) {
+    const bytes_t offset = part_offset;
+    part_offset += (*it)->getWidth() / 8;
+    const bool paired  = paired_offsets.contains(offset) && paired_size.at(offset) * 8 == (*it)->getWidth();
     const code_t input = transpile_bytes(*it);
     const bool field   = input.rfind("hdr.", 0) == 0 || input.rfind("meta.", 0) == 0;
-    if (field) {
+    const bool whole   = field && input.find('[') == code_t::npos;
+    if (paired ? whole : field) {
       hash_inputs.push_back(input);
+      if (paired) {
+        paired_inputs[offset] = input;
+      }
       continue;
     }
     const var_t input_var = alloc_var(hash_id + "_in", *it, IS_INGRESS_METADATA | HOLDS_BYTES);
     declare_var_in_ingress_metadata(input_var);
-    ingress_apply.indent();
-    ingress_apply << input_var.name << " = " << input << ";\n";
+    statements.push_back(input_var.name + " = " + input + ";");
     hash_inputs.push_back(input_var.name);
+    if (paired) {
+      paired_inputs[offset] = input_var.name;
+    }
   }
+
+  std::vector<std::pair<code_t, code_t>> symmetric;
+  for (const LibBDD::symmetric_pair_t &pair : symmetric_pairs) {
+    symmetric.emplace_back(paired_inputs.at(pair.offset_a), paired_inputs.at(pair.offset_b));
+  }
+  transpile_hash_decl(hash, symmetric);
 
   code_t hash_calculator;
   code_t hash_value;
@@ -9749,18 +10824,21 @@ void TofinoSynthesizer::emit_hash_of_object(const EP *ep, DS_ID hash_id, klee::r
     hash_value = index_var.name;
     transpile_hash_calculation(hash, hash_inputs, hash_calculator, hash_value, true);
 
-    ingress_apply.indent();
-    ingress_apply << hash_calculator << "();\n";
+    statements.push_back(hash_calculator + "();");
+    flush();
     return;
   }
 
   transpile_hash_calculation(hash, hash_inputs, hash_calculator, hash_value);
 
-  ingress_apply.indent();
-  ingress_apply << hash_calculator << "();\n";
+  statements.push_back(hash_calculator + "();");
+  flush();
 
+  // Declared where the NF computes the hash: the value it copies is declared at control scope, so
+  // a calculation that went ahead is visible here.
   const var_t hash_var = alloc_var("hll_hash", hash_r);
   hash_var.declare(ingress_apply, hash_value);
+  control_scope_source[hash_var.name] = hash_value;
 }
 
 void TofinoSynthesizer::emit_compute_table(const EP *ep, DS_ID table_id, klee::ref<klee::Expr> in, klee::ref<klee::Expr> out) {
@@ -9832,11 +10910,122 @@ void TofinoSynthesizer::emit_compute_table(const EP *ep, DS_ID table_id, klee::r
     ingress << "\n";
   }
 
+  // A narrower field widened and then shifted right by a constant is the field's high bits:
+  // bf-p4c dies on the shift of the widened field ("Operand (0 ++ field)[31:16] of instruction
+  // shru ... must be a PHV").
+  code_t key_code = transpiler.transpile(in);
+  if (in->getKind() == klee::Expr::LShr && is_constant(in->getKid(1))) {
+    klee::ref<klee::Expr> field = in->getKid(0);
+    while (field->getKind() == klee::Expr::ZExt) {
+      field = field->getKid(0);
+    }
+    const u64 shift         = solver_toolbox.value_from_expr(in->getKid(1));
+    const code_t field_code = transpiler.transpile(field);
+    if (field->getWidth() < in->getWidth() && shift > 0 && shift < field->getWidth() &&
+        std::regex_match(field_code, std::regex("[A-Za-z_][A-Za-z0-9_.]*"))) {
+      key_code = "(" + Transpiler::type_from_size(in->getWidth()) + ")" + field_code + "[" + std::to_string(field->getWidth() - 1) + ":" +
+                 std::to_string(shift) + "]";
+    }
+  }
+
   ingress_apply.indent();
-  ingress_apply << key_var.name << " = " << transpiler.transpile(in) << ";\n";
+  ingress_apply << key_var.name << " = " << key_code << ";\n";
 
   ingress_apply.indent();
   ingress_apply << table_id << ".apply();\n";
+}
+
+// The NF compares numbers; where one is a packet field it reads raw, the number is the field's
+// bytes reversed, and it is loaded into a field of its own first: the comparison takes fields.
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::MinMax *node) {
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const code_t id = std::string(node->get_is_min() ? "min_" : "max_") + std::to_string(node->get_node()->get_id());
+
+  // Compared at the width the values take: bf-p4c finds no containers for a 32-bit minimum of
+  // two zero-extended 16-bit values whose result is then read a byte at a time
+  // (tofino/experiments/min-max).
+  const bits_t out_bits = node->get_out()->getWidth();
+  const bits_t bits     = MinMax::comparison_bits(node->get_a(), node->get_b(), node->get_out());
+  const bool narrowed   = bits < out_bits;
+
+  // The ALU compares whole containers, and bf-p4c constrains a min/max operand as it does an
+  // add's (no split), not as a shift's (exact containers): a narrower operand in a wider
+  // container is compared with whatever the rest of the container holds
+  // (tofino/experiments/min-max-model). So below 32 bits an operand is metadata in a container of
+  // exactly its width.
+  const auto sized_container = [&](const code_t &field) {
+    if (sized_containers.insert(field).second) {
+      code_template.get(MARKER_INGRESS_PRAGMAS) << "@pa_container_size(\"ingress\", \"" << field << "\", " << bits << ")\n";
+    }
+  };
+  std::vector<code_t> loads;
+  const auto operand = [&](klee::ref<klee::Expr> value, const code_t &suffix) -> code_t {
+    if (narrowed) {
+      // Undo the widening itself where there is one, so that what is left is still the packet
+      // field transpile_ordered_number knows the byte order of.
+      while (value->getKind() == klee::Expr::ZExt && value->getKid(0)->getWidth() >= bits) {
+        value = value->getKid(0);
+      }
+      if (value->getWidth() > bits) {
+        value = klee::ExtractExpr::create(value, 0, bits);
+      }
+    }
+    const code_t code = transpile_ordered_number(value);
+    if (std::regex_match(code, std::regex("[A-Za-z_][A-Za-z0-9_.]*"))) {
+      if (bits >= 32) {
+        return code;
+      }
+      const std::optional<var_t> held = ingress_vars.get(value);
+      if (held && held->name == code && code.rfind("meta.", 0) == 0 && held->size == bits) {
+        sized_container(code);
+        return code;
+      }
+    }
+    const var_t field = alloc_var(id + suffix, value->getWidth(), SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(field);
+    if (bits < 32) {
+      sized_container(field.name);
+    }
+    loads.push_back(field.name + " = " + code + ";");
+    return field.name;
+  };
+
+  const code_t a = operand(node->get_a(), "_a");
+  const code_t b = operand(node->get_b(), "_b");
+
+  if (!loads.empty()) {
+    transpile_action_decl(id + "_load", loads);
+    ingress_apply.indent();
+    ingress_apply << id << "_load();\n";
+  }
+
+  const var_t out_var = alloc_var(id, node->get_out(), EXACT_NAME | IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(out_var);
+
+  code_t result = out_var.name;
+  if (narrowed) {
+    const var_t narrow = alloc_var(id + "_narrow", bits, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(narrow);
+    result = narrow.name;
+  }
+
+  transpile_action_decl(id + "_compute", {result + " = " + (node->get_is_min() ? "min" : "max") + "(" + a + ", " + b + ");"});
+  ingress_apply.indent();
+  ingress_apply << id << "_compute();\n";
+
+  if (narrowed) {
+    transpile_action_decl(id + "_widen", {out_var.name + " = (" + Transpiler::type_from_size(out_bits) + ")" + result + ";"});
+    ingress_apply.indent();
+    ingress_apply << id << "_widen();\n";
+  }
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::ApproximateSquare *node) {
+  emit_compute_table(ep, node->get_table_id(), node->get_in(), node->get_out());
+  return EPVisitor::Action::doChildren;
 }
 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::CountTrailingZeros *node) {
@@ -10120,9 +11309,9 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
   };
   walk(ep->get_root(), nullptr, false, {});
 
-  // A run: a site's own actions, every one of them called by another path of the same pass (the
-  // reused actions of that path's sites cover them). Grouped by the actions, so a chain several
-  // paths share is one run.
+  // A run: those of a site's own actions that another path of the same pass calls too (the reused
+  // actions of that path's sites cover them). Grouped by the actions, so a chain several paths
+  // share is one run.
   struct group_t {
     std::vector<DS_ID> actions;
     std::set<size_t> site_ids;
@@ -10170,13 +11359,21 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
           callers.push_back(y);
         }
       }
-      if (covered.size() != X.own.size()) {
+      // The actions other paths call too; the site keeps calling the rest itself (where the run's
+      // calls go is checked against those: shared_run_place).
+      if (covered.empty()) {
         continue;
       }
-      std::vector<DS_ID> key = X.own;
+      std::vector<DS_ID> shared;
+      for (const DS_ID &action : X.own) {
+        if (covered.contains(action)) {
+          shared.push_back(action);
+        }
+      }
+      std::vector<DS_ID> key = shared;
       std::sort(key.begin(), key.end());
       group_t &group = groups[key];
-      group.actions  = X.own;
+      group.actions  = shared;
       group.site_ids.insert(x);
       group.site_ids.insert(callers.begin(), callers.end());
     }
@@ -10209,6 +11406,116 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
     return true;
   };
 
+  // What a site's steps of the run compute and read, by symbol.
+  const auto run_symbols = [&](const site_t &site, const std::vector<DS_ID> &actions, std::unordered_set<std::string> &computed,
+                               std::unordered_set<std::string> &read, std::unordered_set<const EPNode *> &steps_of_run) {
+    const auto in_run = [&](const std::string &op_id, const DS_ID &action) {
+      const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(op_id);
+      const DS_ID &called                        = reuse ? reuse->action : action;
+      return std::find(actions.begin(), actions.end(), called) != actions.end();
+    };
+    const auto add_reads = [&](klee::ref<klee::Expr> expr) {
+      if (!expr.isNull()) {
+        for (const std::string &name : symbol_t::get_symbols_names(expr)) {
+          read.insert(name);
+        }
+      }
+    };
+    for (const EPNode *step : compute_run_steps(site.first)) {
+      const Module *module = step->get_module();
+      std::string op_id;
+      DS_ID action;
+      klee::ref<klee::Expr> out;
+      klee::ref<klee::Expr> value;
+      std::vector<compute_operand_t> operands;
+      switch (module->get_type()) {
+      case ModuleType::Tofino_ArithmeticOp: {
+        const Tofino::ArithmeticOp *op = dynamic_cast<const Tofino::ArithmeticOp *>(module);
+        op_id                          = op->get_op_id();
+        action                         = op->get_action_id();
+        out                            = op->get_out();
+        value                          = op->get_value();
+        operands                       = op->get_operands();
+      } break;
+      case ModuleType::Tofino_RotateLeft: {
+        const Tofino::RotateLeft *rot = dynamic_cast<const Tofino::RotateLeft *>(module);
+        op_id                         = rot->get_op_id();
+        action                        = rot->get_action_id();
+        out                           = rot->get_out();
+        value                         = rot->get_x();
+        operands                      = rot->get_operands();
+      } break;
+      case ModuleType::Tofino_RotateLeftShifts: {
+        const Tofino::RotateLeftShifts *rot = dynamic_cast<const Tofino::RotateLeftShifts *>(module);
+        op_id                               = rot->get_or_op_id();
+        action                              = rot->get_or_action_id();
+        out                                 = rot->get_out();
+        value                               = rot->get_x();
+        operands                            = rot->get_operands();
+      } break;
+      default:
+        continue;
+      }
+      if (!in_run(op_id, action)) {
+        continue;
+      }
+      steps_of_run.insert(step);
+      std::string symbol;
+      if (!out.isNull() && LibCore::is_readLSB(out, symbol)) {
+        computed.insert(symbol);
+      }
+      add_reads(value);
+      for (const compute_operand_t &operand : operands) {
+        add_reads(operand.expr);
+      }
+    }
+  };
+  const auto shared_run_place = [&](const group_t &group, const shared_run_t &run) {
+    bool after  = true;
+    bool before = true;
+    for (const size_t id : group.site_ids) {
+      std::unordered_set<std::string> computed;
+      std::unordered_set<std::string> read;
+      std::unordered_set<const EPNode *> steps_of_run;
+      run_symbols(sites[id], run.actions, computed, read, steps_of_run);
+      for (const std::string &symbol : computed) {
+        read.erase(symbol); // a step reading an earlier step of the run
+      }
+
+      // After: nothing on the site's path past it reads what the run computes, and the path does
+      // not leave the pass (the next pass, or the controller, would get it uncomputed).
+      std::vector<const EPNode *> pending{sites[id].first};
+      while (after && !pending.empty()) {
+        const EPNode *ep_node = pending.back();
+        pending.pop_back();
+        pending.insert(pending.end(), ep_node->get_children().begin(), ep_node->get_children().end());
+        const Module *module = ep_node->get_module();
+        if (!module || steps_of_run.contains(ep_node)) {
+          continue;
+        }
+        if (module->get_type() == ModuleType::Tofino_Recirculate || module->get_type() == ModuleType::Tofino_SendToEgress ||
+            module->get_type() == ModuleType::Tofino_SendToController) {
+          after = false;
+        } else if (module->get_node()) {
+          const Symbols used = module->get_node()->get_used_symbols();
+          after              = std::none_of(computed.begin(), computed.end(), [&](const std::string &symbol) { return used.has(symbol); });
+        }
+      }
+
+      // Before: nothing between the If and the site produces what the run reads.
+      for (const EPNode *ancestor = sites[id].first->get_prev(); before && ancestor && ancestor != run.join; ancestor = ancestor->get_prev()) {
+        const Module *module     = ancestor->get_module();
+        const LibBDD::Call *call = module && module->get_node() ? dynamic_cast<const LibBDD::Call *>(module->get_node()) : nullptr;
+        if (call) {
+          for (const std::string &symbol : read) {
+            before &= !call->get_local_symbols().has(symbol);
+          }
+        }
+      }
+    }
+    return after ? run_place_t::AfterJoin : before ? run_place_t::BeforeJoin : run_place_t::Sites;
+  };
+
   for (auto &[key, group] : groups) {
     shared_run_t run;
     run.actions = group.actions;
@@ -10223,12 +11530,23 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
       if (!run.join || !run.join->get_module() || run.join->get_module()->get_type() != ModuleType::Tofino_If) {
         continue;
       }
-      const var_t flag = alloc_var("shared_run_" + std::to_string(shared_runs.size()), 1, EXACT_NAME | IS_INGRESS_METADATA | SKIP_STACK_ALLOC);
-      declare_var_in_ingress_metadata(flag);
-      run.flag             = flag.name;
-      coder_t &apply_start = code_template.get(MARKER_INGRESS_APPLY_START);
-      apply_start.indent();
-      apply_start << run.flag << " = 0;\n";
+      // After the If the calls run once every arm is done: only if no site's path reads what they
+      // compute. Before it they run on every path through the If, which a stateless action may:
+      // only if nothing between the If and a site produces what they read. Neither, and each
+      // site calls the actions itself.
+      const run_place_t place = shared_run_place(group, run);
+      if (place == run_place_t::Sites) {
+        continue;
+      }
+      run.before_join = place == run_place_t::BeforeJoin;
+      if (!run.before_join) {
+        const var_t flag = alloc_var("shared_run_" + std::to_string(shared_runs.size()), 1, EXACT_NAME | IS_INGRESS_METADATA | SKIP_STACK_ALLOC);
+        declare_var_in_ingress_metadata(flag);
+        run.flag             = flag.name;
+        coder_t &apply_start = code_template.get(MARKER_INGRESS_APPLY_START);
+        apply_start.indent();
+        apply_start << run.flag << " = 0;\n";
+      }
     } else {
       // Each site the whole of its block's top level, each block once: the ladder can then nest
       // what else the block does under its own code path.
@@ -10599,6 +11917,147 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
   }
 }
 
+void TofinoSynthesizer::emit_shared_runs_before(const EPNode *join) {
+  const auto runs_it = shared_runs_by_join.find(join);
+  if (runs_it == shared_runs_by_join.end()) {
+    return;
+  }
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+  for (const size_t r : runs_it->second) {
+    const shared_run_t &run = shared_runs[r];
+    if (!run.before_join) {
+      continue;
+    }
+    // The actions are declared by their sites, which come later: the calls replace the marker
+    // once the whole program is written (synthesize).
+    ingress_apply.indent();
+    ingress_apply << SHARED_RUN_BEFORE_MARKER << (i64)r << "\n";
+  }
+}
+
+code_t TofinoSynthesizer::expand_shared_runs_before(const code_t &program) const {
+  const std::regex marker("^(\\s*)" + std::string(SHARED_RUN_BEFORE_MARKER) + "(\\d+)\\s*$");
+  std::stringstream in(program);
+  std::stringstream out;
+  for (code_t line; std::getline(in, line);) {
+    std::smatch m;
+    if (!std::regex_match(line, m, marker)) {
+      out << line << "\n";
+      continue;
+    }
+    for (const code_t &call : shared_run_calls(shared_runs.at(std::stoul(m[2].str())))) {
+      out << m[1].str() << call << "\n";
+    }
+  }
+  return out.str();
+}
+
+void TofinoSynthesizer::plan_early_lookups(const EP *ep) {
+  ep->get_root()->visit_nodes([&](const EPNode *ep_node) {
+    const Module *module = ep_node->get_module();
+    if (!module) {
+      return EPNodeVisitAction::Continue;
+    }
+    std::unordered_set<bdd_node_id_t> skipped;
+    if (module->get_type() == ModuleType::Tofino_DecisionTreePredict) {
+      const LibBDD::Call *predict     = dynamic_cast<const LibBDD::Call *>(module->get_node());
+      const decision_tree_data_t data = TofinoModuleFactory::get_decision_tree_data(ep->get_ctx(), predict);
+      skipped                         = TofinoModuleFactory::get_ifs_skipped_by_prediction(ep, predict, data, nullptr, ep_node);
+    } else if (module->get_type() == ModuleType::Tofino_HashObj) {
+      const Tofino::HashObj *hash = dynamic_cast<const Tofino::HashObj *>(module);
+      skipped                     = TofinoModuleFactory::get_ifs_skipped_by_hash(ep, module->get_node(), hash->get_in(), ep_node);
+    } else if (module->get_type() == ModuleType::Tofino_Crc32HasherHash) {
+      const Tofino::Crc32HasherHash *hash = dynamic_cast<const Tofino::Crc32HasherHash *>(module);
+      skipped                             = TofinoModuleFactory::get_ifs_skipped_by_hash(ep, module->get_node(), hash->get_in(), ep_node);
+    }
+    if (skipped.empty()) {
+      return EPNodeVisitAction::Continue;
+    }
+
+    // Up to the outermost If skipped, through the parser guards the prediction stays under.
+    early_lookup_t lookup{nullptr, {}};
+    size_t ifs_left     = skipped.size();
+    const EPNode *child = ep_node;
+    for (const EPNode *n = ep_node->get_prev(); n && ifs_left > 0; child = n, n = n->get_prev()) {
+      const Module *guard = n->get_module();
+      if (guard->get_type() == ModuleType::Tofino_If && skipped.contains(guard->get_node()->get_id())) {
+        lookup.ahead_of = n;
+        ifs_left--;
+      } else if (guard->get_type() == ModuleType::Tofino_ParserCondition) {
+        lookup.guards.emplace_back(n->get_id(), n->get_children().front() == child);
+      } else if (guard->get_type() == ModuleType::Tofino_ParserExtraction) {
+        lookup.guards.emplace_back(n->get_id(), true);
+      }
+    }
+    assert_or_panic(ifs_left == 0 && lookup.ahead_of, "Lookup %lu: an If it runs ahead of is not on its path", ep_node->get_id());
+    std::reverse(lookup.guards.begin(), lookup.guards.end());
+    early_blocks[lookup.ahead_of->get_id()];
+    early_lookups.emplace(ep_node, std::move(lookup));
+    return EPNodeVisitAction::Continue;
+  });
+}
+
+void TofinoSynthesizer::emit_early_lookups_marker(const EPNode *if_node) {
+  if (!early_blocks.contains(if_node->get_id())) {
+    return;
+  }
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+  ingress_apply.indent();
+  ingress_apply << EARLY_LOOKUPS_MARKER << if_node->get_id() << "\n";
+}
+
+void TofinoSynthesizer::add_early_lookup(const early_lookup_t &lookup, const std::vector<code_t> &statements) {
+  early_block_t *block = &early_blocks.at(lookup.ahead_of->get_id());
+  for (const auto &[guard, on_true] : lookup.guards) {
+    auto it = std::find_if(block->guards.begin(), block->guards.end(), [guard](const early_guard_t &g) { return g.guard == guard; });
+    if (it == block->guards.end()) {
+      block->guards.push_back({guard, std::make_unique<early_block_t>(), std::make_unique<early_block_t>()});
+      it = std::prev(block->guards.end());
+    }
+    block = on_true ? it->on_true.get() : it->on_false.get();
+  }
+  block->statements.insert(block->statements.end(), statements.begin(), statements.end());
+}
+
+code_t TofinoSynthesizer::expand_early_lookups(const code_t &program) const {
+  const std::regex marker("^(\\s*)" + std::string(EARLY_LOOKUPS_MARKER) + "(\\d+)\\s*$");
+  const auto empty = [](const early_block_t &block) { return block.statements.empty() && block.guards.empty(); };
+
+  std::stringstream out;
+  const std::function<void(const early_block_t &, const code_t &)> write = [&](const early_block_t &block, const code_t &indent) {
+    for (const code_t &statement : block.statements) {
+      out << indent << statement << "\n";
+    }
+    for (const early_guard_t &guard : block.guards) {
+      const code_t &condition = guard_conditions.at(guard.guard);
+      if (empty(*guard.on_true)) {
+        out << indent << "if (!(" << condition << ")) {\n";
+        write(*guard.on_false, indent + "  ");
+        out << indent << "}\n";
+        continue;
+      }
+      out << indent << "if (" << condition << ") {\n";
+      write(*guard.on_true, indent + "  ");
+      if (!empty(*guard.on_false)) {
+        out << indent << "} else {\n";
+        write(*guard.on_false, indent + "  ");
+      }
+      out << indent << "}\n";
+    }
+  };
+
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    std::smatch m;
+    if (!std::regex_match(line, m, marker)) {
+      out << line << "\n";
+      continue;
+    }
+    write(early_blocks.at(std::stoull(m[2].str())), m[1].str());
+  }
+  return out.str();
+}
+
 void TofinoSynthesizer::emit_shared_runs_after(const EPNode *join) {
   const auto runs_it = shared_runs_by_join.find(join);
   if (runs_it == shared_runs_by_join.end()) {
@@ -10607,6 +12066,9 @@ void TofinoSynthesizer::emit_shared_runs_after(const EPNode *join) {
   coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
   for (const size_t r : runs_it->second) {
     const shared_run_t &run = shared_runs[r];
+    if (run.before_join) {
+      continue;
+    }
     ingress_apply.indent();
     ingress_apply << "if (" << run.flag << " == 1) {\n";
     ingress_apply.inc();
@@ -10715,6 +12177,503 @@ void TofinoSynthesizer::check_state_word_budget() const {
             egress ? "egress" : "ingress", words.size(), inputs.size(), normal, NORMAL_CONTAINERS);
     }
   }
+}
+
+// A metadata field the program reads in pieces (several slices, or one cut at no byte boundary)
+// cannot be copied whole into a header that packs it with other fields: bf-p4c takes every piece for a
+// source of its own and the action for one with too many ("requires too many sources", whatever
+// PHV pragma the field is given; tofino/experiments/sliced-field-to-header). Through the hash unit
+// the copy is one source. Which fields are read in pieces is only known once the whole program is
+// written, hence this pass over its text: the copies into the CPU and recirculation headers.
+code_t TofinoSynthesizer::copy_fields_read_in_pieces_through_hash(const code_t &program) {
+  std::unordered_map<code_t, bits_t> widths;
+  const std::regex declaration("^\\s*bit<(\\d+)> ([A-Za-z0-9_]+);");
+  const std::regex slice("meta\\.([A-Za-z0-9_]+)\\[(\\d+):(\\d+)\\]");
+  const std::regex copy("^(\\s*)(hdr\\.(?:cpu|recirc)\\.[A-Za-z0-9_]+ = meta\\.([A-Za-z0-9_]+);)\\s*$");
+
+  std::vector<code_t> lines;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    lines.push_back(line);
+    std::smatch m;
+    if (std::regex_search(line, m, declaration)) {
+      widths.insert({m[2].str(), static_cast<bits_t>(std::stoul(m[1].str()))});
+    }
+  }
+
+  // Pieces bf-p4c takes for sources of their own: several of them (a hash's input bytes), or one
+  // cut at a bit that is no byte boundary (the clock's [25:0]). One byte-aligned slice, like the
+  // device's [15:0] every program reads, is copied whole as it is.
+  std::unordered_map<code_t, std::set<std::pair<bits_t, bits_t>>> slices;
+  for (const code_t &line : lines) {
+    for (std::sregex_iterator it(line.begin(), line.end(), slice), end; it != end; ++it) {
+      const code_t name = (*it)[1].str();
+      const bits_t high = std::stoul((*it)[2].str());
+      const bits_t low  = std::stoul((*it)[3].str());
+      const auto width  = widths.find(name);
+      if (width == widths.end() || low != 0 || high + 1 != width->second) {
+        slices[name].insert({high, low});
+      }
+    }
+  }
+  std::unordered_set<code_t> read_in_pieces;
+  for (const auto &[name, pieces] : slices) {
+    const bool unaligned =
+        std::any_of(pieces.begin(), pieces.end(), [](const auto &piece) { return piece.second % 8 != 0 || (piece.first + 1) % 8 != 0; });
+    if (pieces.size() > 1 || unaligned) {
+      read_in_pieces.insert(name);
+    }
+  }
+
+  // Not in an action that takes action data: called bare from the apply block, it is a keyless
+  // table, and bf-p4c rejects one whose action needs both the hash unit and action data.
+  const std::regex action_with_data("^\\s*action [A-Za-z0-9_]+\\(\\s*[^)\\s][^)]*\\)\\s*\\{\\s*$");
+  const std::regex block_end("^\\s*\\}\\s*$");
+  bool in_action_with_data = false;
+
+  std::stringstream out;
+  for (const code_t &line : lines) {
+    if (std::regex_match(line, action_with_data)) {
+      in_action_with_data = true;
+    } else if (in_action_with_data && std::regex_match(line, block_end)) {
+      in_action_with_data = false;
+    }
+
+    std::smatch m;
+    if (!in_action_with_data && std::regex_match(line, m, copy) && read_in_pieces.contains(m[3].str()) && widths.contains(m[3].str()) &&
+        widths.at(m[3].str()) <= 32) {
+      out << m[1].str() << "@in_hash { " << m[2].str() << " }\n";
+    } else {
+      out << line << "\n";
+    }
+  }
+  return out.str();
+}
+
+// bf-p4c folds a run of consecutive bare assignments into one table, but a direct action call ends
+// the run (p4c midend/actionSynthesis.cpp), and a stage holds 16 tables. Each register site writes
+// its operand right before executing, so N sites in a row cost N tables of one assignment each.
+// Moved above the executes that neither read nor write what they touch, the assignments form one
+// run. The executes' reads and writes are the identifiers in their action and RegisterAction.
+code_t TofinoSynthesizer::group_assignments_ahead_of_register_executes(const code_t &program) {
+  const std::regex register_action_begin("^\\s*RegisterAction<.*>\\([A-Za-z0-9_]+\\) ([A-Za-z0-9_]+) = \\{\\s*$");
+  const std::regex register_action_end("^\\s*\\};\\s*$");
+  const std::regex exec_action_begin("^\\s*action (regexec_[A-Za-z0-9_]+)\\(\\) \\{\\s*$");
+  const std::regex block_end("^\\s*\\}\\s*$");
+  const std::regex execute_call("([A-Za-z0-9_]+)\\.execute\\(");
+  const std::regex identifier("[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*");
+  const std::regex assignment("^(\\s*)[A-Za-z_][A-Za-z0-9_.]*(?:\\[\\d+:\\d+\\])? = [^;{}]*;\\s*$");
+  const std::regex method_call("\\.[A-Za-z_][A-Za-z0-9_]*\\s*\\(");
+  const std::regex exec_call("^(\\s*)(regexec_[A-Za-z0-9_]+)\\(\\);\\s*$");
+  const std::regex comment("^\\s*//.*$");
+  const std::unordered_set<code_t> keywords{"bit", "int", "bool", "void", "true", "false", "in", "out", "inout", "apply", "value", "out_value"};
+
+  auto identifiers = [&](const code_t &text, std::unordered_set<code_t> &into) {
+    for (std::sregex_iterator it(text.begin(), text.end(), identifier), end; it != end; ++it) {
+      if (!keywords.contains(it->str())) {
+        into.insert(it->str());
+      }
+    }
+  };
+
+  std::vector<code_t> lines;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    lines.push_back(line);
+  }
+
+  std::unordered_map<code_t, code_t> register_action_bodies;
+  std::unordered_map<code_t, code_t> exec_action_bodies;
+  std::optional<code_t> in_register_action;
+  std::optional<code_t> in_exec_action;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (std::regex_match(line, m, register_action_begin)) {
+      in_register_action = m[1].str();
+    } else if (in_register_action && std::regex_match(line, register_action_end)) {
+      in_register_action.reset();
+    } else if (in_register_action) {
+      register_action_bodies[*in_register_action] += line + "\n";
+    } else if (std::regex_match(line, m, exec_action_begin)) {
+      in_exec_action = m[1].str();
+    } else if (in_exec_action && std::regex_match(line, block_end)) {
+      in_exec_action.reset();
+    } else if (in_exec_action) {
+      exec_action_bodies[*in_exec_action] += line + "\n";
+    }
+  }
+
+  std::unordered_map<code_t, std::unordered_set<code_t>> touched_by_exec;
+  for (const auto &[exec, body] : exec_action_bodies) {
+    std::unordered_set<code_t> &touched = touched_by_exec[exec];
+    identifiers(body, touched);
+    for (std::sregex_iterator it(body.begin(), body.end(), execute_call), end; it != end; ++it) {
+      const auto register_action = register_action_bodies.find((*it)[1].str());
+      if (register_action != register_action_bodies.end()) {
+        identifiers(register_action->second, touched);
+      }
+    }
+  }
+
+  std::vector<code_t> out;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (!std::regex_match(line, m, assignment) || std::regex_search(line, method_call)) {
+      out.push_back(line);
+      continue;
+    }
+    const code_t indent = m[1].str();
+    std::unordered_set<code_t> used;
+    identifiers(line, used);
+
+    size_t at         = out.size();
+    size_t insert_at  = out.size();
+    bool crossed_exec = false;
+    while (at > 0) {
+      const code_t &previous = out[at - 1];
+      if (std::regex_match(previous, comment)) {
+        at--;
+        continue;
+      }
+      std::smatch call;
+      if (!std::regex_match(previous, call, exec_call) || call[1].str() != indent) {
+        break;
+      }
+      const auto touched = touched_by_exec.find(call[2].str());
+      if (touched == touched_by_exec.end() ||
+          std::any_of(used.begin(), used.end(), [&](const code_t &name) { return touched->second.contains(name); })) {
+        break;
+      }
+      at--;
+      insert_at    = at;
+      crossed_exec = true;
+    }
+
+    if (crossed_exec) {
+      out.insert(out.begin() + insert_at, line);
+    } else {
+      out.push_back(line);
+    }
+  }
+
+  std::stringstream result;
+  for (const code_t &line : out) {
+    result << line << "\n";
+  }
+  return result.str();
+}
+
+// Recirculations from different points of the program often go on with the same code, but every
+// one gets a code path of its own, and logical tables are counted over all branches of a
+// stage (16 per stage). Code paths whose code is the same up to the names of their own actions and
+// metadata fields are merged: the recirculations that went to the later ones go to the first.
+code_t TofinoSynthesizer::merge_identical_recirculation_code_paths(const code_t &program) {
+  std::vector<code_t> lines;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    lines.push_back(line);
+  }
+
+  const std::regex first_arm("^(\\s*)if \\(hdr\\.recirc\\.code_path == (\\d+)\\) \\{\\s*$");
+  const std::regex next_arm("^(\\s*)\\} else if \\(hdr\\.recirc\\.code_path == (\\d+)\\) \\{\\s*$");
+  const std::regex chain_end("^(\\s*)\\}\\s*$");
+  const std::regex comment("^\\s*//.*$");
+  const std::regex action_decl("^\\s*action ([A-Za-z0-9_]+)\\(([^)]*)\\)\\s*\\{(.*)$");
+  const std::regex field_decl("^\\s*bit<(\\d+)> ([A-Za-z0-9_]+);\\s*$");
+  const std::regex declaration_line("^\\s*(bit<\\d+> |@pa_|action ).*$");
+  const std::regex token("[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*|[0-9][A-Za-z0-9_]*|\\S");
+
+  struct arm_t {
+    code_t code_path;
+    size_t header; // The `if` line; the body runs to the next arm's header.
+    size_t end;
+  };
+  std::vector<arm_t> arms;
+  std::optional<code_t> chain_indent;
+  for (size_t i = 0; i < lines.size(); i++) {
+    std::smatch m;
+    if (!chain_indent) {
+      if (std::regex_match(lines[i], m, first_arm)) {
+        chain_indent = m[1].str();
+        arms.push_back({m[2].str(), i, i});
+      }
+      continue;
+    }
+    if (std::regex_match(lines[i], m, next_arm) && m[1].str() == *chain_indent) {
+      arms.back().end = i;
+      arms.push_back({m[2].str(), i, i});
+    } else if (std::regex_match(lines[i], m, chain_end) && m[1].str() == *chain_indent) {
+      arms.back().end = i;
+      break;
+    }
+  }
+  if (arms.size() < 2 || arms.back().end == arms.back().header) {
+    return program;
+  }
+
+  struct action_t {
+    code_t params;
+    code_t body;
+    size_t first_line;
+    size_t last_line;
+  };
+  std::unordered_map<code_t, action_t> actions;
+  std::unordered_map<code_t, code_t> field_widths;
+  std::unordered_map<code_t, std::vector<size_t>> lines_using;
+  for (size_t i = 0; i < lines.size(); i++) {
+    for (std::sregex_iterator it(lines[i].begin(), lines[i].end(), token), end; it != end; ++it) {
+      lines_using[it->str()].push_back(i);
+    }
+    std::smatch m;
+    if (std::regex_match(lines[i], m, field_decl)) {
+      field_widths["meta." + m[2].str()] = m[1].str();
+    } else if (std::regex_match(lines[i], m, action_decl)) {
+      action_t action{.params = m[2].str(), .body = {}, .first_line = i, .last_line = i};
+      const code_t rest = m[3].str();
+      if (rest.find('}') != code_t::npos) {
+        action.body = rest.substr(0, rest.rfind('}'));
+      } else {
+        while (++i < lines.size() && !std::regex_match(lines[i], chain_end)) {
+          action.body += lines[i] + "\n";
+          for (std::sregex_iterator it(lines[i].begin(), lines[i].end(), token), end; it != end; ++it) {
+            lines_using[it->str()].push_back(i);
+          }
+        }
+        action.last_line = i;
+      }
+      actions[m[1].str()] = action;
+    }
+  }
+
+  const auto tokens = [&](const code_t &text) {
+    std::vector<code_t> found;
+    for (std::sregex_iterator it(text.begin(), text.end(), token), end; it != end; ++it) {
+      found.push_back(it->str());
+    }
+    return found;
+  };
+  const auto arm_tokens = [&](const arm_t &arm) {
+    code_t text;
+    for (size_t i = arm.header + 1; i < arm.end; i++) {
+      if (!std::regex_match(lines[i], comment)) {
+        text += lines[i] + "\n";
+      }
+    }
+    return tokens(text);
+  };
+  const auto is_identifier = [](const code_t &t) { return std::isalpha(static_cast<unsigned char>(t[0])) || t[0] == '_'; };
+
+  const auto equivalent = [&](const arm_t &a, const arm_t &b) {
+    std::unordered_map<code_t, code_t> renamed;
+    std::unordered_map<code_t, code_t> renamed_back;
+    std::vector<std::pair<code_t, code_t>> pending;
+    const auto unify = [&](const std::vector<code_t> &ta, const std::vector<code_t> &tb) {
+      if (ta.size() != tb.size()) {
+        return false;
+      }
+      for (size_t i = 0; i < ta.size(); i++) {
+        if (ta[i] == tb[i]) {
+          continue;
+        }
+        if (!is_identifier(ta[i]) || !is_identifier(tb[i])) {
+          return false;
+        }
+        const auto known      = renamed.find(ta[i]);
+        const auto known_back = renamed_back.find(tb[i]);
+        if (known != renamed.end() || known_back != renamed_back.end()) {
+          if (known == renamed.end() || known->second != tb[i]) {
+            return false;
+          }
+          continue;
+        }
+        renamed[ta[i]]      = tb[i];
+        renamed_back[tb[i]] = ta[i];
+        pending.emplace_back(ta[i], tb[i]);
+      }
+      return true;
+    };
+
+    if (!unify(arm_tokens(a), arm_tokens(b))) {
+      return false;
+    }
+
+    std::unordered_set<size_t> own_lines_a;
+    std::unordered_set<size_t> own_lines_b;
+    for (size_t i = a.header; i < a.end; i++) {
+      own_lines_a.insert(i);
+    }
+    for (size_t i = b.header; i < b.end; i++) {
+      own_lines_b.insert(i);
+    }
+
+    // Only fields of the same width and actions doing the same may differ.
+    for (size_t p = 0; p < pending.size(); p++) {
+      const auto [x, y] = pending[p];
+      if (field_widths.contains(x) && field_widths.contains(y)) {
+        if (field_widths.at(x) != field_widths.at(y)) {
+          return false;
+        }
+      } else if (actions.contains(x) && actions.contains(y)) {
+        const action_t &ax = actions.at(x);
+        const action_t &ay = actions.at(y);
+        if (ax.params != ay.params || !unify(tokens(ax.body), tokens(ay.body))) {
+          return false;
+        }
+        for (size_t i = ax.first_line; i <= ax.last_line; i++) {
+          own_lines_a.insert(i);
+        }
+        for (size_t i = ay.first_line; i <= ay.last_line; i++) {
+          own_lines_b.insert(i);
+        }
+      } else {
+        return false;
+      }
+    }
+
+    // And they must be the code path's own: used nowhere but in it and in each other.
+    const auto own = [&](const code_t &name, const std::unordered_set<size_t> &own_lines) {
+      for (size_t i : lines_using[name]) {
+        if (!own_lines.contains(i) && !std::regex_match(lines[i], declaration_line)) {
+          return false;
+        }
+      }
+      return true;
+    };
+    for (const auto &[x, y] : renamed) {
+      if (!own(x, own_lines_a) || !own(y, own_lines_b)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  std::unordered_map<code_t, code_t> merged_into;
+  std::vector<const arm_t *> kept;
+  std::unordered_set<size_t> dropped_lines;
+  for (const arm_t &arm : arms) {
+    const auto same = std::find_if(kept.begin(), kept.end(), [&](const arm_t *k) { return equivalent(*k, arm); });
+    if (same == kept.end()) {
+      kept.push_back(&arm);
+      continue;
+    }
+    merged_into[arm.code_path] = (*same)->code_path;
+    for (size_t i = arm.header; i < arm.end; i++) {
+      dropped_lines.insert(i);
+    }
+  }
+  if (merged_into.empty()) {
+    return program;
+  }
+
+  const std::regex recirculation("build_recirc_hdr\\((\\d+)\\)");
+  std::stringstream out;
+  for (size_t i = 0; i < lines.size(); i++) {
+    if (dropped_lines.contains(i)) {
+      continue;
+    }
+    std::smatch m;
+    if (std::regex_search(lines[i], m, recirculation) && merged_into.contains(m[1].str())) {
+      out << m.prefix().str() << "build_recirc_hdr(" << merged_into.at(m[1].str()) << ")" << m.suffix().str() << "\n";
+    } else {
+      out << lines[i] << "\n";
+    }
+  }
+
+  // A code path that recirculates again now names the merged one: it may match another itself.
+  return merge_identical_recirculation_code_paths(out.str());
+}
+
+// A decision tree's prediction comes from its table's action data, and copying it into the
+// recirculation header afterwards is one more stage at the end of the pass. When the prediction
+// only ever goes into one slot of the header, and nothing else writes that slot, the table's action
+// writes the slot itself. Writing it ahead of build_recirc_hdr is harmless: on a path that does not
+// recirculate the header is never emitted. Not when the tree is consulted in a recirculated pass,
+// which still reads the slots the previous pass wrote.
+code_t TofinoSynthesizer::write_tree_values_into_recirculation_header(const code_t &program) {
+  std::vector<code_t> lines;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    lines.push_back(line);
+  }
+
+  const std::regex set_value("^(\\s*)action ([A-Za-z0-9_]+_tree)_set_value\\(bit<32> value\\) \\{ ([A-Za-z0-9_]+) = value; \\}\\s*$");
+  const std::regex slot_write("hdr\\.recirc\\.([A-Za-z0-9_]+) = ");
+  const std::regex copy("^\\s*(?:@in_hash \\{ )?hdr\\.recirc\\.([A-Za-z0-9_]+) = ([A-Za-z0-9_]+);(?: \\})?\\s*$");
+  const std::regex recirculated_pass("^(\\s*)if \\(hdr\\.recirc\\.code_path == \\d+\\) \\{\\s*$");
+
+  // The lines of the recirculated passes: the code-path chain.
+  size_t chain_first = lines.size();
+  size_t chain_last  = lines.size();
+  for (size_t i = 0; i < lines.size() && chain_first == lines.size(); i++) {
+    std::smatch m;
+    if (std::regex_match(lines[i], m, recirculated_pass)) {
+      chain_first = i;
+      for (size_t j = i + 1; j < lines.size(); j++) {
+        if (lines[j] == m[1].str() + "}") {
+          chain_last = j;
+          break;
+        }
+      }
+    }
+  }
+
+  // The prediction each tree table's action writes.
+  std::unordered_map<code_t, code_t> table_of_value;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (std::regex_match(line, m, set_value)) {
+      table_of_value[m[3].str()] = m[2].str();
+    }
+  }
+
+  // Every write of each slot, and the slots each prediction is copied into.
+  std::unordered_map<code_t, size_t> slot_writes;
+  std::unordered_map<code_t, std::set<code_t>> slots_of_value;
+  std::unordered_map<code_t, size_t> copies_of_value;
+  for (const code_t &line : lines) {
+    for (std::sregex_iterator it(line.begin(), line.end(), slot_write), end; it != end; ++it) {
+      slot_writes[(*it)[1].str()]++;
+    }
+    std::smatch m;
+    if (std::regex_match(line, m, copy) && table_of_value.contains(m[2].str())) {
+      slots_of_value[m[2].str()].insert(m[1].str());
+      copies_of_value[m[2].str()]++;
+    }
+  }
+
+  std::unordered_map<code_t, code_t> slot_of_value;
+  for (const auto &[value, slots] : slots_of_value) {
+    const code_t &slot = *slots.begin();
+    if (slots.size() != 1 || slot_writes.at(slot) != copies_of_value.at(value)) {
+      continue;
+    }
+    const code_t apply   = table_of_value.at(value) + ".apply();";
+    bool in_recirculated = false;
+    for (size_t i = chain_first; i < chain_last && !in_recirculated; i++) {
+      in_recirculated = lines[i].find(apply) != code_t::npos;
+    }
+    if (!in_recirculated) {
+      slot_of_value[value] = slot;
+    }
+  }
+  if (slot_of_value.empty()) {
+    return program;
+  }
+
+  std::stringstream out;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (std::regex_match(line, m, copy) && slot_of_value.contains(m[2].str()) && slot_of_value.at(m[2].str()) == m[1].str()) {
+      continue;
+    }
+    if (std::regex_match(line, m, set_value) && slot_of_value.contains(m[3].str())) {
+      out << m[1].str() << "action " << m[2].str() << "_set_value(bit<32> value) { " << m[3].str() << " = value; hdr.recirc."
+          << slot_of_value.at(m[3].str()) << " = value; }\n";
+      continue;
+    }
+    out << line << "\n";
+  }
+  return out.str();
 }
 
 code_t TofinoSynthesizer::refine_carried_words(const code_t &program) {
@@ -11105,7 +13064,9 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
   // (time >> k) with k >= 16: the data plane keeps time as ingress_mac_tstamp[47:16] (32 bits
   // of 2^16 ns units, see the parser), so the value is meta.time >> (k - 16); that remaining
   // shift, when `value` is such a shift.
-  const auto time_shift = [&](klee::ref<klee::Expr> value) -> std::optional<u64> {
+  // With k < 16 the value needs the clock's low bits as well (fine_clock_code), and the result is
+  // negative: the 32 bits kept of it are the low ones, what an NF counting 32-bit ticks reads.
+  const auto time_shift = [&](klee::ref<klee::Expr> value) -> std::optional<i64> {
     if (value->getKind() != klee::Expr::LShr || !is_constant(value->getKid(1))) {
       return {};
     }
@@ -11114,10 +13075,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
       return {};
     }
     const u64 shift = solver_toolbox.value_from_expr(value->getKid(1));
-    if (shift < 16) {
-      return {};
-    }
-    return shift - 16;
+    return static_cast<i64>(shift) - 16;
   };
 
   // 1. The steps of the run.
@@ -11263,7 +13221,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
     const var_t var = out_var(*producer, *theirs);
     out_vars.insert({op_id, var});
     if (!module_out.isNull()) {
-      var_t alias(var.name, module_out, module_out->getWidth(), false, var.is_header_field, false);
+      var_t alias(var.name, module_out, std::min<bits_t>(var.size, module_out->getWidth()), false, var.is_header_field, false);
       alias.holds_bytes = var.holds_bytes;
       ingress_vars.insert_back(alias, /*allow_duplicates=*/true);
     }
@@ -11308,7 +13266,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
                                                             : out_var_sized(original.id, original.width);
     out_vars.insert({op_id, var});
     if (!module_out.isNull()) {
-      var_t alias(var.name, module_out, module_out->getWidth(), false, var.is_header_field, false);
+      var_t alias(var.name, module_out, std::min<bits_t>(var.size, module_out->getWidth()), false, var.is_header_field, false);
       alias.holds_bytes = var.holds_bytes;
       ingress_vars.insert_back(alias, /*allow_duplicates=*/true);
     }
@@ -11450,7 +13408,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
       const bool planned = slot_fields.contains(op->get_op_id());
       if (std::optional<var_t> held =
               tofino_ctx->is_shared_compute_action(op->get_action_id()) || planned ? std::nullopt : ingress_vars.get(op->get_value())) {
-        var_t alias(held->name, op->get_out(), op->get_out()->getWidth(), false, held->is_header_field, false);
+        var_t alias(held->name, op->get_out(), std::min<bits_t>(held->size, op->get_out()->getWidth()), false, held->is_header_field, false);
         alias.holds_bytes = held->holds_bytes;
         ingress_vars.insert_back(alias, /*allow_duplicates=*/true);
         continue;
@@ -11497,7 +13455,12 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
       if (found_it == out_vars.end() || reused_op_ids.contains(op->get_op_id()) || computed_by_a_called_action(op->get_op_id())) {
         continue; // Aliased, or computed by another path's action.
       }
-      if (const std::optional<u64> shift = time_shift(op->get_value())) {
+      if (const std::optional<i64> shift = time_shift(op->get_value()); shift && *shift < 0) {
+        ops.push_back(
+            {op->get_action_id(), op->get_op_id(), found_it->second.name + " = " + fine_clock_code(*shift + 16, 32) + ";", /*in_hash=*/true});
+        break;
+      }
+      if (const std::optional<i64> shift = time_shift(op->get_value())) {
         // The copy of the clock reads it through the hash unit, as the ground truth does: an ALU
         // op reading the intrinsic's metadata field counts one PHV source per slice once the hash
         // chain the clock feeds has cut its destination into slices (Tofino::copies_clock).
@@ -11742,6 +13705,9 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
         const bool partial_callers = run.after_passes;
         if (partial_callers ? (first_called == action_ids.end() || *first_called != action_id) : run.actions.front() != action_id) {
           continue;
+        }
+        if (run.before_join) {
+          continue; // called ahead of the If
         }
         ingress_apply.indent();
         if (!run.flag.empty()) {

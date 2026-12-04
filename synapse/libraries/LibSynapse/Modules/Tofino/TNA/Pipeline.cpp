@@ -2,6 +2,7 @@
 #include <LibSynapse/Modules/Tofino/TNA/SimplePlacer.h>
 #include <LibSynapse/Modules/Tofino/TNA/SolverPlacer.h>
 #include <LibCore/Debug.h>
+#include <LibSynapse/SpeculationScope.h>
 #include <LibSynapse/Walk.h>
 #include <algorithm>
 #include <iostream>
@@ -57,7 +58,7 @@ void Pipeline::dump(std::ostream &os) const {
   ss << "====================== TNA Pipeline ======================\n";
 
   for (const Stage &stage : resources->stages) {
-    if (stage.data_structures.empty()) {
+    if (stage.data_structures->empty()) {
       continue;
     }
 
@@ -114,7 +115,7 @@ void Pipeline::dump(std::ostream &os) const {
     ss << "(" << xbar_usage << "%)";
     ss << "\n";
 
-    std::vector<DS_ID> sorted_ds_ids(stage.data_structures.begin(), stage.data_structures.end());
+    std::vector<DS_ID> sorted_ds_ids(stage.data_structures->begin(), stage.data_structures->end());
     std::sort(sorted_ds_ids.begin(), sorted_ds_ids.end());
 
     ss << "Objs: [";
@@ -151,7 +152,7 @@ void Pipeline::dump_placements(std::ostream &os) const {
 
 int Pipeline::get_placed_stage(DS_ID ds_id) const {
   auto it = std::find_if(resources->stages.begin(), resources->stages.end(),
-                         [ds_id](const Stage &stage) { return stage.data_structures.find(ds_id) != stage.data_structures.end(); });
+                         [ds_id](const Stage &stage) { return stage.data_structures->contains(ds_id); });
 
   if (it != resources->stages.end()) {
     return it->stage_id;
@@ -187,6 +188,81 @@ bool Pipeline::detect_changes_to_already_placed_data_structure(const DS *ds, con
   return change;
 }
 
+// The dependencies a structure that is placed already meets with again, where the program
+// reaches it from another place, less the ones it is already known to wait for and itself.
+std::unordered_set<DS_ID> Pipeline::new_dependencies(const DS *ds, const std::unordered_set<DS_ID> &deps) const {
+  const auto request_it =
+      std::find_if(placement_requests->begin(), placement_requests->end(), [ds](const PlacementRequest &request) { return request.ds == ds->id; });
+  assert(request_it != placement_requests->end() && "Not placed yet");
+
+  std::unordered_set<DS_ID> own{ds->id};
+  for (const std::unordered_set<const DS *> &primitives : ds->get_internal_primitive()) {
+    for (const DS *primitive : primitives) {
+      own.insert(primitive->id);
+    }
+  }
+
+  std::unordered_set<DS_ID> fresh;
+  for (const DS_ID &dep : deps) {
+    if (!own.contains(dep) && !request_it->deps->contains(dep)) {
+      fresh.insert(dep);
+    }
+  }
+  return fresh;
+}
+
+// A structure is in one place of the pipeline however many places of the program use it, so it
+// has to come after what each of them waits for. Reached again with dependencies that end at or
+// after its stage, it is placed again, later, and what depends on it follows. When that cannot be
+// done the plan has to reach it some other way, in another pass.
+std::vector<PlacementRequest> Pipeline::requests_delaying(const DS *ds, const std::unordered_set<DS_ID> &deps) const {
+  // An action shared by several paths is moved by the code that shares it (Pipeline::delay).
+  if (ds->type == DSType::ComputeAction) {
+    return {};
+  }
+
+  // A speculation asks from where the plan stands now about a node far ahead: what that node will
+  // wait for is not known yet. The question is settled when the node is reached.
+  if (SpeculationScope::active()) {
+    return {};
+  }
+
+  const std::unordered_set<DS_ID> fresh = new_dependencies(ds, deps);
+  if (fresh.empty()) {
+    return std::vector<PlacementRequest>{};
+  }
+
+  int first_stage = -1;
+  for (const std::unordered_set<const DS *> &primitives : ds->get_internal_primitive()) {
+    for (const DS *primitive : primitives) {
+      const int stage = get_placed_stage(primitive->id);
+      first_stage     = first_stage < 0 ? stage : std::min(first_stage, stage);
+    }
+  }
+  const int soonest_stage = get_soonest_stage_satisfying_all_dependencies(fresh);
+  if (soonest_stage >= 0 && soonest_stage <= first_stage) {
+    return std::vector<PlacementRequest>{};
+  }
+
+  std::vector<PlacementRequest> requests = *placement_requests;
+  for (PlacementRequest &request : requests) {
+    if (request.ds == ds->id) {
+      std::unordered_set<DS_ID> all = *request.deps;
+      all.insert(fresh.begin(), fresh.end());
+      request.deps = std::make_shared<const std::unordered_set<DS_ID>>(all);
+    }
+  }
+  return requests;
+}
+
+PlacementStatus Pipeline::can_reach_again(const DS *ds, const std::unordered_set<DS_ID> &deps) const {
+  const std::vector<PlacementRequest> requests = requests_delaying(ds, deps);
+  if (requests.empty()) {
+    return PlacementStatus::Success;
+  }
+  return SimplePlacer::replay_requests(*this, requests).status;
+}
+
 int Pipeline::get_soonest_stage_satisfying_all_dependencies(const std::unordered_set<DS_ID> &deps) const {
   if (deps.empty()) {
     return 0;
@@ -211,18 +287,30 @@ int Pipeline::get_soonest_stage_satisfying_all_dependencies(const std::unordered
     return 0;
   }
 
+  // After the last stage any dependency of this gress occupies: a table too large for one stage
+  // goes on in the following ones, and its result is there only once the last of them has matched.
+  // A stage also holds the other gress's structures, which are done by then whatever their stage.
+  std::unordered_set<DS_ID> own_gress_deps;
+  for (const DS_ID &dep : deps) {
+    if (!cummulative_ds.contains(dep)) {
+      own_gress_deps.insert(dep);
+    }
+  }
+
   int soonest_stage_id = -1;
 
   for (const Stage &stage : resources->stages) {
-    cummulative_ds.insert(stage.data_structures.begin(), stage.data_structures.end());
+    cummulative_ds.insert(stage.data_structures->begin(), stage.data_structures->end());
 
-    bool all_dependencies_are_satisfied =
-        std::all_of(deps.begin(), deps.end(), [&cummulative_ds](DS_ID dep) { return cummulative_ds.find(dep) != cummulative_ds.end(); });
-
-    if (all_dependencies_are_satisfied) {
+    if (std::any_of(own_gress_deps.begin(), own_gress_deps.end(), [&stage](DS_ID dep) { return stage.data_structures->contains(dep); })) {
       soonest_stage_id = stage.stage_id + 1;
-      break;
     }
+  }
+
+  const bool all_dependencies_are_satisfied =
+      std::all_of(deps.begin(), deps.end(), [&cummulative_ds](DS_ID dep) { return cummulative_ds.find(dep) != cummulative_ds.end(); });
+  if (!all_dependencies_are_satisfied) {
+    soonest_stage_id = -1;
   }
 
   if (soonest_stage_id >= static_cast<int>(resources->stages.size())) {
@@ -235,6 +323,17 @@ int Pipeline::get_soonest_stage_satisfying_all_dependencies(const std::unordered
 void Pipeline::place(const DS *ds, const std::unordered_set<DS_ID> &deps) {
   const bool duplicated_request = already_requested(ds->id);
   if (duplicated_request && !detect_changes_to_already_placed_data_structure(ds, deps)) {
+    const std::vector<PlacementRequest> requests = requests_delaying(ds, deps);
+    if (!requests.empty()) {
+      const PlacementResult result = SimplePlacer::replay_requests(*this, requests);
+      // The caller asked can_place() from the plan it had; the plan it places into may hold more
+      // (its own module's steps). Where the two disagree the structure stays where it is.
+      if (result.status != PlacementStatus::Success) {
+        return;
+      }
+      resources.set(*result.resources);
+      placement_requests.set(requests);
+    }
     return;
   }
 
@@ -345,7 +444,7 @@ PlacementStatus Pipeline::can_place(const DS *ds, const std::unordered_set<DS_ID
   }
 
   if (already_requested(ds->id) && !detect_changes_to_already_placed_data_structure(ds, deps)) {
-    return PlacementStatus::Success;
+    return can_reach_again(ds, deps);
   }
 
   return find_placements(ds, deps).status;
@@ -359,7 +458,7 @@ PlacementStatus Pipeline::can_place_fast(const DS *ds, const std::unordered_set<
   }
 
   if (already_requested(ds->id) && !detect_changes_to_already_placed_data_structure(ds, deps)) {
-    return PlacementStatus::Success;
+    return can_reach_again(ds, deps);
   }
 
   return SimplePlacer::find_placements(*this, ds, deps).status;

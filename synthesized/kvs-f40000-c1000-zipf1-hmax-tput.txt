@@ -7,19 +7,19 @@ Args:
   Profile file:       kvs-f40000-c1000-zipf1.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,698'000'000,49,-4,-11'829'168,0>
+  Score: <0,698'000'000,49,-5,-11'829'168,0>
   Tput: 491.49 Gbps (698.13 Mpps)
   Spec: 491.49 Gbps (698.13 Mpps)
   Recirculations: 0
   BDD Progress: 49 / 50
-  Stages: 4
+  Stages: 5
   Memory Usage: 11829168 bits
 
 Stateful Implementations:
@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::HHTable
 
 Search Metadata:
-  Elapsed time:       6 seconds
+  Elapsed time:       7 seconds
   Steps:              49
   Backtracks:         0
   Search space size:  171
@@ -103,9 +103,9 @@ Search Metadata:
     Node 52: 2
 
 Global Stats:
-  Num phase 1 speculations: 8'040 (100%)
-  Num phase 2 speculations: 166 (2.06468%)
-  Num speculated modules:   94'338
+  Num phase 1 speculations: 8'045 (100%)
+  Num phase 2 speculations: 166 (2.06339%)
+  Num speculated modules:   94'393
   Num EPs generated:        171
 
 Switch placement:
@@ -116,10 +116,10 @@ Stage 0
 SRAM: 36'844/1'310'720 B (2.81097%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
+Logical IDs: 3/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 6/128 B (4.6875%)
-Objs: [hh_table_1249835474944_table_13,ingress_port_to_nf_dev]
+Objs: [compute_forward_57,hh_table_1249835474944_table_13,ingress_port_to_nf_dev]
 -------------------------------------
 -------------------------------------
 Stage 1
@@ -146,10 +146,20 @@ Stage 3
 SRAM: 49'152/1'310'720 B (3.75%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
-Logical IDs: 2/16
+Logical IDs: 15/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [vector_register_1251982962688_0]
+Objs: [compute_forward_22,compute_forward_37,compute_forward_46,compute_forward_52,compute_rewrite_18,compute_rewrite_33,compute_rewrite_42,compute_rewrite_43,compute_rewrite_44,compute_rewrite_45,compute_rewrite_49,compute_rewrite_50,compute_rewrite_51,vector_register_1251982962688_0]
+-------------------------------------
+-------------------------------------
+Stage 4
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_rewrite_48]
 -------------------------------------
 ==========================================================
 ========================================================

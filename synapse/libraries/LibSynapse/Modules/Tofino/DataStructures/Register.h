@@ -9,7 +9,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-
 namespace LibSynapse {
 namespace Tofino {
 
@@ -24,6 +23,11 @@ enum class RegisterActionType {
   Increment,
   Decrement,
   AddValue,
+  // value = value + x, handing back what the cell held.
+  AddValueAndReturnOldValue,
+  // value = min/max(value, x), handing back the new cell.
+  MinValue,
+  MaxValue,
   SetToOne,
   SetToOneAndReturnOldValue,
   ConditionalSetToOneAndReturnOldValue,
@@ -55,6 +59,9 @@ const std::unordered_map<RegisterActionType, RegisterActionOutValueSize> registe
     {RegisterActionType::ConditionalSetToOneAndReturnOldValue, RegisterActionOutValueSize::SameAsStoredValue},
     {RegisterActionType::IncrementAndReturnNewValue, RegisterActionOutValueSize::SameAsStoredValue},
     {RegisterActionType::AddValue, RegisterActionOutValueSize::SameAsStoredValue},
+    {RegisterActionType::AddValueAndReturnOldValue, RegisterActionOutValueSize::SameAsStoredValue},
+    {RegisterActionType::MinValue, RegisterActionOutValueSize::SameAsStoredValue},
+    {RegisterActionType::MaxValue, RegisterActionOutValueSize::SameAsStoredValue},
     {RegisterActionType::ConditionalIncrementAndReturnOldValue, RegisterActionOutValueSize::SameAsStoredValue},
     {RegisterActionType::ReadConditionalWrite, RegisterActionOutValueSize::SameAsStoredValue},
     {RegisterActionType::ReadConditionalWriteReturnOther, RegisterActionOutValueSize::SameAsStoredValue},
@@ -72,6 +79,10 @@ struct Register : public DS {
   bits_t index_size;
   bits_t value_size;
   std::unordered_set<RegisterActionType> actions;
+  // The places the program accesses the register from. bf-p4c makes a table of each (an action
+  // executing it, called from the apply block), all in the register's stage, and a stage holds
+  // 16 tables.
+  u32 sites = 1;
 
   Register(const tna_properties_t &properties, DS_ID id, u32 capacity, bits_t index_size, bits_t value_size,
            const std::unordered_set<RegisterActionType> &actions);

@@ -47,6 +47,9 @@ VISIT_BRANCH(Tofino::ParserCondition)
 SHOW_MODULE_NAME(Tofino::ParserReject)
 SHOW_MODULE_NAME(Tofino::SendToController)
 SHOW_MODULE_NAME(Tofino::LPMLookup)
+SHOW_MODULE_NAME(Tofino::CacheTableLookup)
+SHOW_MODULE_NAME(Tofino::CacheTablePut)
+SHOW_MODULE_NAME(Tofino::DecisionTreePredict)
 SHOW_MODULE_NAME(Tofino::DnsGetResponse)
 SHOW_MODULE_NAME(Tofino::Drop)
 SHOW_MODULE_NAME(Tofino::Broadcast)
@@ -61,6 +64,8 @@ SHOW_MODULE_NAME(Tofino::Crc32HasherHash)
 SHOW_MODULE_NAME(Tofino::VectorIncOrSwap)
 SHOW_MODULE_NAME(Tofino::Divide)
 SHOW_MODULE_NAME(Tofino::CountTrailingZeros)
+SHOW_MODULE_NAME(Tofino::ApproximateSquare)
+SHOW_MODULE_NAME(Tofino::MinMax)
 SHOW_MODULE_NAME(Tofino::FindFirstSetBit)
 SHOW_MODULE_NAME(Tofino::PowerOfTwo)
 SHOW_MODULE_NAME(Tofino::Ln)
@@ -272,6 +277,37 @@ EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino
   label_builder << "(";
   label_builder << "id=" << id << ", ";
   label_builder << "obj=" << obj;
+  label_builder << ")";
+
+  function_call(ep_node, bdd_node, target, label_builder.str());
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) {
+  std::stringstream label_builder;
+
+  const BDDNode *bdd_node = node->get_node();
+  const TargetType target = node->get_target();
+
+  label_builder << "Vector Register Modify\n";
+  label_builder << "(";
+  label_builder << "id=" << node->get_id() << ", ";
+  label_builder << "obj=" << node->get_obj() << ", ";
+  switch (node->get_kind()) {
+  case Tofino::RegisterModificationKind::Add:
+    label_builder << "add";
+    break;
+  case Tofino::RegisterModificationKind::Min:
+    label_builder << "min";
+    break;
+  case Tofino::RegisterModificationKind::Max:
+    label_builder << "max";
+    break;
+  case Tofino::RegisterModificationKind::Write:
+    label_builder << "write";
+    break;
+  }
   label_builder << ")";
 
   function_call(ep_node, bdd_node, target, label_builder.str());

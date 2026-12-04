@@ -15,4 +15,6 @@
 #include "fcfs_cached_set.h"
 #include "meter.h"
 #include "lpm.h"
+#include "cache_table.h"
+#include "decision_tree_tables.h"
 #include "dns_name_lpm.h"

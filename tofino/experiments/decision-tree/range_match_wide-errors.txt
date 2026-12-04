@@ -1,0 +1,4 @@
+error: : Currently in p4c, the table tree_0 cannot perform a range match on key ingress::hdr.f.f5 as the key does not fit in under 5 PHV nibbles
+error: : Currently in p4c, the table tree_0 cannot perform a range match on key ingress::hdr.f.f6 as the key does not fit in under 5 PHV nibbles
+Number of errors exceeded set maximum of 1
+2 errors, 2 warnings generated.

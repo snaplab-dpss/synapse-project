@@ -28,6 +28,25 @@ inline std::vector<table_entry_t> count_trailing_zeros_entries(bits_t in_width) 
   return entries;
 }
 
+// approximate_square: the square of the value with all but its `significant_bits` most significant
+// bits cleared (libnf's approximate_square), in the value's width. A value short enough to keep
+// all its bits is matched exactly; a longer one by its kept bits, whatever the rest.
+inline std::vector<table_entry_t> approximate_square_entries(bits_t in_width, u64 significant_bits) {
+  std::vector<table_entry_t> entries;
+  const u64 all = in_width >= 64 ? ~0ull : ((1ull << in_width) - 1);
+  for (bits_t bits = 1; bits <= in_width && bits <= 64; bits++) {
+    const bits_t dropped = bits > significant_bits ? bits - significant_bits : 0;
+    const bits_t kept    = bits - dropped;
+    // The kept bits start with the value's top bit; everything above it is zero.
+    for (u64 top = 1ull << (kept - 1); top < (1ull << kept); top++) {
+      const u64 value = top << dropped;
+      const u64 mask  = all & ~((1ull << dropped) - 1);
+      entries.push_back({value, mask, (value * value) & all});
+    }
+  }
+  return entries;
+}
+
 // find_first_set_bit: same leading-bit patterns as ctz, but the value is the
 // 1-indexed position (k + 1). No match -> 0 (the default action).
 inline std::vector<table_entry_t> find_first_set_bit_entries(bits_t in_width) {

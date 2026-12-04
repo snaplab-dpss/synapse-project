@@ -1,14 +1,14 @@
 {
   "bdd": "smartcookie.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 2484,
-    "num_phase1_speculations": 142353,
-    "num_phase2_speculations": 4125,
-    "num_speculated_modules": 2093344,
-    "time_per_instantiation_us": 187,
-    "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 466175,
-    "total_time_spent_speculating_us": 710598
+    "num_execution_plans_generated": 2489,
+    "num_phase1_speculations": 159552,
+    "num_phase2_speculations": 4123,
+    "num_speculated_modules": 2279746,
+    "time_per_instantiation_us": 210,
+    "time_per_speculation_us": 61,
+    "total_time_spent_generating_execution_plans_us": 524795,
+    "total_time_spent_speculating_us": 140414663
   },
   "heuristic": {
     "meta": [
@@ -1223,11 +1223,11 @@
         "node_id": 213
       },
       {
-        "avg": 2.0,
+        "avg": 3.0,
         "node_id": 197
       },
       {
-        "avg": 3.0,
+        "avg": 2.0,
         "node_id": 187
       },
       {
@@ -1255,7 +1255,7 @@
         "node_id": 212
       },
       {
-        "avg": 2.0,
+        "avg": 7.0,
         "node_id": 209
       },
       {
@@ -1355,7 +1355,7 @@
         "node_id": 361
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 204
       },
       {
@@ -1383,7 +1383,7 @@
         "node_id": 266
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 186
       },
       {
@@ -1407,7 +1407,7 @@
         "node_id": 198
       },
       {
-        "avg": 3.0,
+        "avg": 5.0,
         "node_id": 205
       },
       {
@@ -1447,7 +1447,7 @@
         "node_id": 356
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 229
       },
       {
@@ -1459,7 +1459,7 @@
         "node_id": 265
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 185
       },
       {
@@ -1495,11 +1495,11 @@
         "node_id": 360
       },
       {
-        "avg": 3.0,
+        "avg": 2.0,
         "node_id": 230
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 201
       },
       {
@@ -1515,7 +1515,7 @@
         "node_id": 184
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 202
       },
       {
@@ -1551,11 +1551,11 @@
         "node_id": 273
       },
       {
-        "avg": 5.0,
+        "avg": 3.0,
         "node_id": 206
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 210
       },
       {
@@ -1615,7 +1615,7 @@
         "node_id": 274
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 207
       },
       {
@@ -1659,7 +1659,7 @@
         "node_id": 208
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 203
       },
       {
@@ -2028,13 +2028,13 @@
       }
     ],
     "backtracks": 1,
-    "branching_factor": 2.6984649122807016,
-    "elapsed_time_seconds": 162,
+    "branching_factor": 2.7094298245614037,
+    "elapsed_time_seconds": 164,
     "finished_eps": 1,
-    "log10_design_space": 111,
-    "ss_size": 2484,
+    "log10_design_space": 112,
+    "ss_size": 2489,
     "steps": 490,
-    "unfinished_eps": 1994
+    "unfinished_eps": 1999
   },
   "seed": 0,
   "targets_config_file": "tofino2-smartcookie.toml",

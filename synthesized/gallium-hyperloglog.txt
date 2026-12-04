@@ -7,8 +7,8 @@ Args:
   Profile file:       hyperloglog-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
@@ -24,7 +24,7 @@ Stateful Implementations:
   1249835474944: Controller::Vector
 
 Search Metadata:
-  Elapsed time:       0 seconds
+  Elapsed time:       1 seconds
   Steps:              84
   Backtracks:         0
   Search space size:  156
@@ -119,9 +119,9 @@ Search Metadata:
     Node 61: 0
 
 Global Stats:
-  Num phase 1 speculations: 275 (100%)
-  Num phase 2 speculations: 4 (1.45455%)
-  Num speculated modules:   6'212
+  Num phase 1 speculations: 2'062 (100%)
+  Num phase 2 speculations: 15 (0.727449%)
+  Num speculated modules:   44'032
   Num EPs generated:        156
 
 Switch placement:
@@ -145,7 +145,7 @@ MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [find_first_set_bit_7]
+Objs: [find_first_set_bit_9063044a_0]
 -------------------------------------
 ==========================================================
 ========================================================

@@ -7,19 +7,19 @@ Args:
   Profile file:       psd-f40000-c100000-zipf0_8.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,590'000'000,73,-11,-17'029'376,0>
+  Score: <0,590'000'000,73,-12,-17'029'376,0>
   Tput: 415.65 Gbps (590.41 Mpps)
   Spec: 415.65 Gbps (590.41 Mpps)
   Recirculations: 0
   BDD Progress: 73 / 82
-  Stages: 11
+  Stages: 12
   Memory Usage: 17029376 bits
 
 Stateful Implementations:
@@ -31,7 +31,7 @@ Stateful Implementations:
   1246614245376: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       12 seconds
+  Elapsed time:       11 seconds
   Steps:              74
   Backtracks:         0
   Search space size:  225
@@ -129,9 +129,9 @@ Search Metadata:
     Node 163: 3
 
 Global Stats:
-  Num phase 1 speculations: 14'250 (100%)
-  Num phase 2 speculations: 159 (1.11579%)
-  Num speculated modules:   179'572
+  Num phase 1 speculations: 17'070 (100%)
+  Num phase 2 speculations: 159 (0.931459%)
+  Num speculated modules:   210'338
   Num EPs generated:        225
 
 Switch placement:
@@ -192,7 +192,7 @@ Stage 5
 SRAM: 278'528/1'310'720 B (21.25%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 278'528/786'432 B (35.4167%)
-Logical IDs: 2/16
+Logical IDs: 3/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1251982962688_0]
@@ -246,6 +246,16 @@ Logical IDs: 3/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 12/128 B (9.375%)
 Objs: [vector_table_1253056708608_161,vector_table_1253056708608_186,vector_table_1253056708608_192]
+-------------------------------------
+-------------------------------------
+Stage 11
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_166,compute_forward_191,compute_forward_197]
 -------------------------------------
 ==========================================================
 ========================================================

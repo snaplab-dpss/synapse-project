@@ -51,6 +51,9 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::ChecksumUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MapTableLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::LPMLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTableLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CacheTablePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DecisionTreePredict *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::DnsGetResponse *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MapSetTableLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::GuardedMapTableLookup *node) override final;
@@ -59,6 +62,7 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorTableLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalIncrement *node) override final;
@@ -67,6 +71,8 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorIncOrSwap *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Divide *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CountTrailingZeros *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::ApproximateSquare *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MinMax *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FindFirstSetBit *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::PowerOfTwo *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Ln *node) override final;
@@ -142,6 +148,8 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::HashObj *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::FindFirstSetBit *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CountTrailingZeros *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::ApproximateSquare *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::Max *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::Min *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::PowerOfTwo *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::Divide *node) override final;
@@ -178,6 +186,18 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::LPMLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTableLookup *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCacheTablePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CacheGet *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::CachePut *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreeFromFile *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneDecisionTreePredict *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorFreeIndex *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCMSAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCMSQuery *node) override final;

@@ -38,6 +38,12 @@ void VectorRegister::add_register_action(RegisterActionType action_type) {
   }
 }
 
+void VectorRegister::set_sites(u32 sites) {
+  for (Register &reg : regs) {
+    reg.sites = sites;
+  }
+}
+
 DS *VectorRegister::clone() const { return new VectorRegister(*this); }
 
 void VectorRegister::debug() const {

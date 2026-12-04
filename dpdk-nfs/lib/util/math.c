@@ -1,6 +1,7 @@
 #include "math.h"
 
 #include <stdint.h>
+#include <string.h>
 
 unsigned hash_obj(void *obj, unsigned size_bytes) {
   unsigned hash = 0;
@@ -19,11 +20,25 @@ unsigned hash_obj(void *obj, unsigned size_bytes) {
   return hash;
 }
 
+unsigned hash_obj_symmetric(void *obj, unsigned size_bytes, const struct symmetric_pair *pairs, unsigned pair_count) {
+  uint8_t folded[size_bytes];
+  memcpy(folded, obj, size_bytes);
+  for (unsigned i = 0; i < pair_count; i++) {
+    for (unsigned j = 0; j < pairs[i].size; j++) {
+      folded[pairs[i].offset_a + j] ^= folded[pairs[i].offset_b + j];
+      folded[pairs[i].offset_b + j] = 0;
+    }
+  }
+  return hash_obj(folded, size_bytes);
+}
+
 unsigned count_trailing_zeros(unsigned x) { return x == 0 ? 32 : __builtin_ctz(x); }
 
 unsigned find_first_set_bit(unsigned x) { return x == 0 ? 0 : (unsigned)__builtin_ctz(x) + 1; }
 
 unsigned min(unsigned a, unsigned b) { return a < b ? a : b; }
+
+unsigned max(unsigned a, unsigned b) { return a > b ? a : b; }
 
 unsigned rotate_left(unsigned x, unsigned n) {
   n &= 31;
@@ -33,6 +48,13 @@ unsigned rotate_left(unsigned x, unsigned n) {
 unsigned power_of_two(unsigned exponent) { return 1u << exponent; }
 
 unsigned divide(unsigned numerator, unsigned denominator) { return denominator == 0 ? 0 : numerator / denominator; }
+
+unsigned approximate_square(unsigned x, unsigned significant_bits) {
+  unsigned bits    = x == 0 ? 0 : 32 - (unsigned)__builtin_clz(x);
+  unsigned dropped = bits > significant_bits ? bits - significant_bits : 0;
+  unsigned kept    = (x >> dropped) << dropped;
+  return kept * kept;
+}
 
 unsigned ln(unsigned x, unsigned scale) { return x == 0 ? 0 : (unsigned)(__builtin_log((double)x) * scale); }
 

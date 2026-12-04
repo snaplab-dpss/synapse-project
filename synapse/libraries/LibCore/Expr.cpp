@@ -2745,4 +2745,97 @@ bool is_condition_from_symbol(klee::ref<klee::Expr> condition, const std::string
   return true;
 }
 
+namespace {
+
+bits_t bits_of(u64 value) {
+  bits_t bits = 0;
+  while (value != 0) {
+    bits++;
+    value >>= 1;
+  }
+  return bits;
+}
+
+} // namespace
+
+bits_t max_value_bits(klee::ref<klee::Expr> value) {
+  const bits_t width = value->getWidth();
+
+  switch (value->getKind()) {
+  case klee::Expr::Constant:
+    return bits_of(solver_toolbox.value_from_expr(value));
+  case klee::Expr::ZExt:
+    return max_value_bits(value->getKid(0));
+  case klee::Expr::Concat: {
+    // The high part first: while it is zero, the value is the low part's.
+    klee::ref<klee::Expr> high = value->getKid(0);
+    klee::ref<klee::Expr> low  = value->getKid(1);
+    if (max_value_bits(high) == 0) {
+      return max_value_bits(low);
+    }
+    return low->getWidth() + max_value_bits(high);
+  }
+  case klee::Expr::And:
+    return std::min(max_value_bits(value->getKid(0)), max_value_bits(value->getKid(1)));
+  case klee::Expr::AShr:
+    // Of a value with a clear sign bit, the logical shift; anything else can take every bit.
+    if (value->getKid(0)->getKind() != klee::Expr::ZExt) {
+      return width;
+    }
+    [[fallthrough]];
+  case klee::Expr::LShr: {
+    if (is_constant(value->getKid(1))) {
+      const u64 shift     = solver_toolbox.value_from_expr(value->getKid(1));
+      const bits_t before = max_value_bits(value->getKid(0));
+      return shift >= before ? 0 : before - shift;
+    }
+    return width;
+  }
+  case klee::Expr::Extract: {
+    const klee::ExtractExpr *extract = llvm::dyn_cast<klee::ExtractExpr>(value.get());
+    if (extract->offset == 0) {
+      return std::min<bits_t>(width, max_value_bits(value->getKid(0)));
+    }
+    return width;
+  }
+  default:
+    return width;
+  }
+}
+
+klee::ref<klee::Expr> resize_expr(klee::ref<klee::Expr> value, bits_t width) {
+  if (value->getWidth() > width) {
+    return klee::ExtractExpr::create(value, 0, width);
+  }
+  if (value->getWidth() < width) {
+    return klee::ZExtExpr::create(value, width);
+  }
+  return value;
+}
+
+klee::ref<klee::Expr> strip_width_casts(klee::ref<klee::Expr> value) {
+  while (true) {
+    const klee::Expr::Kind kind = value->getKind();
+    const bool low_bits         = kind == klee::Expr::Extract && llvm::dyn_cast<klee::ExtractExpr>(value.get())->offset == 0;
+    if (kind != klee::Expr::ZExt && kind != klee::Expr::SExt && !low_bits) {
+      return value;
+    }
+    value = value->getKid(0);
+  }
+}
+
+bool expr_reads_symbol(klee::ref<klee::Expr> expr, const std::string &symbol) { return symbol_t::get_symbols_names(expr).contains(symbol); }
+
+bool has_subexpr_equal_to(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> value) {
+  if (expr->getWidth() == value->getWidth() && solver_toolbox.are_exprs_always_equal(expr, value)) {
+    return true;
+  }
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    if (has_subexpr_equal_to(expr->getKid(i), value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace LibCore

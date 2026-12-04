@@ -7,8 +7,8 @@ Args:
   Profile file:       hhh-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
@@ -96,9 +96,9 @@ Search Metadata:
     Node 162: 0
 
 Global Stats:
-  Num phase 1 speculations: 21'392 (100%)
-  Num phase 2 speculations: 379 (1.77169%)
-  Num speculated modules:   177'897
+  Num phase 1 speculations: 26'082 (100%)
+  Num phase 2 speculations: 387 (1.48378%)
+  Num speculated modules:   223'688
   Num EPs generated:        203
 
 Switch placement:
@@ -106,23 +106,13 @@ Switch placement:
 ====================== TNA Pipeline ======================
 -------------------------------------
 Stage 0
-SRAM: 720/1'310'720 B (0.0549316%)
-TCAM: 0/67'584 B (0%)
-MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
-Hash Dist Units: 0/6
-Exact Match Crossbar: 6/128 B (4.6875%)
-Objs: [ingress_port_to_nf_dev,vector_table_1246077374464_157]
--------------------------------------
--------------------------------------
-Stage 1
-SRAM: 33'856/1'310'720 B (2.58301%)
+SRAM: 34'576/1'310'720 B (2.63794%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 33'856/786'432 B (4.30501%)
-Logical IDs: 4/16
+Logical IDs: 7/16
 Hash Dist Units: 0/6
-Exact Match Crossbar: 8/128 B (6.25%)
-Objs: [vector_register_1249835474944_0,vector_register_1252519837696_0]
+Exact Match Crossbar: 14/128 B (10.9375%)
+Objs: [compute_forward_190,ingress_port_to_nf_dev,vector_register_1249835474944_0,vector_register_1252519837696_0,vector_table_1246077374464_157]
 -------------------------------------
 ==========================================================
 ========================================================

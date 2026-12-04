@@ -20,6 +20,13 @@ struct handoff_layout_t {
   // is another clock and the values the data plane computed from its own time (a cookie's ticks)
   // would not match those the controller recomputes.
   bool ships_time = false;
+  // Whether it also carries the 16 bits below those (ingress_mac_tstamp[15:0]), next: an NF that
+  // reads its clock finer than 65 us needs them on the controller as well.
+  bool ships_time_low = false;
+  // Padding bits before each field after the cpu header's fixed part (time, time_low, then the
+  // shipped values, in order), so that every field starts at a multiple of its width, as bf-p4c
+  // splits a misaligned field and a stateful ALU's output cannot always be split that way.
+  std::vector<bits_t> cpu_field_padding;
   std::vector<std::pair<std::string, unsigned>> state_words;                                  // (word, width in bits)
   std::unordered_map<ep_node_id_t, std::unordered_map<std::string, std::string>> symbol_word; // hand-off -> symbol -> word
   // Symbols the data plane ships as a P4 bool: the word holds one meaningful bit, its least

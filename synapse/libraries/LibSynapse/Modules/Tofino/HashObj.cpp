@@ -19,7 +19,10 @@ struct hash_data_t {
   DS_ID hash_id;
   std::vector<bits_t> keys;
   bits_t size;
+  std::vector<LibBDD::symmetric_pair_t> symmetric_pairs;
 };
+
+bool is_hash_obj(const call_t &call) { return call.function_name == "hash_obj" || call.function_name == "hash_obj_symmetric"; }
 
 hash_data_t get_hash_data(const Context &ctx, const Call *node) {
   const call_t &call = node->get_call();
@@ -31,12 +34,13 @@ hash_data_t get_hash_data(const Context &ctx, const Call *node) {
   const addr_t obj = expr_addr_to_obj_addr(obj_expr);
 
   const hash_data_t data = {
-      .obj     = obj,
-      .in      = in,
-      .hash    = hash,
-      .hash_id = "hash_" + std::to_string(node->get_id()),
-      .keys    = {in->getWidth()},
-      .size    = hash->getWidth(),
+      .obj             = obj,
+      .in              = in,
+      .hash            = hash,
+      .hash_id         = "hash_" + std::to_string(node->get_id()),
+      .keys            = {in->getWidth()},
+      .size            = hash->getWidth(),
+      .symmetric_pairs = call.function_name == "hash_obj_symmetric" ? LibBDD::get_symmetric_pairs(call) : std::vector<LibBDD::symmetric_pair_t>{},
   };
 
   return data;
@@ -52,7 +56,7 @@ std::optional<spec_impl_t> HashObjFactory::speculate(const EP *ep, const BDDNode
   const Call *call_node = dynamic_cast<const Call *>(node);
   const call_t &call    = call_node->get_call();
 
-  if (call.function_name != "hash_obj") {
+  if (!is_hash_obj(call)) {
     return {};
   }
 
@@ -67,7 +71,7 @@ std::vector<impl_t> HashObjFactory::process_node(const EP *ep, const BDDNode *no
   const Call *call_node = dynamic_cast<const Call *>(node);
   const call_t &call    = call_node->get_call();
 
-  if (call.function_name != "hash_obj") {
+  if (!is_hash_obj(call)) {
     return {};
   }
 
@@ -75,13 +79,13 @@ std::vector<impl_t> HashObjFactory::process_node(const EP *ep, const BDDNode *no
 
   Hash *hash = new Hash(data.hash_id, data.keys, data.size);
 
-  Module *module  = new HashObj(node, data.hash_id, data.obj, data.in, data.hash);
+  Module *module  = new HashObj(node, data.hash_id, data.obj, data.in, data.hash, data.symmetric_pairs);
   EPNode *ep_node = new EPNode(module);
 
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, data.obj, hash);
+  tofino_ctx->place(new_ep.get(), node, data.obj, hash, get_hash_deps(ep, node, data.in));
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});
@@ -99,13 +103,13 @@ std::unique_ptr<Module> HashObjFactory::create(const BDD *bdd, const Context &ct
   const Call *call_node = dynamic_cast<const Call *>(node);
   const call_t &call    = call_node->get_call();
 
-  if (call.function_name != "hash_obj") {
+  if (!is_hash_obj(call)) {
     return {};
   }
 
   const hash_data_t data = get_hash_data(ctx, call_node);
 
-  return std::make_unique<HashObj>(node, data.hash_id, data.obj, data.in, data.hash);
+  return std::make_unique<HashObj>(node, data.hash_id, data.obj, data.in, data.hash, data.symmetric_pairs);
 }
 
 } // namespace Tofino

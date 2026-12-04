@@ -48,6 +48,8 @@ digraph G {
 	"2898"[label="[EPNode=2898,BDDNode=300]\nElse",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"8589"[label="[EPNode=8589,BDDNode=293]\nDataplaneBloomFilterSet",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"6158"[label="[EPNode=6158,BDDNode=173]\nAbortTransaction",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
+	"1675"[label="[EPNode=1675,BDDNode=168]\nVector Register Lookup\n(id=vector_register_1251982962688, obj=1251982962688)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
+	"3962"[label="[EPNode=3962,BDDNode=161]\nVector Table Lookup\n(tid=vector_table_1253056708608, obj=1253056708608)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"6152"[label="[EPNode=6152,BDDNode=173]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"6151"[label="[EPNode=6151,BDDNode=173] \n(map_has_this_key__145 != 0)",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
 	"11"[label="[EPNode=11,BDDNode=137]\nParse Header (14B)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
@@ -71,7 +73,6 @@ digraph G {
 	"9573"[label="[EPNode=9573,BDDNode=174]\nDataplaneVectorTableLookup",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"6157"[label="[EPNode=6157,BDDNode=173]\nElse",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"6150"[label="[EPNode=6150,BDDNode=173]\nDataplaneFCFSCachedTableRead",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
-	"1648"[label="[EPNode=1648,BDDNode=168]\nVector Register Lookup\n(id=vector_register_1251982962688, obj=1251982962688)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"24"[label="[EPNode=24,BDDNode=138] ParserCondition",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"6154"[label="[EPNode=6154,BDDNode=173]\nAbortTransaction",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"5546"[label="[EPNode=5546,BDDNode=172]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
@@ -80,7 +81,6 @@ digraph G {
 	"831"[label="[EPNode=831,BDDNode=145] \n(cached_insert_success != 0)",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"832"[label="[EPNode=832,BDDNode=145]\nThen",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"3531"[label="[EPNode=3531,BDDNode=159]\nVector Register Update\n(id=vector_register_1251982962688, obj=1251982962688)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"3962"[label="[EPNode=3962,BDDNode=161]\nVector Table Lookup\n(tid=vector_table_1253056708608, obj=1253056708608)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"2908"[label="[EPNode=2908,BDDNode=300]\nAbortTransaction",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"5544"[label="[EPNode=5544,BDDNode=172] \n(vector_data__168 <= 15)",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"6163"[label="[EPNode=6163,BDDNode=173]\nSendToController",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
@@ -125,8 +125,8 @@ digraph G {
 	"1907" -> "2133";
 	"1905" -> "1907";
 	"1775" -> "1905";
-	"1648" -> "1775";
-	"829" -> "1648";
+	"1675" -> "1775";
+	"829" -> "1675";
 	"828" -> "829";
 	"3962" -> "5055";
 	"3773" -> "3962";

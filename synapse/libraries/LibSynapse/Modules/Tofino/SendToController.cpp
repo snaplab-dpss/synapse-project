@@ -1,4 +1,5 @@
 #include <LibSynapse/Modules/Tofino/SendToController.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibBDD/Visitors/BDDVisualizer.h>
 #include <LibSynapse/Visualizers/EPVisualizer.h>
@@ -10,6 +11,8 @@
 #include <LibSynapse/Modules/Controller/AbortTransaction.h>
 #include <LibSynapse/Modules/Controller/DataplaneMapTableLookup.h>
 #include <LibSynapse/Modules/Controller/DataplaneLPMLookup.h>
+#include <LibSynapse/Modules/Controller/DataplaneCacheTableLookup.h>
+#include <LibSynapse/Modules/Controller/DataplaneDecisionTreePredict.h>
 #include <LibSynapse/Modules/Controller/DnsGetResponse.h>
 #include <LibSynapse/Modules/Controller/DataplaneMapSetTableAllocate.h>
 #include <LibSynapse/Modules/Controller/DataplaneMapSetTableLookup.h>
@@ -41,6 +44,8 @@
 #include <LibSynapse/Modules/Tofino/MeterUpdate.h>
 #include <LibSynapse/Modules/Tofino/IntegerAllocatorIsAllocated.h>
 #include <LibSynapse/Modules/Tofino/LPMLookup.h>
+#include <LibSynapse/Modules/Tofino/CacheTableLookup.h>
+#include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
 
 namespace LibSynapse {
 namespace Tofino {
@@ -539,6 +544,20 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
             dynamic_cast<const Call *>(dns_get_response->get_node())->get_local_symbols().filter_by_base("dns_name"));
       }
     } break;
+    case ModuleType::Tofino_CacheTableLookup: {
+      const CacheTableLookup *cache_lookup = dynamic_cast<const CacheTableLookup *>(prev.module);
+
+      Controller::DataplaneCacheTableLookup *ctrl_cache_lookup = new Controller::DataplaneCacheTableLookup(
+          active_leaf.next, cache_lookup->get_obj(), cache_lookup->get_original_key(), cache_lookup->get_value(), cache_lookup->get_hit());
+
+      EPNode *cache_lookup_ep_node = new EPNode(ctrl_cache_lookup);
+      initial_controller_logic.update(cache_lookup_ep_node);
+
+      if (cache_lookup->get_node()) {
+        initial_controller_logic.extra_symbols.add(cache_lookup->get_node()->get_used_symbols());
+        initial_controller_logic.controller_generated_symbols.add(dynamic_cast<const Call *>(cache_lookup->get_node())->get_local_symbols());
+      }
+    } break;
     case ModuleType::Tofino_LPMLookup: {
       const LPMLookup *lpm_lookup = dynamic_cast<const LPMLookup *>(prev.module);
 
@@ -575,12 +594,15 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Tofino_ChecksumUpdate:
     case ModuleType::Tofino_VectorRegisterLookup:
     case ModuleType::Tofino_VectorRegisterUpdate:
+    case ModuleType::Tofino_VectorRegisterModify:
     case ModuleType::Tofino_VectorRegisterReadConditionalUpdate:
     case ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction:
     case ModuleType::Tofino_VectorRegisterReadConditionalIncrement:
     case ModuleType::Tofino_FCFSCachedTableInsert:
     case ModuleType::Tofino_FCFSCachedSetInsert:
     case ModuleType::Tofino_HHTableOutOfBandUpdate:
+    case ModuleType::Tofino_DecisionTreePredict: // Its result travels with the packet, as a register's does.
+    case ModuleType::Tofino_CacheTablePut:
     case ModuleType::Tofino_IntegerAllocatorRejuvenate:
     case ModuleType::Tofino_IntegerAllocatorAllocate:
     case ModuleType::Tofino_CMSQuery:
@@ -594,6 +616,8 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Tofino_Crc32HasherHash:
     case ModuleType::Tofino_VectorIncOrSwap:
     case ModuleType::Tofino_CountTrailingZeros:
+    case ModuleType::Tofino_ApproximateSquare:
+    case ModuleType::Tofino_MinMax:
     case ModuleType::Tofino_FindFirstSetBit:
     case ModuleType::Tofino_PowerOfTwo:
     case ModuleType::Tofino_Ln:
@@ -668,6 +692,18 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Controller_LPMAllocate:
     case ModuleType::Controller_LPMUpdate:
     case ModuleType::Controller_LPMLookup:
+    case ModuleType::Controller_DataplaneCacheTableAllocate:
+    case ModuleType::Controller_DataplaneCacheTableLookup:
+    case ModuleType::Controller_DataplaneCacheTablePut:
+    case ModuleType::Controller_CacheAllocate:
+    case ModuleType::Controller_CacheGet:
+    case ModuleType::Controller_CachePut:
+    case ModuleType::Controller_DataplaneDecisionTreeAllocate:
+    case ModuleType::Controller_DataplaneDecisionTreeFromFile:
+    case ModuleType::Controller_DataplaneDecisionTreePredict:
+    case ModuleType::Controller_DecisionTreeAllocate:
+    case ModuleType::Controller_DecisionTreeFromFile:
+    case ModuleType::Controller_DecisionTreePredict:
     case ModuleType::Controller_DnsGetResponse:
     case ModuleType::Controller_DataplaneCMSAllocate:
     case ModuleType::Controller_DataplaneCMSQuery:
@@ -693,6 +729,8 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Controller_HashObj:
     case ModuleType::Controller_FindFirstSetBit:
     case ModuleType::Controller_CountTrailingZeros:
+    case ModuleType::Controller_ApproximateSquare:
+    case ModuleType::Controller_Max:
     case ModuleType::Controller_Min:
     case ModuleType::Controller_PowerOfTwo:
     case ModuleType::Controller_Divide:
@@ -789,11 +827,24 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
   symbols.remove("next_time");
 
   // A write-only vector_borrow is ignored on this side, so the value it stands for was never
-  // read here: the controller's write borrows or reads the cell itself.
+  // read here: the controller's write borrows or reads the cell itself. Unless the register access
+  // that returns the cell hands it back: a modification does (the cell as the borrow read it, or the
+  // new cell when it absorbed a min/max), and a condition past it may read it.
+  Symbols handed_back;
+  for (const EPNode *prev = active_leaf.node; prev; prev = prev->get_prev()) {
+    if (const VectorRegisterModify *modify = dynamic_cast<const VectorRegisterModify *>(prev->get_module())) {
+      klee::ref<klee::Expr> value = modify->get_absorbed_result().isNull() ? modify->get_cell() : modify->get_absorbed_result();
+      handed_back.add(ep->get_bdd()->get_symbol_manager()->get_symbols_from_expr(value));
+    }
+  }
   for (const EPNode *prev = active_leaf.node; prev; prev = prev->get_prev()) {
     const Module *prev_module = prev->get_module();
     if (prev_module->get_type() == ModuleType::Tofino_Ignore && prev_module->get_node() && prev_module->get_node()->get_type() == BDDNodeType::Call) {
-      symbols.remove(dynamic_cast<const Call *>(prev_module->get_node())->get_local_symbols());
+      for (const symbol_t &symbol : dynamic_cast<const Call *>(prev_module->get_node())->get_local_symbols().get()) {
+        if (!handed_back.has(symbol.name)) {
+          symbols.remove(symbol.name);
+        }
+      }
     }
   }
 

@@ -106,22 +106,23 @@ struct synapse_ingress_metadata_t {
   // dropped on the strength of this, after the table and outside its actions, because a packet
   // that still has the egress ahead of it must keep them: the egress parser extracts them.
   bit<2> leaving;
-  bit<32> find_first_set_bit_7_key;
-  bit<32> find_first_set_bit_7_out;
+  bit<32> find_first_set_bit_9063044a_0_key;
+  bit<32> find_first_set_bit_9063044a_0_out;
   bit<32> vector_reg_shadow0;
   bit<6> vector_reg_index0;
-  bit<32> power_of_two_12_key;
-  bit<32> power_of_two_12_out;
-  bit<32> power_of_two_13_key;
-  bit<32> power_of_two_13_out;
+  bit<32> power_of_two_ff2d99cd_0_key;
+  bit<32> power_of_two_ff2d99cd_0_out;
+  bit<32> power_of_two_ff2d99cd_1_key;
+  bit<32> power_of_two_ff2d99cd_1_out;
   bit<32> op_sub_82_out;
-  bit<32> divide_16_denom;
+  bit<32> vector_register_1247687987200_0_operand;
   bit<32> vector_reg_value0;
-  bit<32> ln_22_key;
-  bit<32> ln_22_out;
+  bit<32> op_add_83_out;
+  bit<32> divide_16_denom;
+  bit<32> vector_reg_value1;
+  bit<32> ln_5c875c9c_0_key;
+  bit<32> ln_5c875c9c_0_out;
   bit<32> hdr_val0;
-  bit<32> ln_35_key;
-  bit<32> ln_35_out;
   bit<32> hdr_val1;
   bit<16> pkt_len;
   bit<1> pc_4;
@@ -397,47 +398,47 @@ control Ingress(
       hdr.hdr1.data4[7:0]
       });
   }
-  action find_first_set_bit_7_get_value(bit<32> v) {
-    meta.find_first_set_bit_7_out = v;
+  action find_first_set_bit_9063044a_0_get_value(bit<32> v) {
+    meta.find_first_set_bit_9063044a_0_out = v;
   }
-  table find_first_set_bit_7 {
-    key = { meta.find_first_set_bit_7_key: ternary; }
-    actions = { find_first_set_bit_7_get_value; }
+  table find_first_set_bit_9063044a_0 {
+    key = { meta.find_first_set_bit_9063044a_0_key: ternary; }
+    actions = { find_first_set_bit_9063044a_0_get_value; }
     size = 37;
-    default_action = find_first_set_bit_7_get_value(0);
+    default_action = find_first_set_bit_9063044a_0_get_value(0);
     const entries = {
-      32w1 &&& 32w1 : find_first_set_bit_7_get_value(1);
-      32w2 &&& 32w3 : find_first_set_bit_7_get_value(2);
-      32w4 &&& 32w7 : find_first_set_bit_7_get_value(3);
-      32w8 &&& 32w15 : find_first_set_bit_7_get_value(4);
-      32w16 &&& 32w31 : find_first_set_bit_7_get_value(5);
-      32w32 &&& 32w63 : find_first_set_bit_7_get_value(6);
-      32w64 &&& 32w127 : find_first_set_bit_7_get_value(7);
-      32w128 &&& 32w255 : find_first_set_bit_7_get_value(8);
-      32w256 &&& 32w511 : find_first_set_bit_7_get_value(9);
-      32w512 &&& 32w1023 : find_first_set_bit_7_get_value(10);
-      32w1024 &&& 32w2047 : find_first_set_bit_7_get_value(11);
-      32w2048 &&& 32w4095 : find_first_set_bit_7_get_value(12);
-      32w4096 &&& 32w8191 : find_first_set_bit_7_get_value(13);
-      32w8192 &&& 32w16383 : find_first_set_bit_7_get_value(14);
-      32w16384 &&& 32w32767 : find_first_set_bit_7_get_value(15);
-      32w32768 &&& 32w65535 : find_first_set_bit_7_get_value(16);
-      32w65536 &&& 32w131071 : find_first_set_bit_7_get_value(17);
-      32w131072 &&& 32w262143 : find_first_set_bit_7_get_value(18);
-      32w262144 &&& 32w524287 : find_first_set_bit_7_get_value(19);
-      32w524288 &&& 32w1048575 : find_first_set_bit_7_get_value(20);
-      32w1048576 &&& 32w2097151 : find_first_set_bit_7_get_value(21);
-      32w2097152 &&& 32w4194303 : find_first_set_bit_7_get_value(22);
-      32w4194304 &&& 32w8388607 : find_first_set_bit_7_get_value(23);
-      32w8388608 &&& 32w16777215 : find_first_set_bit_7_get_value(24);
-      32w16777216 &&& 32w33554431 : find_first_set_bit_7_get_value(25);
-      32w33554432 &&& 32w67108863 : find_first_set_bit_7_get_value(26);
-      32w67108864 &&& 32w134217727 : find_first_set_bit_7_get_value(27);
-      32w134217728 &&& 32w268435455 : find_first_set_bit_7_get_value(28);
-      32w268435456 &&& 32w536870911 : find_first_set_bit_7_get_value(29);
-      32w536870912 &&& 32w1073741823 : find_first_set_bit_7_get_value(30);
-      32w1073741824 &&& 32w2147483647 : find_first_set_bit_7_get_value(31);
-      32w2147483648 &&& 32w4294967295 : find_first_set_bit_7_get_value(32);
+      32w1 &&& 32w1 : find_first_set_bit_9063044a_0_get_value(1);
+      32w2 &&& 32w3 : find_first_set_bit_9063044a_0_get_value(2);
+      32w4 &&& 32w7 : find_first_set_bit_9063044a_0_get_value(3);
+      32w8 &&& 32w15 : find_first_set_bit_9063044a_0_get_value(4);
+      32w16 &&& 32w31 : find_first_set_bit_9063044a_0_get_value(5);
+      32w32 &&& 32w63 : find_first_set_bit_9063044a_0_get_value(6);
+      32w64 &&& 32w127 : find_first_set_bit_9063044a_0_get_value(7);
+      32w128 &&& 32w255 : find_first_set_bit_9063044a_0_get_value(8);
+      32w256 &&& 32w511 : find_first_set_bit_9063044a_0_get_value(9);
+      32w512 &&& 32w1023 : find_first_set_bit_9063044a_0_get_value(10);
+      32w1024 &&& 32w2047 : find_first_set_bit_9063044a_0_get_value(11);
+      32w2048 &&& 32w4095 : find_first_set_bit_9063044a_0_get_value(12);
+      32w4096 &&& 32w8191 : find_first_set_bit_9063044a_0_get_value(13);
+      32w8192 &&& 32w16383 : find_first_set_bit_9063044a_0_get_value(14);
+      32w16384 &&& 32w32767 : find_first_set_bit_9063044a_0_get_value(15);
+      32w32768 &&& 32w65535 : find_first_set_bit_9063044a_0_get_value(16);
+      32w65536 &&& 32w131071 : find_first_set_bit_9063044a_0_get_value(17);
+      32w131072 &&& 32w262143 : find_first_set_bit_9063044a_0_get_value(18);
+      32w262144 &&& 32w524287 : find_first_set_bit_9063044a_0_get_value(19);
+      32w524288 &&& 32w1048575 : find_first_set_bit_9063044a_0_get_value(20);
+      32w1048576 &&& 32w2097151 : find_first_set_bit_9063044a_0_get_value(21);
+      32w2097152 &&& 32w4194303 : find_first_set_bit_9063044a_0_get_value(22);
+      32w4194304 &&& 32w8388607 : find_first_set_bit_9063044a_0_get_value(23);
+      32w8388608 &&& 32w16777215 : find_first_set_bit_9063044a_0_get_value(24);
+      32w16777216 &&& 32w33554431 : find_first_set_bit_9063044a_0_get_value(25);
+      32w33554432 &&& 32w67108863 : find_first_set_bit_9063044a_0_get_value(26);
+      32w67108864 &&& 32w134217727 : find_first_set_bit_9063044a_0_get_value(27);
+      32w134217728 &&& 32w268435455 : find_first_set_bit_9063044a_0_get_value(28);
+      32w268435456 &&& 32w536870911 : find_first_set_bit_9063044a_0_get_value(29);
+      32w536870912 &&& 32w1073741823 : find_first_set_bit_9063044a_0_get_value(30);
+      32w1073741824 &&& 32w2147483647 : find_first_set_bit_9063044a_0_get_value(31);
+      32w2147483648 &&& 32w4294967295 : find_first_set_bit_9063044a_0_get_value(32);
     }
   }
 
@@ -446,12 +447,12 @@ control Ingress(
   RegisterAction<vector_register_1249835474944_0_pair_t, bit<6>, bit<32>>(vector_register_1249835474944_0) vector_register_1249835474944_0_read_conditional_write_return_other_91 = {
     void apply(inout vector_register_1249835474944_0_pair_t value, out bit<32> out_value) {
       vector_register_1249835474944_0_pair_t in_value = value;
-      if ((in_value.lo) < (meta.find_first_set_bit_7_out)) {
-        value.lo = meta.find_first_set_bit_7_out;
+      if ((in_value.lo) < (meta.find_first_set_bit_9063044a_0_out)) {
+        value.lo = meta.find_first_set_bit_9063044a_0_out;
         value.hi = in_value.lo;
       } else {
         value.lo = in_value.lo;
-        value.hi = meta.find_first_set_bit_7_out;
+        value.hi = meta.find_first_set_bit_9063044a_0_out;
       }
       out_value = value.hi;
     }
@@ -460,106 +461,111 @@ control Ingress(
   action regexec_vector_register_1249835474944_0_read_conditional_write_return_other_91() {
     meta.vector_reg_shadow0 = vector_register_1249835474944_0_read_conditional_write_return_other_91.execute(meta.vector_reg_index0);
   }
-  action power_of_two_12_get_value(bit<32> v) {
-    meta.power_of_two_12_out = v;
+  action power_of_two_ff2d99cd_0_get_value(bit<32> v) {
+    meta.power_of_two_ff2d99cd_0_out = v;
   }
-  table power_of_two_12 {
-    key = { meta.power_of_two_12_key: exact; }
-    actions = { power_of_two_12_get_value; }
+  table power_of_two_ff2d99cd_0 {
+    key = { meta.power_of_two_ff2d99cd_0_key: exact; }
+    actions = { power_of_two_ff2d99cd_0_get_value; }
     size = 37;
-    default_action = power_of_two_12_get_value(0);
+    default_action = power_of_two_ff2d99cd_0_get_value(0);
     const entries = {
-      32w0 : power_of_two_12_get_value(1);
-      32w1 : power_of_two_12_get_value(2);
-      32w2 : power_of_two_12_get_value(4);
-      32w3 : power_of_two_12_get_value(8);
-      32w4 : power_of_two_12_get_value(16);
-      32w5 : power_of_two_12_get_value(32);
-      32w6 : power_of_two_12_get_value(64);
-      32w7 : power_of_two_12_get_value(128);
-      32w8 : power_of_two_12_get_value(256);
-      32w9 : power_of_two_12_get_value(512);
-      32w10 : power_of_two_12_get_value(1024);
-      32w11 : power_of_two_12_get_value(2048);
-      32w12 : power_of_two_12_get_value(4096);
-      32w13 : power_of_two_12_get_value(8192);
-      32w14 : power_of_two_12_get_value(16384);
-      32w15 : power_of_two_12_get_value(32768);
-      32w16 : power_of_two_12_get_value(65536);
-      32w17 : power_of_two_12_get_value(131072);
-      32w18 : power_of_two_12_get_value(262144);
-      32w19 : power_of_two_12_get_value(524288);
-      32w20 : power_of_two_12_get_value(1048576);
-      32w21 : power_of_two_12_get_value(2097152);
-      32w22 : power_of_two_12_get_value(4194304);
-      32w23 : power_of_two_12_get_value(8388608);
-      32w24 : power_of_two_12_get_value(16777216);
-      32w25 : power_of_two_12_get_value(33554432);
-      32w26 : power_of_two_12_get_value(67108864);
-      32w27 : power_of_two_12_get_value(134217728);
-      32w28 : power_of_two_12_get_value(268435456);
-      32w29 : power_of_two_12_get_value(536870912);
-      32w30 : power_of_two_12_get_value(1073741824);
-      32w31 : power_of_two_12_get_value(2147483648);
+      32w0 : power_of_two_ff2d99cd_0_get_value(1);
+      32w1 : power_of_two_ff2d99cd_0_get_value(2);
+      32w2 : power_of_two_ff2d99cd_0_get_value(4);
+      32w3 : power_of_two_ff2d99cd_0_get_value(8);
+      32w4 : power_of_two_ff2d99cd_0_get_value(16);
+      32w5 : power_of_two_ff2d99cd_0_get_value(32);
+      32w6 : power_of_two_ff2d99cd_0_get_value(64);
+      32w7 : power_of_two_ff2d99cd_0_get_value(128);
+      32w8 : power_of_two_ff2d99cd_0_get_value(256);
+      32w9 : power_of_two_ff2d99cd_0_get_value(512);
+      32w10 : power_of_two_ff2d99cd_0_get_value(1024);
+      32w11 : power_of_two_ff2d99cd_0_get_value(2048);
+      32w12 : power_of_two_ff2d99cd_0_get_value(4096);
+      32w13 : power_of_two_ff2d99cd_0_get_value(8192);
+      32w14 : power_of_two_ff2d99cd_0_get_value(16384);
+      32w15 : power_of_two_ff2d99cd_0_get_value(32768);
+      32w16 : power_of_two_ff2d99cd_0_get_value(65536);
+      32w17 : power_of_two_ff2d99cd_0_get_value(131072);
+      32w18 : power_of_two_ff2d99cd_0_get_value(262144);
+      32w19 : power_of_two_ff2d99cd_0_get_value(524288);
+      32w20 : power_of_two_ff2d99cd_0_get_value(1048576);
+      32w21 : power_of_two_ff2d99cd_0_get_value(2097152);
+      32w22 : power_of_two_ff2d99cd_0_get_value(4194304);
+      32w23 : power_of_two_ff2d99cd_0_get_value(8388608);
+      32w24 : power_of_two_ff2d99cd_0_get_value(16777216);
+      32w25 : power_of_two_ff2d99cd_0_get_value(33554432);
+      32w26 : power_of_two_ff2d99cd_0_get_value(67108864);
+      32w27 : power_of_two_ff2d99cd_0_get_value(134217728);
+      32w28 : power_of_two_ff2d99cd_0_get_value(268435456);
+      32w29 : power_of_two_ff2d99cd_0_get_value(536870912);
+      32w30 : power_of_two_ff2d99cd_0_get_value(1073741824);
+      32w31 : power_of_two_ff2d99cd_0_get_value(2147483648);
     }
   }
 
-  action power_of_two_13_get_value(bit<32> v) {
-    meta.power_of_two_13_out = v;
+  action power_of_two_ff2d99cd_1_get_value(bit<32> v) {
+    meta.power_of_two_ff2d99cd_1_out = v;
   }
-  table power_of_two_13 {
-    key = { meta.power_of_two_13_key: exact; }
-    actions = { power_of_two_13_get_value; }
+  table power_of_two_ff2d99cd_1 {
+    key = { meta.power_of_two_ff2d99cd_1_key: exact; }
+    actions = { power_of_two_ff2d99cd_1_get_value; }
     size = 37;
-    default_action = power_of_two_13_get_value(0);
+    default_action = power_of_two_ff2d99cd_1_get_value(0);
     const entries = {
-      32w0 : power_of_two_13_get_value(1);
-      32w1 : power_of_two_13_get_value(2);
-      32w2 : power_of_two_13_get_value(4);
-      32w3 : power_of_two_13_get_value(8);
-      32w4 : power_of_two_13_get_value(16);
-      32w5 : power_of_two_13_get_value(32);
-      32w6 : power_of_two_13_get_value(64);
-      32w7 : power_of_two_13_get_value(128);
-      32w8 : power_of_two_13_get_value(256);
-      32w9 : power_of_two_13_get_value(512);
-      32w10 : power_of_two_13_get_value(1024);
-      32w11 : power_of_two_13_get_value(2048);
-      32w12 : power_of_two_13_get_value(4096);
-      32w13 : power_of_two_13_get_value(8192);
-      32w14 : power_of_two_13_get_value(16384);
-      32w15 : power_of_two_13_get_value(32768);
-      32w16 : power_of_two_13_get_value(65536);
-      32w17 : power_of_two_13_get_value(131072);
-      32w18 : power_of_two_13_get_value(262144);
-      32w19 : power_of_two_13_get_value(524288);
-      32w20 : power_of_two_13_get_value(1048576);
-      32w21 : power_of_two_13_get_value(2097152);
-      32w22 : power_of_two_13_get_value(4194304);
-      32w23 : power_of_two_13_get_value(8388608);
-      32w24 : power_of_two_13_get_value(16777216);
-      32w25 : power_of_two_13_get_value(33554432);
-      32w26 : power_of_two_13_get_value(67108864);
-      32w27 : power_of_two_13_get_value(134217728);
-      32w28 : power_of_two_13_get_value(268435456);
-      32w29 : power_of_two_13_get_value(536870912);
-      32w30 : power_of_two_13_get_value(1073741824);
-      32w31 : power_of_two_13_get_value(2147483648);
+      32w0 : power_of_two_ff2d99cd_1_get_value(1);
+      32w1 : power_of_two_ff2d99cd_1_get_value(2);
+      32w2 : power_of_two_ff2d99cd_1_get_value(4);
+      32w3 : power_of_two_ff2d99cd_1_get_value(8);
+      32w4 : power_of_two_ff2d99cd_1_get_value(16);
+      32w5 : power_of_two_ff2d99cd_1_get_value(32);
+      32w6 : power_of_two_ff2d99cd_1_get_value(64);
+      32w7 : power_of_two_ff2d99cd_1_get_value(128);
+      32w8 : power_of_two_ff2d99cd_1_get_value(256);
+      32w9 : power_of_two_ff2d99cd_1_get_value(512);
+      32w10 : power_of_two_ff2d99cd_1_get_value(1024);
+      32w11 : power_of_two_ff2d99cd_1_get_value(2048);
+      32w12 : power_of_two_ff2d99cd_1_get_value(4096);
+      32w13 : power_of_two_ff2d99cd_1_get_value(8192);
+      32w14 : power_of_two_ff2d99cd_1_get_value(16384);
+      32w15 : power_of_two_ff2d99cd_1_get_value(32768);
+      32w16 : power_of_two_ff2d99cd_1_get_value(65536);
+      32w17 : power_of_two_ff2d99cd_1_get_value(131072);
+      32w18 : power_of_two_ff2d99cd_1_get_value(262144);
+      32w19 : power_of_two_ff2d99cd_1_get_value(524288);
+      32w20 : power_of_two_ff2d99cd_1_get_value(1048576);
+      32w21 : power_of_two_ff2d99cd_1_get_value(2097152);
+      32w22 : power_of_two_ff2d99cd_1_get_value(4194304);
+      32w23 : power_of_two_ff2d99cd_1_get_value(8388608);
+      32w24 : power_of_two_ff2d99cd_1_get_value(16777216);
+      32w25 : power_of_two_ff2d99cd_1_get_value(33554432);
+      32w26 : power_of_two_ff2d99cd_1_get_value(67108864);
+      32w27 : power_of_two_ff2d99cd_1_get_value(134217728);
+      32w28 : power_of_two_ff2d99cd_1_get_value(268435456);
+      32w29 : power_of_two_ff2d99cd_1_get_value(536870912);
+      32w30 : power_of_two_ff2d99cd_1_get_value(1073741824);
+      32w31 : power_of_two_ff2d99cd_1_get_value(2147483648);
     }
   }
 
   action compute_op_sub_82() {
-    meta.op_sub_82_out = meta.power_of_two_12_out - meta.power_of_two_13_out;
+    meta.op_sub_82_out = meta.power_of_two_ff2d99cd_0_out - meta.power_of_two_ff2d99cd_1_out;
   }
 
   Register<bit<32>,_>(1, 0) vector_register_1247687987200_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_add_value_368 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_and_add = {
     void apply(inout bit<32> value, out bit<32> out_value) {
-      value = value + meta.op_sub_82_out;
       out_value = value;
+      value = value + meta.vector_register_1247687987200_0_operand;
     }
   };
+
+
+  action compute_op_add_83() {
+    meta.op_add_83_out = meta.vector_reg_value0 + meta.op_sub_82_out;
+  }
 
   MathUnit<bit<32>>(MathOp_t.DIV, 3046596202) divide_16_mu;
   Register<bit<32>,_>(1, 0) divide_16;
@@ -581,83 +587,83 @@ control Ingress(
     }
   };
 
-  action ln_22_get_value(bit<32> v) {
-    meta.ln_22_out = v;
+  action ln_5c875c9c_0_get_value(bit<32> v) {
+    meta.ln_5c875c9c_0_out = v;
   }
-  table ln_22 {
-    key = { meta.ln_22_key: exact; }
-    actions = { ln_22_get_value; }
+  table ln_5c875c9c_0 {
+    key = { meta.ln_5c875c9c_0_key: exact; }
+    actions = { ln_5c875c9c_0_get_value; }
     size = 73;
-    default_action = ln_22_get_value(0);
+    default_action = ln_5c875c9c_0_get_value(0);
     const entries = {
-      32w1 : ln_22_get_value(0);
-      32w2 : ln_22_get_value(44);
-      32w3 : ln_22_get_value(70);
-      32w4 : ln_22_get_value(88);
-      32w5 : ln_22_get_value(103);
-      32w6 : ln_22_get_value(114);
-      32w7 : ln_22_get_value(124);
-      32w8 : ln_22_get_value(133);
-      32w9 : ln_22_get_value(140);
-      32w10 : ln_22_get_value(147);
-      32w11 : ln_22_get_value(153);
-      32w12 : ln_22_get_value(159);
-      32w13 : ln_22_get_value(164);
-      32w14 : ln_22_get_value(168);
-      32w15 : ln_22_get_value(173);
-      32w16 : ln_22_get_value(177);
-      32w17 : ln_22_get_value(181);
-      32w18 : ln_22_get_value(184);
-      32w19 : ln_22_get_value(188);
-      32w20 : ln_22_get_value(191);
-      32w21 : ln_22_get_value(194);
-      32w22 : ln_22_get_value(197);
-      32w23 : ln_22_get_value(200);
-      32w24 : ln_22_get_value(203);
-      32w25 : ln_22_get_value(206);
-      32w26 : ln_22_get_value(208);
-      32w27 : ln_22_get_value(210);
-      32w28 : ln_22_get_value(213);
-      32w29 : ln_22_get_value(215);
-      32w30 : ln_22_get_value(217);
-      32w31 : ln_22_get_value(219);
-      32w32 : ln_22_get_value(221);
-      32w33 : ln_22_get_value(223);
-      32w34 : ln_22_get_value(225);
-      32w35 : ln_22_get_value(227);
-      32w36 : ln_22_get_value(229);
-      32w37 : ln_22_get_value(231);
-      32w38 : ln_22_get_value(232);
-      32w39 : ln_22_get_value(234);
-      32w40 : ln_22_get_value(236);
-      32w41 : ln_22_get_value(237);
-      32w42 : ln_22_get_value(239);
-      32w43 : ln_22_get_value(240);
-      32w44 : ln_22_get_value(242);
-      32w45 : ln_22_get_value(243);
-      32w46 : ln_22_get_value(245);
-      32w47 : ln_22_get_value(246);
-      32w48 : ln_22_get_value(247);
-      32w49 : ln_22_get_value(249);
-      32w50 : ln_22_get_value(250);
-      32w51 : ln_22_get_value(251);
-      32w52 : ln_22_get_value(252);
-      32w53 : ln_22_get_value(254);
-      32w54 : ln_22_get_value(255);
-      32w55 : ln_22_get_value(256);
-      32w56 : ln_22_get_value(257);
-      32w57 : ln_22_get_value(258);
-      32w58 : ln_22_get_value(259);
-      32w59 : ln_22_get_value(260);
-      32w60 : ln_22_get_value(262);
-      32w61 : ln_22_get_value(263);
-      32w62 : ln_22_get_value(264);
-      32w63 : ln_22_get_value(265);
-      32w64 : ln_22_get_value(266);
+      32w1 : ln_5c875c9c_0_get_value(0);
+      32w2 : ln_5c875c9c_0_get_value(44);
+      32w3 : ln_5c875c9c_0_get_value(70);
+      32w4 : ln_5c875c9c_0_get_value(88);
+      32w5 : ln_5c875c9c_0_get_value(103);
+      32w6 : ln_5c875c9c_0_get_value(114);
+      32w7 : ln_5c875c9c_0_get_value(124);
+      32w8 : ln_5c875c9c_0_get_value(133);
+      32w9 : ln_5c875c9c_0_get_value(140);
+      32w10 : ln_5c875c9c_0_get_value(147);
+      32w11 : ln_5c875c9c_0_get_value(153);
+      32w12 : ln_5c875c9c_0_get_value(159);
+      32w13 : ln_5c875c9c_0_get_value(164);
+      32w14 : ln_5c875c9c_0_get_value(168);
+      32w15 : ln_5c875c9c_0_get_value(173);
+      32w16 : ln_5c875c9c_0_get_value(177);
+      32w17 : ln_5c875c9c_0_get_value(181);
+      32w18 : ln_5c875c9c_0_get_value(184);
+      32w19 : ln_5c875c9c_0_get_value(188);
+      32w20 : ln_5c875c9c_0_get_value(191);
+      32w21 : ln_5c875c9c_0_get_value(194);
+      32w22 : ln_5c875c9c_0_get_value(197);
+      32w23 : ln_5c875c9c_0_get_value(200);
+      32w24 : ln_5c875c9c_0_get_value(203);
+      32w25 : ln_5c875c9c_0_get_value(206);
+      32w26 : ln_5c875c9c_0_get_value(208);
+      32w27 : ln_5c875c9c_0_get_value(210);
+      32w28 : ln_5c875c9c_0_get_value(213);
+      32w29 : ln_5c875c9c_0_get_value(215);
+      32w30 : ln_5c875c9c_0_get_value(217);
+      32w31 : ln_5c875c9c_0_get_value(219);
+      32w32 : ln_5c875c9c_0_get_value(221);
+      32w33 : ln_5c875c9c_0_get_value(223);
+      32w34 : ln_5c875c9c_0_get_value(225);
+      32w35 : ln_5c875c9c_0_get_value(227);
+      32w36 : ln_5c875c9c_0_get_value(229);
+      32w37 : ln_5c875c9c_0_get_value(231);
+      32w38 : ln_5c875c9c_0_get_value(232);
+      32w39 : ln_5c875c9c_0_get_value(234);
+      32w40 : ln_5c875c9c_0_get_value(236);
+      32w41 : ln_5c875c9c_0_get_value(237);
+      32w42 : ln_5c875c9c_0_get_value(239);
+      32w43 : ln_5c875c9c_0_get_value(240);
+      32w44 : ln_5c875c9c_0_get_value(242);
+      32w45 : ln_5c875c9c_0_get_value(243);
+      32w46 : ln_5c875c9c_0_get_value(245);
+      32w47 : ln_5c875c9c_0_get_value(246);
+      32w48 : ln_5c875c9c_0_get_value(247);
+      32w49 : ln_5c875c9c_0_get_value(249);
+      32w50 : ln_5c875c9c_0_get_value(250);
+      32w51 : ln_5c875c9c_0_get_value(251);
+      32w52 : ln_5c875c9c_0_get_value(252);
+      32w53 : ln_5c875c9c_0_get_value(254);
+      32w54 : ln_5c875c9c_0_get_value(255);
+      32w55 : ln_5c875c9c_0_get_value(256);
+      32w56 : ln_5c875c9c_0_get_value(257);
+      32w57 : ln_5c875c9c_0_get_value(258);
+      32w58 : ln_5c875c9c_0_get_value(259);
+      32w59 : ln_5c875c9c_0_get_value(260);
+      32w60 : ln_5c875c9c_0_get_value(262);
+      32w61 : ln_5c875c9c_0_get_value(263);
+      32w62 : ln_5c875c9c_0_get_value(264);
+      32w63 : ln_5c875c9c_0_get_value(265);
+      32w64 : ln_5c875c9c_0_get_value(266);
     }
   }
 
-  action hdr_val0_calc() { meta.hdr_val0 = (32w0x0000010a) - (meta.ln_22_out); }
+  action hdr_val0_calc() { meta.hdr_val0 = (32w0x0000010a) - (meta.ln_5c875c9c_0_out); }
 
   action rewrite_24() {
   }
@@ -665,83 +671,7 @@ control Ingress(
   }
   action rewrite_30() {
   }
-  action ln_35_get_value(bit<32> v) {
-    meta.ln_35_out = v;
-  }
-  table ln_35 {
-    key = { meta.ln_35_key: exact; }
-    actions = { ln_35_get_value; }
-    size = 73;
-    default_action = ln_35_get_value(0);
-    const entries = {
-      32w1 : ln_35_get_value(0);
-      32w2 : ln_35_get_value(44);
-      32w3 : ln_35_get_value(70);
-      32w4 : ln_35_get_value(88);
-      32w5 : ln_35_get_value(103);
-      32w6 : ln_35_get_value(114);
-      32w7 : ln_35_get_value(124);
-      32w8 : ln_35_get_value(133);
-      32w9 : ln_35_get_value(140);
-      32w10 : ln_35_get_value(147);
-      32w11 : ln_35_get_value(153);
-      32w12 : ln_35_get_value(159);
-      32w13 : ln_35_get_value(164);
-      32w14 : ln_35_get_value(168);
-      32w15 : ln_35_get_value(173);
-      32w16 : ln_35_get_value(177);
-      32w17 : ln_35_get_value(181);
-      32w18 : ln_35_get_value(184);
-      32w19 : ln_35_get_value(188);
-      32w20 : ln_35_get_value(191);
-      32w21 : ln_35_get_value(194);
-      32w22 : ln_35_get_value(197);
-      32w23 : ln_35_get_value(200);
-      32w24 : ln_35_get_value(203);
-      32w25 : ln_35_get_value(206);
-      32w26 : ln_35_get_value(208);
-      32w27 : ln_35_get_value(210);
-      32w28 : ln_35_get_value(213);
-      32w29 : ln_35_get_value(215);
-      32w30 : ln_35_get_value(217);
-      32w31 : ln_35_get_value(219);
-      32w32 : ln_35_get_value(221);
-      32w33 : ln_35_get_value(223);
-      32w34 : ln_35_get_value(225);
-      32w35 : ln_35_get_value(227);
-      32w36 : ln_35_get_value(229);
-      32w37 : ln_35_get_value(231);
-      32w38 : ln_35_get_value(232);
-      32w39 : ln_35_get_value(234);
-      32w40 : ln_35_get_value(236);
-      32w41 : ln_35_get_value(237);
-      32w42 : ln_35_get_value(239);
-      32w43 : ln_35_get_value(240);
-      32w44 : ln_35_get_value(242);
-      32w45 : ln_35_get_value(243);
-      32w46 : ln_35_get_value(245);
-      32w47 : ln_35_get_value(246);
-      32w48 : ln_35_get_value(247);
-      32w49 : ln_35_get_value(249);
-      32w50 : ln_35_get_value(250);
-      32w51 : ln_35_get_value(251);
-      32w52 : ln_35_get_value(252);
-      32w53 : ln_35_get_value(254);
-      32w54 : ln_35_get_value(255);
-      32w55 : ln_35_get_value(256);
-      32w56 : ln_35_get_value(257);
-      32w57 : ln_35_get_value(258);
-      32w58 : ln_35_get_value(259);
-      32w59 : ln_35_get_value(260);
-      32w60 : ln_35_get_value(262);
-      32w61 : ln_35_get_value(263);
-      32w62 : ln_35_get_value(264);
-      32w63 : ln_35_get_value(265);
-      32w64 : ln_35_get_value(266);
-    }
-  }
-
-  action hdr_val1_calc() { meta.hdr_val1 = (32w0x0000010a) - (meta.ln_35_out); }
+  action hdr_val1_calc() { meta.hdr_val1 = (32w0x0000010a) - (meta.ln_5c875c9c_0_out); }
 
   action rewrite_37() {
   }
@@ -780,37 +710,39 @@ control Ingress(
             bit<32> hll_hash0 = hash_6_value;
             // EP node  60:FindFirstSetBit
             // BDD node 7:find_first_set_bit
-            meta.find_first_set_bit_7_key = (hll_hash0) & (32w0x000fffff);
-            find_first_set_bit_7.apply();
+            meta.find_first_set_bit_9063044a_0_key = (hll_hash0) & (32w0x000fffff);
+            find_first_set_bit_9063044a_0.apply();
             // EP node  91:VectorRegisterReadConditionalUpdateSingleAction
             // BDD node 8:vector_borrow
             meta.vector_reg_index0 = (bit<6>)((hll_hash0) >> (32w0x0000001a));
             regexec_vector_register_1249835474944_0_read_conditional_write_return_other_91();
             // EP node  135:PowerOfTwo
             // BDD node 12:power_of_two
-            meta.power_of_two_12_key = (32w0x00000014) - (meta.vector_reg_shadow0);
-            power_of_two_12.apply();
+            meta.power_of_two_ff2d99cd_0_key = (32w0x00000014) - (meta.vector_reg_shadow0);
+            power_of_two_ff2d99cd_0.apply();
             // EP node  183:PowerOfTwo
             // BDD node 13:power_of_two
-            meta.power_of_two_13_key = (32w0x00000014) - (meta.find_first_set_bit_7_out);
-            power_of_two_13.apply();
+            meta.power_of_two_ff2d99cd_1_key = (32w0x00000014) - (meta.find_first_set_bit_9063044a_0_out);
+            power_of_two_ff2d99cd_1.apply();
             // EP node  236:Ignore
             // BDD node 14:vector_borrow
             // EP node  316:ArithmeticOp
             // BDD node 82:op_sub
             compute_op_sub_82();
-            // EP node  368:VectorRegisterUpdate
+            // EP node  368:VectorRegisterModify
             // BDD node 15:vector_return
-            bit<32> reg_new0 = vector_register_1247687987200_0_add_value_368.execute(32w0x00000000);
+            meta.vector_register_1247687987200_0_operand = meta.op_sub_82_out;
+            meta.vector_reg_value0 = vector_register_1247687987200_0_read_and_add.execute(32w0x00000000);
             // EP node  436:ArithmeticOp
             // BDD node 83:op_add
+            compute_op_add_83();
             // EP node  482:Divide
             // BDD node 16:divide
-            meta.divide_16_denom = (32w0x04000000) - (reg_new0);
+            meta.divide_16_denom = (32w0x04000000) - (meta.op_add_83_out);
             bit<32> quotient0 = divide_16_calc.execute(0);
             // EP node  545:VectorRegisterReadConditionalIncrement
             // BDD node 17:vector_borrow
-            meta.vector_reg_value0 = vector_register_1251982962688_0_read_conditional_write_545.execute(32w0x00000000);
+            meta.vector_reg_value1 = vector_register_1251982962688_0_read_conditional_write_545.execute(32w0x00000000);
             // EP node  646:If
             // BDD node 18:if
             if ((32w0x00000000) != (meta.vector_reg_shadow0)){
@@ -829,13 +761,13 @@ control Ingress(
                 // BDD node 20:if
                 // EP node  1124:If
                 // BDD node 21:if
-                if ((meta.vector_reg_value0) <= (32w0x0000003f)){
+                if ((meta.vector_reg_value1) <= (32w0x0000003f)){
                   // EP node  1125:Then
                   // BDD node 21:if
                   // EP node  1218:Ln
                   // BDD node 22:ln
-                  meta.ln_22_key = (32w0x00000040) - (meta.vector_reg_value0);
-                  ln_22.apply();
+                  meta.ln_5c875c9c_0_key = (32w0x00000040) - (meta.vector_reg_value1);
+                  ln_5c875c9c_0.apply();
                   // EP node  1503:ModifyHeader
                   // BDD node 24:packet_return_chunk
                   hdr_val0_calc();
@@ -848,12 +780,12 @@ control Ingress(
                 } else {
                   // EP node  1126:Else
                   // BDD node 21:if
-                  // EP node  3358:ModifyHeader
+                  // EP node  3642:ModifyHeader
                   // BDD node 27:packet_return_chunk
                   rewrite_27();
                   @in_hash { hdr.hdr0.data3 = quotient0[23:16] ++ quotient0[31:24] ++ 8w0x00 ++ 8w0x00; }
                   @in_hash { hdr.hdr0.data2 = quotient0[7:0] ++ quotient0[15:8]; }
-                  // EP node  3865:Forward
+                  // EP node  3979:Forward
                   // BDD node 28:FORWARD
                   nf_dev[15:0] = meta.dev[15:0];
                 }
@@ -886,8 +818,8 @@ control Ingress(
                 // EP node  1903:If
                 // BDD node 34:if
                 bool cond2 = false;
-                if ((24w0x000000) == (meta.vector_reg_value0[31:8])){
-                  if ((meta.vector_reg_value0[7:0]) <= (8w0x3e)){
+                if ((24w0x000000) == (meta.vector_reg_value1[31:8])){
+                  if ((meta.vector_reg_value1[7:0]) <= (8w0x3e)){
                     cond2 = true;
                   }
                 }
@@ -896,8 +828,8 @@ control Ingress(
                   // BDD node 34:if
                   // EP node  2024:Ln
                   // BDD node 35:ln
-                  meta.ln_35_key = (32w0x0000003f) - (meta.vector_reg_value0);
-                  ln_35.apply();
+                  meta.ln_5c875c9c_0_key = (32w0x0000003f) - (meta.vector_reg_value1);
+                  ln_5c875c9c_0.apply();
                   // EP node  2390:ModifyHeader
                   // BDD node 37:packet_return_chunk
                   hdr_val1_calc();
@@ -910,24 +842,24 @@ control Ingress(
                 } else {
                   // EP node  1905:Else
                   // BDD node 34:if
-                  // EP node  3720:ModifyHeader
+                  // EP node  3831:ModifyHeader
                   // BDD node 40:packet_return_chunk
                   rewrite_40();
                   @in_hash { hdr.hdr0.data3 = quotient0[23:16] ++ quotient0[31:24] ++ 8w0x00 ++ 8w0x00; }
                   @in_hash { hdr.hdr0.data2 = quotient0[7:0] ++ quotient0[15:8]; }
-                  // EP node  4047:Forward
+                  // EP node  4071:Forward
                   // BDD node 41:FORWARD
                   nf_dev[15:0] = meta.dev[15:0];
                 }
               } else {
                 // EP node  1731:Else
                 // BDD node 33:if
-                // EP node  3539:ModifyHeader
+                // EP node  2809:ModifyHeader
                 // BDD node 43:packet_return_chunk
                 rewrite_43();
                 @in_hash { hdr.hdr0.data3 = quotient0[23:16] ++ quotient0[31:24] ++ 8w0x00 ++ 8w0x00; }
                 @in_hash { hdr.hdr0.data2 = quotient0[7:0] ++ quotient0[15:8]; }
-                // EP node  3955:Forward
+                // EP node  2941:Forward
                 // BDD node 44:FORWARD
                 nf_dev[15:0] = meta.dev[15:0];
               }
@@ -936,7 +868,7 @@ control Ingress(
         } else {
           // EP node  7:Else
           // BDD node 4:if
-          // EP node  3235:ParserReject
+          // EP node  3513:ParserReject
           // BDD node 81:DROP
         }
       }

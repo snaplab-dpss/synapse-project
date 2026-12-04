@@ -47,6 +47,19 @@ static struct str_field_descr rte_ipv4_fields[] = {{offsetof(struct rte_ipv4_hdr
                                                    {offsetof(struct rte_ipv4_hdr, dst_addr), sizeof(uint32_t), 0, "dst_addr"}};
 static struct str_field_descr tcpudp_fields[]   = {{offsetof(struct tcpudp_hdr, src_port), sizeof(uint16_t), 0, "src_port"},
                                                    {offsetof(struct tcpudp_hdr, dst_port), sizeof(uint16_t), 0, "dst_port"}};
+static struct str_field_descr tcp_hdr_after_ports_fields[] = {
+    {offsetof(struct tcp_hdr_after_ports, sequence), sizeof(uint32_t), 0, "sequence"},
+    {offsetof(struct tcp_hdr_after_ports, acknowledgment), sizeof(uint32_t), 0, "acknowledgment"},
+    {offsetof(struct tcp_hdr_after_ports, data_offset), sizeof(uint8_t), 0, "data_offset"},
+    {offsetof(struct tcp_hdr_after_ports, flags), sizeof(uint8_t), 0, "flags"},
+    {offsetof(struct tcp_hdr_after_ports, window), sizeof(uint16_t), 0, "window"},
+    {offsetof(struct tcp_hdr_after_ports, checksum), sizeof(uint16_t), 0, "checksum"},
+    {offsetof(struct tcp_hdr_after_ports, urgent_pointer), sizeof(uint16_t), 0, "urgent_pointer"},
+};
+static struct str_field_descr udp_hdr_after_ports_fields[] = {
+    {offsetof(struct udp_hdr_after_ports, length), sizeof(uint16_t), 0, "length"},
+    {offsetof(struct udp_hdr_after_ports, checksum), sizeof(uint16_t), 0, "checksum"},
+};
 static struct str_field_descr tcp_fields[]      = {
          {offsetof(struct rte_tcp_hdr, src_port), sizeof(uint16_t), 0, "src_port"},
          {offsetof(struct rte_tcp_hdr, dst_port), sizeof(uint16_t), 0, "dst_port"},
@@ -218,6 +231,23 @@ static inline struct tcpudp_hdr *nf_then_get_tcpudp_header(struct rte_ipv4_hdr *
   }
   CHUNK_LAYOUT(*p, tcpudp_hdr, tcpudp_fields);
   return (struct tcpudp_hdr *)nf_borrow_next_chunk(p, sizeof(struct tcpudp_hdr));
+}
+
+// After nf_then_get_tcpudp_header; NULL if the packet is too short.
+static inline struct tcp_hdr_after_ports *nf_then_get_tcp_hdr_after_ports(uint8_t **p) {
+  if (packet_get_unread_length(p) < sizeof(struct tcp_hdr_after_ports)) {
+    return NULL;
+  }
+  CHUNK_LAYOUT(*p, tcp_hdr_after_ports, tcp_hdr_after_ports_fields);
+  return (struct tcp_hdr_after_ports *)nf_borrow_next_chunk(p, sizeof(struct tcp_hdr_after_ports));
+}
+
+static inline struct udp_hdr_after_ports *nf_then_get_udp_hdr_after_ports(uint8_t **p) {
+  if (packet_get_unread_length(p) < sizeof(struct udp_hdr_after_ports)) {
+    return NULL;
+  }
+  CHUNK_LAYOUT(*p, udp_hdr_after_ports, udp_hdr_after_ports_fields);
+  return (struct udp_hdr_after_ports *)nf_borrow_next_chunk(p, sizeof(struct udp_hdr_after_ports));
 }
 
 static inline struct rte_tcp_hdr *nf_then_get_tcp_header(struct rte_ipv4_hdr *ip_header, uint8_t **p) {

@@ -7,19 +7,19 @@ Args:
   Profile file:       pol-f40000-c100000-zipf0_8.json
   Seed:               0
   Targets:
-    Tofino (56 modules)
-    Ctrl (110 modules)
+    Tofino (62 modules)
+    Ctrl (124 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
 
 Winner:
-  Score: <0,162'000'000,57,-4,-2'108'096,0>
+  Score: <0,162'000'000,57,-5,-2'108'096,0>
   Tput: 114.37 Gbps (162.45 Mpps)
   Spec: 114.37 Gbps (162.45 Mpps)
   Recirculations: 0
   BDD Progress: 57 / 60
-  Stages: 4
+  Stages: 5
   Memory Usage: 2108096 bits
 
 Stateful Implementations:
@@ -141,10 +141,20 @@ Stage 3
 SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_165,compute_forward_173,compute_forward_181,compute_op_and_188]
+-------------------------------------
+-------------------------------------
+Stage 4
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Exact Match Crossbar: 0/128 B (0%)
-Objs: [compute_op_and_188]
+Objs: [compute_rewrite_162]
 -------------------------------------
 ==========================================================
 ========================================================
