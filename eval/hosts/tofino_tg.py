@@ -82,6 +82,7 @@ class TofinoTGController:
         self.app_name = APP_NAME
         self.broadcast_ports = []
         self.symmetric_ports = []
+        self.required_ports: Optional[list[int]] = None
 
         sde_install = f"{self.sde}/install"
         python_path: Optional[str] = None
@@ -116,9 +117,11 @@ class TofinoTGController:
         broadcast: list[int],
         symmetric: list[int],
         route: list[Tuple[int, int]],
+        required_ports: Optional[list[int]] = None,
     ) -> None:
         self.broadcast_ports = broadcast
         self.symmetric_ports = symmetric
+        self.required_ports = required_ports
 
         target_dir = self.repo / "tofino" / self.app_name
 
@@ -181,7 +184,8 @@ class TofinoTGController:
 
     def are_all_ports_ready(self) -> bool:
         port_state = self.get_ports_state()
-        return all([state.up for state in port_state.values()])
+        required = self.required_ports if self.required_ports is not None else port_state.keys()
+        return all(port_state[port].up for port in required)
 
     def wait_for_ports(self) -> None:
         while not self.are_all_ports_ready():
