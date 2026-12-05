@@ -71,3 +71,5 @@ tofino/exp-compute/**/out*/
 
 # Just a random directory where I keep my notes
 notes/
+tofino/candidates/
+.cache/
