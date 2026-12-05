@@ -113,6 +113,16 @@ NFS = [
         "barplot_output_file": PLOTS_DIR / "tput_synapse_meta4_barplot.pdf",
     },
     {
+        "title": "NetBeacon",
+        "data_file": DATA_DIR / "tput_synapse_netbeacon.csv",
+        "bps_output_file": PLOTS_DIR / "tput_synapse_netbeacon_bps.pdf",
+        "pps_output_file": PLOTS_DIR / "tput_synapse_netbeacon_pps.pdf",
+        "bps_scatter_output_file": PLOTS_DIR / "tput_synapse_netbeacon_bps_scatter.pdf",
+        "pps_scatter_output_file": PLOTS_DIR / "tput_synapse_netbeacon_pps_scatter.pdf",
+        "heatmap_output_file": PLOTS_DIR / "tput_synapse_netbeacon_heatmap.pdf",
+        "barplot_output_file": PLOTS_DIR / "tput_synapse_netbeacon_barplot.pdf",
+    },
+    {
         "title": "Gallium KVS",
         "data_file": DATA_DIR / "tput_gallium_kvs.csv",
         "bps_output_file": PLOTS_DIR / "tput_gallium_kvs_bps.pdf",
@@ -212,6 +222,16 @@ NFS = [
         "heatmap_output_file": PLOTS_DIR / "tput_gallium_meta4_heatmap.pdf",
         "barplot_output_file": PLOTS_DIR / "tput_gallium_meta4_barplot.pdf",
     },
+    {
+        "title": "Gallium NetBeacon",
+        "data_file": DATA_DIR / "tput_gallium_netbeacon.csv",
+        "bps_output_file": PLOTS_DIR / "tput_gallium_netbeacon_bps.pdf",
+        "pps_output_file": PLOTS_DIR / "tput_gallium_netbeacon_pps.pdf",
+        "bps_scatter_output_file": PLOTS_DIR / "tput_gallium_netbeacon_bps_scatter.pdf",
+        "pps_scatter_output_file": PLOTS_DIR / "tput_gallium_netbeacon_pps_scatter.pdf",
+        "heatmap_output_file": PLOTS_DIR / "tput_gallium_netbeacon_heatmap.pdf",
+        "barplot_output_file": PLOTS_DIR / "tput_gallium_netbeacon_barplot.pdf",
+    },
 ]
 
 
@@ -274,6 +294,10 @@ def main():
         BPS_SCATTER_OUTPUT_FILE = nf["bps_scatter_output_file"]
         HEATMAP_OUTPUT_FILE = nf["heatmap_output_file"]
         BARPLOT_OUTPUT_FILE = nf["barplot_output_file"]
+
+        if not DATA_FILE.exists():
+            print(f"Skipping {nf['title']}: {DATA_FILE} not found")
+            continue
 
         heatmap_data = parse_heatmap_data_file(DATA_FILE)
 

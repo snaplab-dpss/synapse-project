@@ -47,6 +47,8 @@ class SynapseNF:
     route: Callable[[list[int]], list[tuple[int, int]]]
     # Meta4's traffic, DNS responses then data; the domains file is read on the pktgen host.
     dns_mode: bool = False
+    # Where the controller finds the files the NF opens by relative name (--nf-dir), in the DUT's repo.
+    nf_dir: Optional[Path] = None
 
 
 def build_synapse_nf_name(nf: str, churn: int, zipf: float) -> str:
@@ -153,6 +155,18 @@ def nfs(churn_fpm: int, zipf_param: float) -> list[SynapseNF]:
             broadcast=lambda ports: [p for i, p in enumerate(ports) if i % 2 == 0],
             symmetric=lambda ports: [p for i, p in enumerate(ports) if i % 2 == 1],
             route=lambda _: [],
+        ),
+        SynapseNF(
+            name="gallium-netbeacon",
+            description="Gallium NetBeacon",
+            kvs_mode=False,
+            tcp_syn=False,
+            tofino=Path("synthesized/gallium-netbeacon.p4"),
+            controller=Path("synthesized/gallium-netbeacon.cpp"),
+            broadcast=lambda ports: ports,
+            symmetric=lambda _: [],
+            route=lambda _: [],
+            nf_dir=Path("dpdk-nfs/netbeacon"),
         ),
         SynapseNF(
             name=build_synapse_nf_name("kvs", CHURN_FPM, ZIPF_PARAM),
@@ -265,7 +279,23 @@ def nfs(churn_fpm: int, zipf_param: float) -> list[SynapseNF]:
             symmetric=lambda ports: [p for i, p in enumerate(ports) if i % 2 == 1],
             route=lambda _: [],
         ),
+        SynapseNF(
+            name=build_synapse_nf_name("netbeacon", CHURN_FPM, ZIPF_PARAM),
+            description=f"Synapse {build_synapse_nf_name('netbeacon', CHURN_FPM, ZIPF_PARAM)}",
+            kvs_mode=False,
+            tcp_syn=False,
+            tofino=Path(f"synthesized/{build_synapse_nf_name('netbeacon', CHURN_FPM, ZIPF_PARAM)}.p4"),
+            controller=Path(f"synthesized/{build_synapse_nf_name('netbeacon', CHURN_FPM, ZIPF_PARAM)}.cpp"),
+            broadcast=lambda ports: ports,
+            symmetric=lambda _: [],
+            route=lambda _: [],
+            nf_dir=Path("dpdk-nfs/netbeacon"),
+        ),
     ]
+
+
+def controller_args(config: dict, nf: SynapseNF) -> list[tuple[str, str]]:
+    return [("--nf-dir", str(Path(config["repo"]["switch_dut"]) / nf.nf_dir))] if nf.nf_dir else []
 
 
 class Test(Experiment):
@@ -287,6 +317,7 @@ class Test(Experiment):
         # Synapse
         p4_src_in_repo: Path,
         controller_src_in_repo: Path,
+        controller_args: list[tuple[str, str]],
         dut_ports: list[int],
         # Pktgen
         total_flows: int,
@@ -316,6 +347,7 @@ class Test(Experiment):
         # Synapse
         self.p4_src_in_repo = p4_src_in_repo
         self.controller_src_in_repo = controller_src_in_repo
+        self.controller_args = controller_args
         self.dut_ports = dut_ports
 
         # Pktgen
@@ -342,6 +374,7 @@ class Test(Experiment):
         self.tput_hosts.dut_controller.launch(
             src_in_repo=self.controller_src_in_repo,
             ports=self.dut_ports,
+            extra_args=self.controller_args,
         )
 
         self.log("Waiting for Tofino TG")
@@ -467,6 +500,7 @@ def main():
             dns_mode=nf.dns_mode,
             p4_src_in_repo=nf.tofino,
             controller_src_in_repo=nf.controller,
+            controller_args=controller_args(config, nf),
             dut_ports=dut_ports,
             total_flows=TOTAL_FLOWS,
             zipf_param=args.zipf_param,
