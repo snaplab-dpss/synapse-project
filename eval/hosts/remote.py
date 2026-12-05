@@ -3,7 +3,7 @@ import os
 import time
 
 from pathlib import Path
-from typing import Optional
+from typing import NoReturn, Optional
 
 from .host import Host
 
@@ -43,8 +43,8 @@ class RemoteHost(Host):
     def log(self, msg):
         super().log(msg, self.host)
 
-    def crash(self, msg):
-        super().crash(msg, self.host)
+    def crash(self, msg, host: Optional[str] = None) -> NoReturn:
+        super().crash(msg, host or self.host)
 
     def is_proc_running(self, proc_name):
         cmd = self.run_command(f"pgrep {proc_name}")

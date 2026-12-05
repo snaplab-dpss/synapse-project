@@ -3,7 +3,7 @@ import re
 import subprocess
 
 from abc import ABC, abstractmethod
-from typing import Optional
+from typing import NoReturn, Optional
 from pathlib import Path
 
 from .commands.command import Command
@@ -39,7 +39,7 @@ class Host(ABC):
                 msg = f"[{host}] {msg}"
             print(msg, file=self.log_file)
 
-    def crash(self, msg, host: Optional[str] = None):
+    def crash(self, msg, host: Optional[str] = None) -> NoReturn:
         msg = f"ERROR: {msg}"
         if host:
             msg = f"[{host}] {msg}\n"
