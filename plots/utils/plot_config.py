@@ -223,7 +223,7 @@ def plot_subplot(
     if set_markers_list is None:
         set_markers_list = markers_list
 
-    for d, color, marker in zip(data, itertools.cycle(set_palette), itertools.cycle(markers_list)):
+    for d, color, marker in zip(data, itertools.cycle(set_palette), itertools.cycle(set_markers_list)):
         # Default options.
         options = {
             "capsize": capsize,
