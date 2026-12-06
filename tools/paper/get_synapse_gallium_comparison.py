@@ -50,9 +50,29 @@ DATA = [
         "gallium_data_file": DATA_DIR / "tput_gallium_cl.csv",
     },
     {
+        "nf": "Pol",
+        "synapse_data_file": DATA_DIR / "tput_synapse_pol.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_pol.csv",
+    },
+    {
+        "nf": "HHH",
+        "synapse_data_file": DATA_DIR / "tput_synapse_hhh.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_hhh.csv",
+    },
+    {
         "nf": "HLL",
         "synapse_data_file": DATA_DIR / "tput_synapse_hyperloglog.csv",
         "gallium_data_file": DATA_DIR / "tput_gallium_hyperloglog.csv",
+    },
+    {
+        "nf": "SC",
+        "synapse_data_file": DATA_DIR / "tput_synapse_smartcookie.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_smartcookie.csv",
+    },
+    {
+        "nf": "M4",
+        "synapse_data_file": DATA_DIR / "tput_synapse_meta4.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_meta4.csv",
     },
 ]
 

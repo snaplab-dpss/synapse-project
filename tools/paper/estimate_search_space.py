@@ -68,7 +68,7 @@ CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
 
-NFS = ["cl", "fw", "nat", "kvs", "psd", "hyperloglog", "smartcookie"]
+NFS = ["cl", "fw", "nat", "kvs", "psd", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon"]
 
 
 class Solution:

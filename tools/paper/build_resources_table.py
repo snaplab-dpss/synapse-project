@@ -19,11 +19,13 @@ NETCACHE_DIR = PROJECT_DIR / "tofino" / "netcache" / "p4"
 SWITCHAROO_DIR = PROJECT_DIR / "tofino" / "switcharoo" / "p4"
 HYPERLOGLOG_DIR = PROJECT_DIR / "tofino" / "hyperloglog" / "p4"
 SMARTCOOKIE_DIR = PROJECT_DIR / "tofino" / "smartcookie" / "p4"
+META4_DIR = PROJECT_DIR / "tofino" / "meta4" / "p4"
+NETBEACON_DIR = PROJECT_DIR / "tofino" / "netbeacon" / "p4"
 
-TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "hyperloglog", "smartcookie"]
+TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon"]
 
 # Table labels; NFs missing from this map are shown as their upper-cased name.
-NF_LABELS = {"hyperloglog": "HLL", "smartcookie": "SC"}
+NF_LABELS = {"pol": "Pol", "hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "netbeacon": "NB"}
 
 DEFAULT_TOTAL_FLOWS = [40_000]
 DEFAULT_CHURN_FPM = [0, 1_000, 10_000, 100_000, 1_000_000]
@@ -308,6 +310,10 @@ if __name__ == "__main__":
     gallium_hyperloglog_resources_file = SYNTHESIZED_DIR / "gallium-hyperloglog-resources.txt"
     smartcookie_resources_file = SMARTCOOKIE_DIR / "smartcookie-resources.txt"
     gallium_smartcookie_resources_file = SYNTHESIZED_DIR / "gallium-smartcookie-resources.txt"
+    meta4_resources_file = META4_DIR / "meta4-resources.txt"
+    gallium_meta4_resources_file = SYNTHESIZED_DIR / "gallium-meta4-resources.txt"
+    netbeacon_resources_file = NETBEACON_DIR / "netbeacon-resources.txt"
+    gallium_netbeacon_resources_file = SYNTHESIZED_DIR / "gallium-netbeacon-resources.txt"
 
     comparison_groups: list[tuple[str, list[ComparisonRow]]] = []
 
@@ -351,6 +357,32 @@ if __name__ == "__main__":
 
         comparison_groups.append((NF_LABELS.get("smartcookie", "smartcookie".upper()), smartcookie_rows))
         print(build_manual_comparison_latex_table(smartcookie_rows))
+
+    if "meta4" in args.nfs:
+        assert meta4_resources_file.exists(), f"Synthesized resources file {meta4_resources_file} does not exist!"
+        assert gallium_meta4_resources_file.exists(), f"Synthesized resources file {gallium_meta4_resources_file} does not exist!"
+
+        meta4_rows: list[ComparisonRow] = [
+            ("Meta4", parse_tofino_resources_file(meta4_resources_file)),
+            ("Gallium", parse_tofino_resources_file(gallium_meta4_resources_file)),
+            ("Tessera", avg_resources_per_nf["meta4"]),
+        ]
+
+        comparison_groups.append((NF_LABELS.get("meta4", "meta4".upper()), meta4_rows))
+        print(build_manual_comparison_latex_table(meta4_rows))
+
+    if "netbeacon" in args.nfs:
+        assert netbeacon_resources_file.exists(), f"Synthesized resources file {netbeacon_resources_file} does not exist!"
+        assert gallium_netbeacon_resources_file.exists(), f"Synthesized resources file {gallium_netbeacon_resources_file} does not exist!"
+
+        netbeacon_rows: list[ComparisonRow] = [
+            ("NetBeacon", parse_tofino_resources_file(netbeacon_resources_file)),
+            ("Gallium", parse_tofino_resources_file(gallium_netbeacon_resources_file)),
+            ("Tessera", avg_resources_per_nf["netbeacon"]),
+        ]
+
+        comparison_groups.append((NF_LABELS.get("netbeacon", "netbeacon".upper()), netbeacon_rows))
+        print(build_manual_comparison_latex_table(netbeacon_rows))
 
     if comparison_groups:
         print(build_merged_comparison_latex_table(comparison_groups))
