@@ -69,7 +69,8 @@ def parse_tofino_resources_file(filepath: Path):
             if line == "\n" or "---------" in line:
                 continue
             cols = [c for c in line.rstrip().replace(" ", "").split("|") if c not in [""]]
-            resources.stages = float(cols[1]) / MAX_STAGES
+            # The last row is in the highest stage used, and stages are numbered from 0.
+            resources.stages = (float(cols[1]) + 1) / MAX_STAGES
             break
 
     return resources

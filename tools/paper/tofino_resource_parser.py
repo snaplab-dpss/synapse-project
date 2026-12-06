@@ -93,10 +93,30 @@ def parse_tofino_resources_file(filepath: Path):
             if line == "\n" or "---------" in line:
                 continue
             cols = [c for c in line.rstrip().replace(" ", "").split("|") if c not in [""]]
-            resources.stages = float(cols[1]) / MAX_STAGES
+            # The last row is in the highest stage used, and stages are numbered from 0.
+            resources.stages = (float(cols[1]) + 1) / MAX_STAGES
             break
 
     return resources
+
+
+def parse_tofino_resource_utilization(filepath: Path) -> dict[str, float]:
+    """Every resource in [0.0, 1.0] of its total on the switch: bf-p4c's "Average" row, i.e. the per-stage
+    occupancy averaged over all MAX_STAGES stages, plus the fraction of stages used."""
+    utilization: dict[str, float] = {}
+
+    with open(filepath, "r") as f:
+        for line in f:
+            if "Average" in line:
+                cols = [c for c in line.rstrip().replace(" ", "").split("|") if c not in [""]]
+                assert len(cols) == len(RESOURCES_COLUMNS), f"Unexpected number of columns in resources file {filepath}: {len(cols)} vs {len(RESOURCES_COLUMNS)}"
+                for name, value in zip(RESOURCES_COLUMNS[1:], cols[1:]):
+                    utilization[name] = float(value.replace("%", "")) / 100.0
+                break
+
+    assert utilization, f"No Average row in resources file {filepath}"
+    utilization["Stages"] = parse_tofino_resources_file(filepath).stages
+    return utilization
 
 
 def calculate_lines_of_p4_code(p4_file: Path) -> int:
