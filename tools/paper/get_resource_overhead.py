@@ -12,14 +12,14 @@ there.
 
 from dataclasses import dataclass
 from itertools import product
-from pathlib import Path
 from statistics import mean
 
 from prettytable import PrettyTable
 
-from get_comparison_with_manual import EXPERT_NFS, DATA_DIR, SYNTHESIZED_DIR, TOFINO_DIR, TOTAL_FLOWS, Expert, ExpertNF, build_synapse_nf_name
-from tofino_resource_parser import MAX_STAGES, RESOURCES_COLUMNS, parse_tofino_resource_utilization
-from tput_eval_data import parse_tput_eval_data_file
+from util.experts import DATA_DIR, EXPERT_NFS, TOFINO_DIR, Expert, ExpertNF
+from util.solutions import SYNTHESIZED_DIR, TOTAL_FLOWS, build_synapse_nf_name
+from util.tofino_resource_parser import MAX_STAGES, RESOURCES_COLUMNS, parse_tofino_resource_utilization
+from util.tput_eval_data import parse_tput_eval_data_file
 
 CHURNS_FPM = [0, 1_000, 10_000, 100_000, 1_000_000]
 ZIPF_PARAMS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]

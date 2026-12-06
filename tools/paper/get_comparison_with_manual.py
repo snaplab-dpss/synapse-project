@@ -6,60 +6,17 @@ NetCache and Switcharoo; the other NFs one). Throughput ratios are averaged over
 system was measured on; resource ratios compare against that same per-workload baseline.
 """
 
-import os
-
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
-from tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
-from tofino_resource_parser import parse_tofino_resources_file, Resources
-
-CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
-PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
-DATA_DIR = PROJECT_DIR / "eval" / "data"
-SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
-TOFINO_DIR = PROJECT_DIR / "tofino"
-
-TOTAL_FLOWS = 40_000
+from util.experts import DATA_DIR, EXPERT_NFS, ExpertNF
+from util.solutions import SYNTHESIZED_DIR, TOTAL_FLOWS, build_synapse_nf_name
+from util.tofino_resource_parser import parse_tofino_resources_file, Resources
+from util.tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
 
 # The KVS figure in the paper uses Internet-like skew only.
 KVS_PAPER_SKEW = 1.2
-
-
-@dataclass(frozen=True)
-class Expert:
-    name: str
-    tput_file: Path
-    resources_file: Path
-
-
-@dataclass(frozen=True)
-class ExpertNF:
-    label: str
-    nf: str
-    experts: list[Expert]
-
-
-EXPERT_NFS = [
-    ExpertNF(
-        "KVS",
-        "kvs",
-        [
-            Expert("NetCache", DATA_DIR / "tput_netcache.csv", TOFINO_DIR / "netcache" / "p4" / "netcache-resources.txt"),
-            Expert("Switcharoo", DATA_DIR / "tput_switcharoo.csv", TOFINO_DIR / "switcharoo" / "p4" / "switcharoo-resources.txt"),
-        ],
-    ),
-    ExpertNF("HLL", "hyperloglog", [Expert("BeauCoup", DATA_DIR / "tput_hyperloglog.csv", TOFINO_DIR / "hyperloglog" / "p4" / "hyperloglog-resources.txt")]),
-    ExpertNF("SC", "smartcookie", [Expert("SmartCookie", DATA_DIR / "tput_smartcookie.csv", TOFINO_DIR / "smartcookie" / "p4" / "smartcookie-resources.txt")]),
-    ExpertNF("M4", "meta4", [Expert("Meta4", DATA_DIR / "tput_meta4.csv", TOFINO_DIR / "meta4" / "p4" / "meta4-resources.txt")]),
-]
-
-
-def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) -> str:
-    dist = f"{'unif' if zipf == 0.0 else 'zipf'}{str(int(zipf) if int(zipf) == zipf else zipf).replace('.', '_') if zipf != 0.0 else ''}"
-    heuristic = "max-tput"
-    return f"{nf}-f{total_flows}-c{churn}-{dist}-h{heuristic}"
 
 
 def load_resources(file: Path) -> Resources:

@@ -8,8 +8,8 @@ from itertools import product
 from statistics import mean, stdev
 from prettytable import PrettyTable
 
-from tofino_resource_parser import calculate_lines_of_p4_code, parse_tofino_resources_file, Resources
-from tput_eval_data import EvalDataKey
+from util.tofino_resource_parser import calculate_lines_of_p4_code, parse_tofino_resources_file, Resources
+from util.tput_eval_data import EvalDataKey
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
-from tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
+from util.tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()

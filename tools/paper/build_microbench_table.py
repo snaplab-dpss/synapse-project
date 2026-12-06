@@ -9,7 +9,7 @@ from itertools import product
 from statistics import mean, stdev, median, quantiles
 from prettytable import PrettyTable
 
-from synapse_compilation_report import parse_synapse_compilation_report
+from util.synapse_compilation_report import parse_synapse_compilation_report
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
