@@ -23,8 +23,8 @@ OUTPUT_FILE = PLOTS_DIR / "resources_over_churn_boxplot.pdf"
 
 # The first series colour of the paper's other figures.
 BOX_COLOR = "#2400D8"
-# A tint of BOX_COLOR, so the median line drawn in BOX_COLOR stands out.
-BOX_FILL = BOX_COLOR + "40"
+# Like the error bars of the paper's bar charts.
+LINE_COLOR = "black"
 
 
 def plot(stages_per_churn: dict[int, list[float]]):
@@ -37,7 +37,7 @@ def plot(stages_per_churn: dict[int, list[float]]):
     ax.set_ylabel("Stages (\\%)")
     ax.set_yticks(np.arange(0, 100 + 1, 100 / 5))
 
-    line = dict(color=BOX_COLOR, linewidth=0.8)
+    line = dict(color=LINE_COLOR, linewidth=1)
     # Whiskers at min and max: matplotlib's default (1.5x the interquartile range, with outliers drawn as
     # points) is not how readers interpret a box plot.
     ax.boxplot(
@@ -46,8 +46,8 @@ def plot(stages_per_churn: dict[int, list[float]]):
         widths=0.5,
         whis=(0, 100),
         patch_artist=True,
-        boxprops=dict(facecolor=BOX_FILL, edgecolor=BOX_COLOR, linewidth=0.8),
-        medianprops=dict(color=BOX_COLOR, linewidth=1.5),
+        boxprops=dict(facecolor=BOX_COLOR, edgecolor=BOX_COLOR),
+        medianprops=dict(color=LINE_COLOR, linewidth=1.5),
         whiskerprops=line,
         capprops=line,
     )
