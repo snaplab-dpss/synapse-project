@@ -218,7 +218,7 @@ def plot_double(measurements: Measurements, c_r: float) -> None:
     fig, axes = plt.subplots(1, len(TIN_GBPS), constrained_layout=True, figsize=figsize_full)
     for k, (ax, tin) in enumerate(zip(axes, TIN_GBPS)):
         plot_sweep(ax, measurements, c_r, tin, lambda s0: (s0, 0.0), SINGLE_SERIES_COLOR, "o")
-        style_panel(ax, tin, "$s_0$", k == 0)
+        style_panel(ax, tin, "$s$", k == 0)
     save(fig, DOUBLE_OUTPUT_FILE)
 
 
