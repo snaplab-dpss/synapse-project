@@ -1,28 +1,59 @@
 #!/usr/bin/env python3
+"""Throughput and resources of Tessera's and Gallium's solutions relative to the expert-crafted ones.
+
+At each workload the baseline is the expert with the highest throughput there (KVS has two experts,
+NetCache and Switcharoo; the other NFs one). Throughput ratios are averaged over the workloads every
+system was measured on; resource ratios compare against that same per-workload baseline.
+"""
 
 import os
 
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
-from tput_eval_data import parse_tput_eval_data_file, EvalDataKey
+from tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
 from tofino_resource_parser import parse_tofino_resources_file, Resources
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
 DATA_DIR = PROJECT_DIR / "eval" / "data"
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
-
-SYNAPSE_TPUT_DATA = DATA_DIR / "tput_synapse_kvs.csv"
-GALLIUM_TPUT_DATA = DATA_DIR / "tput_gallium_kvs.csv"
-NETCACHE_TPUT_DATA = DATA_DIR / "tput_netcache.csv"
-SWITCHAROO_TPUT_DATA = DATA_DIR / "tput_switcharoo.csv"
-
-GALLIUM_RESOURCES_FILE = SYNTHESIZED_DIR / "gallium-kvs-resources.txt"
-NETCACHE_RESOURCES_FILE = PROJECT_DIR / "tofino" / "netcache" / "p4" / "netcache-resources.txt"
-SWITCHAROO_RESOURCES_FILE = PROJECT_DIR / "tofino" / "switcharoo" / "p4" / "switcharoo-resources.txt"
+TOFINO_DIR = PROJECT_DIR / "tofino"
 
 TOTAL_FLOWS = 40_000
+
+# The KVS figure in the paper uses Internet-like skew only.
+KVS_PAPER_SKEW = 1.2
+
+
+@dataclass(frozen=True)
+class Expert:
+    name: str
+    tput_file: Path
+    resources_file: Path
+
+
+@dataclass(frozen=True)
+class ExpertNF:
+    label: str
+    nf: str
+    experts: list[Expert]
+
+
+EXPERT_NFS = [
+    ExpertNF(
+        "KVS",
+        "kvs",
+        [
+            Expert("NetCache", DATA_DIR / "tput_netcache.csv", TOFINO_DIR / "netcache" / "p4" / "netcache-resources.txt"),
+            Expert("Switcharoo", DATA_DIR / "tput_switcharoo.csv", TOFINO_DIR / "switcharoo" / "p4" / "switcharoo-resources.txt"),
+        ],
+    ),
+    ExpertNF("HLL", "hyperloglog", [Expert("BeauCoup", DATA_DIR / "tput_hyperloglog.csv", TOFINO_DIR / "hyperloglog" / "p4" / "hyperloglog-resources.txt")]),
+    ExpertNF("SC", "smartcookie", [Expert("SmartCookie", DATA_DIR / "tput_smartcookie.csv", TOFINO_DIR / "smartcookie" / "p4" / "smartcookie-resources.txt")]),
+    ExpertNF("M4", "meta4", [Expert("Meta4", DATA_DIR / "tput_meta4.csv", TOFINO_DIR / "meta4" / "p4" / "meta4-resources.txt")]),
+]
 
 
 def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) -> str:
@@ -31,84 +62,78 @@ def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) ->
     return f"{nf}-f{total_flows}-c{churn}-{dist}-h{heuristic}"
 
 
+def load_resources(file: Path) -> Resources:
+    assert file.exists(), f"Resources file {file} does not exist!"
+    return parse_tofino_resources_file(file)
+
+
+@dataclass
+class Comparison:
+    tessera_tput: list[float]
+    gallium_tput: list[float]
+    tessera_resources: list[Resources]
+    gallium_resources: list[Resources]
+    baselines: dict[str, int]
+    skipped: int
+
+
+def compare(expert_nf: ExpertNF, keys_filter=lambda key: True) -> Comparison:
+    tessera_data = parse_tput_eval_data_file(DATA_DIR / f"tput_synapse_{expert_nf.nf}.csv")
+    gallium_data = parse_tput_eval_data_file(DATA_DIR / f"tput_gallium_{expert_nf.nf}.csv")
+    gallium_resources = load_resources(SYNTHESIZED_DIR / f"gallium-{expert_nf.nf}-resources.txt")
+
+    expert_data: dict[str, dict[EvalDataKey, EvalDataValues]] = {e.name: parse_tput_eval_data_file(e.tput_file) for e in expert_nf.experts}
+    expert_resources = {e.name: load_resources(e.resources_file) for e in expert_nf.experts}
+
+    keys = set(tessera_data) & set(gallium_data)
+    for data in expert_data.values():
+        keys &= set(data)
+
+    comparison = Comparison([], [], [], [], {e.name: 0 for e in expert_nf.experts}, 0)
+
+    for key in sorted(filter(keys_filter, keys), key=lambda k: (k.skew, k.churn)):
+        expert_pps = {name: data[key].get_avg_pps()[0] for name, data in expert_data.items()}
+        baseline = max(expert_pps, key=lambda name: expert_pps[name])
+
+        if expert_pps[baseline] == 0:
+            comparison.skipped += 1
+            continue
+
+        tessera_resources = load_resources(SYNTHESIZED_DIR / f"{build_synapse_nf_name(expert_nf.nf, TOTAL_FLOWS, key.churn, key.skew)}-resources.txt")
+
+        comparison.baselines[baseline] += 1
+        comparison.tessera_tput.append(tessera_data[key].get_avg_pps()[0] / expert_pps[baseline])
+        comparison.gallium_tput.append(gallium_data[key].get_avg_pps()[0] / expert_pps[baseline])
+        comparison.tessera_resources.append(tessera_resources.compare_to(expert_resources[baseline]))
+        comparison.gallium_resources.append(gallium_resources.compare_to(expert_resources[baseline]))
+
+    return comparison
+
+
+def report(label: str, comparison: Comparison) -> None:
+    baselines = ", ".join(f"{name} {count}" for name, count in comparison.baselines.items())
+    print(f"=== {label}: {len(comparison.tessera_tput)} workloads (baseline: {baselines}; {comparison.skipped} skipped, no expert throughput)")
+
+    if not comparison.tessera_tput:
+        return
+
+    for system, tput, resources in [
+        ("Tessera", comparison.tessera_tput, comparison.tessera_resources),
+        ("Gallium", comparison.gallium_tput, comparison.gallium_resources),
+    ]:
+        avg_resources = Resources.average(resources)
+        print(f"{system}: tput {mean(tput):.2f} of the expert ({min(tput):.2f}-{max(tput):.2f})")
+        print(f"{system}: resources {avg_resources} ({avg_resources.get_total_geometric_mean():.2f})")
+
+    print()
+
+
 def main():
-    synapse_data = parse_tput_eval_data_file(SYNAPSE_TPUT_DATA)
-    gallium_data = parse_tput_eval_data_file(GALLIUM_TPUT_DATA)
-    netcache_data = parse_tput_eval_data_file(NETCACHE_TPUT_DATA)
-    switcharoo_data = parse_tput_eval_data_file(SWITCHAROO_TPUT_DATA)
+    for expert_nf in EXPERT_NFS:
+        report(expert_nf.label, compare(expert_nf))
 
-    assert NETCACHE_RESOURCES_FILE.exists(), f"Synthesized resources file {NETCACHE_RESOURCES_FILE} does not exist!"
-    assert SWITCHAROO_RESOURCES_FILE.exists(), f"Synthesized resources file {SWITCHAROO_RESOURCES_FILE} does not exist!"
-    assert GALLIUM_RESOURCES_FILE.exists(), f"Synthesized resources file {GALLIUM_RESOURCES_FILE} does not exist!"
-
-    netcache_resources = parse_tofino_resources_file(NETCACHE_RESOURCES_FILE)
-    switcharoo_resources = parse_tofino_resources_file(SWITCHAROO_RESOURCES_FILE)
-    gallium_resources = parse_tofino_resources_file(GALLIUM_RESOURCES_FILE)
-
-    print(f"NetCache resources: {netcache_resources}")
-    print(f"Switcharoo resources: {switcharoo_resources}")
-    print(f"Gallium resources: {gallium_resources}")
-    print()
-
-    synapse_keys = set(key for key in synapse_data.keys())
-    gallium_keys = set(key for key in gallium_data.keys())
-    netcache_keys = set(key for key in netcache_data.keys())
-    switcharoo_keys = set(key for key in switcharoo_data.keys())
-    common_keys = synapse_keys.intersection(gallium_keys, netcache_keys, switcharoo_keys)
-
-    synapse_tput_relative_comparisons = []
-    gallium_tput_relative_comparisons = []
-
-    synapse_resources_relative_comparisons = []
-    gallium_resources_relative_comparisons = []
-
-    for key in common_keys:
-        if key.skew != 1.2:
-            continue
-        synapse_pps = synapse_data[key].get_avg_pps()[0]
-        gallium_pps = gallium_data[key].get_avg_pps()[0]
-        netcache_pps = netcache_data[key].get_avg_pps()[0]
-        switcharoo_pps = switcharoo_data[key].get_avg_pps()[0]
-
-        max_pps = max(netcache_pps, switcharoo_pps)
-        if max_pps == 0:
-            print(f"Skipping key {key} due to zero max pps among NetCache and Switcharoo")
-            continue
-
-        nf_name = build_synapse_nf_name("kvs", TOTAL_FLOWS, key.churn, key.skew)
-        resources_file = SYNTHESIZED_DIR / f"{nf_name}-resources.txt"
-
-        assert resources_file.exists(), f"Synthesized resources file {resources_file} does not exist!"
-
-        synapse_resources = parse_tofino_resources_file(resources_file)
-
-        if netcache_pps > switcharoo_pps:
-            print(f"Using NetCache as baseline for key {key}")
-            synapse_resources_relative_comparisons.append(synapse_resources.compare_to(netcache_resources))
-            gallium_resources_relative_comparisons.append(gallium_resources.compare_to(netcache_resources))
-        else:
-            print(f"Using Switcharoo as baseline for key {key}")
-            synapse_resources_relative_comparisons.append(synapse_resources.compare_to(switcharoo_resources))
-            gallium_resources_relative_comparisons.append(gallium_resources.compare_to(switcharoo_resources))
-
-        synapse_tput_relative_comparisons.append(synapse_pps / max_pps)
-        gallium_tput_relative_comparisons.append(gallium_pps / max_pps)
-
-    synapse_avg_tput_rel_comparison = mean(synapse_tput_relative_comparisons)
-    gallium_avg_tput_rel_comparison = mean(gallium_tput_relative_comparisons)
-
-    print()
-    print(f"Comparison of Synapse and Gallium KVS designs against manual designs (NetCache, Switcharoo):")
-    print(f"Synapse: {synapse_avg_tput_rel_comparison}")
-    print(f"Gallium: {gallium_avg_tput_rel_comparison}")
-
-    synapse_avg_resources_rel_comparison = Resources.average(synapse_resources_relative_comparisons)
-    gallium_avg_resources_rel_comparison = Resources.average(gallium_resources_relative_comparisons)
-
-    print()
-    print(f"Resources comparison of Synapse and Gallium KVS designs against manual designs (NetCache, Switcharoo):")
-    print(f"Synapse: {synapse_avg_resources_rel_comparison} ({synapse_avg_resources_rel_comparison.get_total_geometric_mean()})")
-    print(f"Gallium: {gallium_avg_resources_rel_comparison} ({gallium_avg_resources_rel_comparison.get_total_geometric_mean()})")
+        if expert_nf.nf == "kvs":
+            report(f"{expert_nf.label} s={KVS_PAPER_SKEW}", compare(expert_nf, lambda key: key.skew == KVS_PAPER_SKEW))
 
 
 if __name__ == "__main__":
