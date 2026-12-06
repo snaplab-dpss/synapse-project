@@ -20,13 +20,13 @@ PLOTS_DIR = CURRENT_DIR / "plots"
 
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
 
-TARGET_NFS = ["fw", "nat", "psd", "cl", "kvs", "hyperloglog", "meta4", "smartcookie", "pol", "hhh"]
+TARGET_NFS = ["fw", "nat", "psd", "cl", "kvs", "hyperloglog", "meta4", "smartcookie", "pol", "hhh", "netbeacon"]
 
 # Legend labels; NFs missing from this map are shown as their upper-cased name.
-NF_LABELS = {"hyperloglog": "HLL", "smartcookie": "SC"}
+NF_LABELS = {"hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "pol": "Pol", "netbeacon": "NB"}
 
 # Fixed per NF so a series keeps its look whichever subset --nfs selects. Every hatch is unique:
-# ten colours cannot all stay distinguishable, so the hatch alone must identify a series.
+# eleven colours cannot all stay distinguishable, so the hatch alone must identify a series.
 NF_STYLES = {
     "fw": ("#2400D8", "//////"),
     "nat": ("#3D87FF", "\\\\\\\\\\\\"),
@@ -38,6 +38,7 @@ NF_STYLES = {
     "smartcookie": ("#88CCEE", "OO"),
     "pol": ("#FFD92F", "****"),
     "hhh": ("#8C564B", "/o"),
+    "netbeacon": ("#7F7F7F", "\\o"),
 }
 
 DEFAULT_TOTAL_FLOWS = [40_000]
