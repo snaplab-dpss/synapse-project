@@ -608,48 +608,6 @@ control Ingress(
       meta.hash_41_in1,
       hdr.hdr1.data3[23:16]
       });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
-    meta.register_index_0 = hash_41_low16.get({
-      hdr.hdr1.data4,
-      hdr.hdr1.data5,
-      meta.hash_41_in0,
-      meta.hash_41_in1,
-      hdr.hdr1.data3[23:16]
-      });
   }
   Register<bit<32>,_>(65536, 0) vector_register_1247151116288_0;
 

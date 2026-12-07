@@ -6,6 +6,7 @@
 #include <map>
 #include <regex>
 #include <set>
+#include <tuple>
 #include <sstream>
 
 // The apply block with one table per register executed from several places (see the declaration
@@ -721,6 +722,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
   // would cost a stage between the hash and the register.
   static const std::regex hash_low_bits("^\\(bit<[0-9]+>\\)([A-Za-z0-9_]+)\\[([0-9]+):0\\]$");
   std::set<code_t> narrowed_hashes;
+  std::set<std::tuple<code_t, code_t, code_t>> index_writes; // (action, field, narrow hash) already added.
   const auto hash_writes_index = [&](const code_t &hash_value, bits_t kept, const code_t &field) -> bool {
     static const std::regex get_begin("^\\s*([A-Za-z0-9_]+) = ([A-Za-z0-9_]+)\\.get\\(\\{\\s*$");
     for (size_t i = 0; i < lines.size(); i++) {
@@ -759,6 +761,10 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
           }
           declaration += indent_of(lines[k]) + "Hash<bit<" + std::to_string(kept) + ">>(" + d[1].str() + ") " + narrow + ";";
           new_hashes.push_back(declaration);
+        }
+        // Registers sharing the index share the write.
+        if (!index_writes.emplace(action, field, narrow).second) {
+          return true;
         }
         std::vector<code_t> &added = hash_additions[action];
         const code_t indent        = indent_of(lines[i]);
