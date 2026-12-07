@@ -45,9 +45,6 @@ class FCFSCachedSetInsert;
 class MeterUpdate;
 class HHTableRead;
 class HHTableOutOfBandUpdate;
-class IntegerAllocatorRejuvenate;
-class IntegerAllocatorAllocate;
-class IntegerAllocatorIsAllocated;
 class CMSQuery;
 class CMSIncrement;
 class CMSIncAndQuery;
@@ -156,8 +153,6 @@ class DataplaneDecisionTreePredict;
 class DecisionTreeAllocate;
 class DecisionTreeFromFile;
 class DecisionTreePredict;
-class DataplaneIntegerAllocatorAllocate;
-class DataplaneIntegerAllocatorFreeIndex;
 class DataplaneCMSAllocate;
 class DataplaneCMSQuery;
 class DataplaneCuckooHashTableAllocate;
@@ -298,9 +293,6 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::MeterUpdate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HHTableRead *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HHTableOutOfBandUpdate *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::IntegerAllocatorRejuvenate *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::IntegerAllocatorAllocate *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::IntegerAllocatorIsAllocated *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CMSQuery *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CMSIncrement *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::CMSIncAndQuery *m) { return Action::doChildren; }
@@ -445,8 +437,6 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorAllocate *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorFreeIndex *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCMSAllocate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneCMSQuery *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneBloomFilterAllocate *m) { return Action::doChildren; }

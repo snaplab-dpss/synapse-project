@@ -53,7 +53,6 @@ enum class DSImpl {
   Tofino_FCFSCachedSet,
   Tofino_Meter,
   Tofino_HeavyHitterTable,
-  Tofino_IntegerAllocator,
   Tofino_CountMinSketch,
   Tofino_BloomFilter,
   Tofino_CuckooHashTable,

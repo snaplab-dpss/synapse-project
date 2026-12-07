@@ -42,7 +42,6 @@
 #include <LibSynapse/Modules/Tofino/FCFSCachedSetReadInsert.h>
 #include <LibSynapse/Modules/Tofino/HHTableRead.h>
 #include <LibSynapse/Modules/Tofino/MeterUpdate.h>
-#include <LibSynapse/Modules/Tofino/IntegerAllocatorIsAllocated.h>
 #include <LibSynapse/Modules/Tofino/LPMLookup.h>
 #include <LibSynapse/Modules/Tofino/CacheTableLookup.h>
 #include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
@@ -523,9 +522,6 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
       }
     } break;
 
-    case ModuleType::Tofino_IntegerAllocatorIsAllocated: {
-      panic("TODO: implement controller constraints checker logic for IntegerAllocatorIsAllocated");
-    } break;
     case ModuleType::Tofino_DnsGetResponse: {
       // The name is read from the packet again; the address, and whether there was one, come
       // with the packet: the records the parser stepped over are gone from it.
@@ -603,8 +599,6 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Tofino_HHTableOutOfBandUpdate:
     case ModuleType::Tofino_DecisionTreePredict: // Its result travels with the packet, as a register's does.
     case ModuleType::Tofino_CacheTablePut:
-    case ModuleType::Tofino_IntegerAllocatorRejuvenate:
-    case ModuleType::Tofino_IntegerAllocatorAllocate:
     case ModuleType::Tofino_CMSQuery:
     case ModuleType::Tofino_CMSIncrement:
     case ModuleType::Tofino_CMSIncAndQuery:
@@ -681,8 +675,6 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Controller_DataplaneHHTableIsIndexAllocated:
     case ModuleType::Controller_DataplaneHHTableDelete:
     case ModuleType::Controller_DataplaneHHTableOutOfBandUpdate:
-    case ModuleType::Controller_DataplaneIntegerAllocatorAllocate:
-    case ModuleType::Controller_DataplaneIntegerAllocatorFreeIndex:
     case ModuleType::Controller_DataplaneMeterAllocate:
     case ModuleType::Controller_DataplaneMeterInsert:
     case ModuleType::Controller_DataplaneMeterIsTracing:

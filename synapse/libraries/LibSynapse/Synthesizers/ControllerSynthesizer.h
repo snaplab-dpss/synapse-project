@@ -293,8 +293,6 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreeFromFile *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::DecisionTreePredict *node) override final;
-  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorAllocate *node) override final;
-  Action visit(const EP *ep, const EPNode *ep_node, const Controller::DataplaneIntegerAllocatorFreeIndex *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CMSAllocate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CMSUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Controller::CMSQuery *node) override final;

@@ -1031,9 +1031,6 @@ code_t TofinoSynthesizer::build_register_action_name(const Register *reg, Regist
   case RegisterActionType::CheckValue:
     coder << "check_value";
     break;
-  case RegisterActionType::IntegerAllocatorHeadReadAndUpdate:
-    coder << "int_alloc_head_read_and_update";
-    break;
   case RegisterActionType::ClaimIfStale:
     coder << "claim_if_stale";
     break;
@@ -1910,38 +1907,6 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
     ingress.indent();
     ingress << "}\n";
   } break;
-  case RegisterActionType::IntegerAllocatorHeadReadAndUpdate:
-    assert_or_panic(extras.has_value() && extras->external_var.has_value(), "Expected a global variable for the tail value");
-    assert_or_panic(extras.has_value() && extras->extra_constant.has_value(), "Expected an extra constant for the maximum head value");
-    ingress.indent();
-    ingress << "void apply(inout " << value_type << " head, out " << value_type << " out_head) {\n";
-    ingress.inc();
-
-    ingress.indent();
-    ingress << "out_head = head;\n";
-
-    ingress.indent();
-    ingress << "if (head == " << extras->extra_constant.value() << " - 1) {\n";
-    ingress.inc();
-
-    ingress.indent();
-    ingress << "head = 0;\n";
-    ingress.dec();
-    ingress.indent();
-    ingress << "} else {\n";
-    ingress.inc();
-
-    ingress.indent();
-    ingress << "head = head + 1;\n";
-    ingress.dec();
-    ingress.indent();
-    ingress << "}\n";
-
-    ingress.dec();
-    ingress.indent();
-    ingress << "}\n";
-
-    break;
   }
 
   ingress.dec();

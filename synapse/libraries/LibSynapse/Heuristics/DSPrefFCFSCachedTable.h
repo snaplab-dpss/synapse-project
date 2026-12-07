@@ -42,10 +42,17 @@ private:
 
   i64 get_ds_score(const EP *ep) const {
     const std::unordered_map<DSImpl, int> ds_scores{
-        {DSImpl::Tofino_MapTable, 0},       {DSImpl::Tofino_GuardedMapTable, 0},  {DSImpl::Tofino_VectorTable, 0},
-        {DSImpl::Tofino_DchainTable, 0},    {DSImpl::Tofino_VectorRegister, 0},   {DSImpl::Tofino_FCFSCachedTable, 1},
-        {DSImpl::Tofino_Meter, 0},          {DSImpl::Tofino_HeavyHitterTable, 0}, {DSImpl::Tofino_IntegerAllocator, 0},
-        {DSImpl::Tofino_CountMinSketch, 0}, {DSImpl::Tofino_CuckooHashTable, 0},  {DSImpl::Tofino_LPM, 0},
+        {DSImpl::Tofino_MapTable, 0},
+        {DSImpl::Tofino_GuardedMapTable, 0},
+        {DSImpl::Tofino_VectorTable, 0},
+        {DSImpl::Tofino_DchainTable, 0},
+        {DSImpl::Tofino_VectorRegister, 0},
+        {DSImpl::Tofino_FCFSCachedTable, 1},
+        {DSImpl::Tofino_Meter, 0},
+        {DSImpl::Tofino_HeavyHitterTable, 0},
+        {DSImpl::Tofino_CountMinSketch, 0},
+        {DSImpl::Tofino_CuckooHashTable, 0},
+        {DSImpl::Tofino_LPM, 0},
     };
 
     i64 score = 0;

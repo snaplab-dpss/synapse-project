@@ -61,9 +61,6 @@ enum class ModuleType {
   Tofino_MeterUpdate,
   Tofino_HHTableRead,
   Tofino_HHTableOutOfBandUpdate,
-  Tofino_IntegerAllocatorRejuvenate,
-  Tofino_IntegerAllocatorAllocate,
-  Tofino_IntegerAllocatorIsAllocated,
   Tofino_CMSQuery,
   Tofino_CMSIncrement,
   Tofino_CMSIncAndQuery,
@@ -147,8 +144,6 @@ enum class ModuleType {
   Controller_DataplaneHHTableDelete,
   Controller_DataplaneHHTableIsIndexAllocated,
   Controller_DataplaneHHTableOutOfBandUpdate,
-  Controller_DataplaneIntegerAllocatorAllocate,
-  Controller_DataplaneIntegerAllocatorFreeIndex,
   Controller_DataplaneMeterAllocate,
   Controller_DataplaneMeterInsert,
   Controller_DataplaneMeterIsTracing,
@@ -370,15 +365,6 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
     break;
   case ModuleType::Tofino_HHTableOutOfBandUpdate:
     os << "Tofino_HHTableOutOfBandUpdate";
-    break;
-  case ModuleType::Tofino_IntegerAllocatorRejuvenate:
-    os << "Tofino_IntegerAllocatorRejuvenate";
-    break;
-  case ModuleType::Tofino_IntegerAllocatorAllocate:
-    os << "Tofino_IntegerAllocatorAllocate";
-    break;
-  case ModuleType::Tofino_IntegerAllocatorIsAllocated:
-    os << "Tofino_IntegerAllocatorIsAllocated";
     break;
   case ModuleType::Tofino_CMSQuery:
     os << "Tofino_CMSQuery";
@@ -625,12 +611,6 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
     break;
   case ModuleType::Controller_DchainFreeIndex:
     os << "Controller_DchainFreeIndex";
-    break;
-  case ModuleType::Controller_DataplaneIntegerAllocatorAllocate:
-    os << "Controller_DataplaneIntegerAllocatorAllocate";
-    break;
-  case ModuleType::Controller_DataplaneIntegerAllocatorFreeIndex:
-    os << "Controller_DataplaneIntegerAllocatorFreeIndex";
     break;
   case ModuleType::Controller_DataplaneCMSAllocate:
     os << "Controller_DataplaneCMSAllocate";

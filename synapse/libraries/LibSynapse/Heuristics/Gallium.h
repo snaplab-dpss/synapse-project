@@ -80,7 +80,6 @@ private:
       case DSImpl::Tofino_FCFSCachedSet:
       case DSImpl::Tofino_Meter:
       case DSImpl::Tofino_HeavyHitterTable:
-      case DSImpl::Tofino_IntegerAllocator:
       case DSImpl::Tofino_CuckooHashTable:
       case DSImpl::Tofino_CacheTable: // Filled off notifications, which Gallium does not have.
         count++;

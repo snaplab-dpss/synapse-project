@@ -775,9 +775,6 @@ std::ostream &operator<<(std::ostream &os, DSImpl impl) {
   case DSImpl::Tofino_HeavyHitterTable:
     os << "Tofino::HHTable";
     break;
-  case DSImpl::Tofino_IntegerAllocator:
-    os << "Tofino::IntegerAllocator";
-    break;
   case DSImpl::Tofino_CountMinSketch:
     os << "Tofino::CMS";
     break;

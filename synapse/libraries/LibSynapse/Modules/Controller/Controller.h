@@ -117,8 +117,6 @@
 #include <LibSynapse/Modules/Controller/DecisionTreeAllocate.h>
 #include <LibSynapse/Modules/Controller/DecisionTreeFromFile.h>
 #include <LibSynapse/Modules/Controller/DecisionTreePredict.h>
-#include <LibSynapse/Modules/Controller/DataplaneIntegerAllocatorAllocate.h>
-#include <LibSynapse/Modules/Controller/DataplaneIntegerAllocatorFreeIndex.h>
 #include <LibSynapse/Modules/Controller/CMSAllocate.h>
 #include <LibSynapse/Modules/Controller/CMSUpdate.h>
 #include <LibSynapse/Modules/Controller/CMSQuery.h>
@@ -251,8 +249,6 @@ struct ControllerTarget : public Target {
               f.push_back(std::make_unique<DecisionTreeAllocateFactory>());
               f.push_back(std::make_unique<DecisionTreeFromFileFactory>());
               f.push_back(std::make_unique<DecisionTreePredictFactory>());
-              f.push_back(std::make_unique<DataplaneIntegerAllocatorAllocateFactory>());
-              f.push_back(std::make_unique<DataplaneIntegerAllocatorFreeIndexFactory>());
               f.push_back(std::make_unique<CMSAllocateFactory>());
               f.push_back(std::make_unique<CMSUpdateFactory>());
               f.push_back(std::make_unique<CMSQueryFactory>());

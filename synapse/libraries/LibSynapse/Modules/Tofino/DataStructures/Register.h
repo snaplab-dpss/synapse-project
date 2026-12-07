@@ -40,7 +40,6 @@ enum class RegisterActionType {
   QueryTimestamp,
   QueryAndRefreshTimestamp,
   CheckValue,
-  IntegerAllocatorHeadReadAndUpdate,
   // Claims the slot if its stamp is older than a deadline: the stamp becomes now and the
   // packet is told so. A punt gate: one packet per slot per window goes to the controller.
   ClaimIfStale,
@@ -71,7 +70,6 @@ const std::unordered_map<RegisterActionType, RegisterActionOutValueSize> registe
     {RegisterActionType::ClaimIfStale, RegisterActionOutValueSize::Bool},
     {RegisterActionType::QueryAndRefreshTimestamp, RegisterActionOutValueSize::Bool},
     {RegisterActionType::CheckValue, RegisterActionOutValueSize::UInt8},
-    {RegisterActionType::IntegerAllocatorHeadReadAndUpdate, RegisterActionOutValueSize::SameAsStoredValue},
 };
 
 struct Register : public DS {

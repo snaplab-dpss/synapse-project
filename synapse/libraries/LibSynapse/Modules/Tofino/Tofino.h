@@ -41,9 +41,6 @@
 #include <LibSynapse/Modules/Tofino/MeterUpdate.h>
 #include <LibSynapse/Modules/Tofino/HHTableRead.h>
 #include <LibSynapse/Modules/Tofino/HHTableOutOfBandUpdate.h>
-#include <LibSynapse/Modules/Tofino/IntegerAllocatorAllocate.h>
-#include <LibSynapse/Modules/Tofino/IntegerAllocatorIsAllocated.h>
-#include <LibSynapse/Modules/Tofino/IntegerAllocatorRejuvenate.h>
 #include <LibSynapse/Modules/Tofino/CMSQuery.h>
 #include <LibSynapse/Modules/Tofino/CMSIncrement.h>
 #include <LibSynapse/Modules/Tofino/CMSIncAndQuery.h>
