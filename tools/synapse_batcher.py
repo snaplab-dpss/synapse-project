@@ -286,6 +286,9 @@ if __name__ == "__main__":
     parser.add_argument("--debug", action="store_true", default=False, help="Enable debug mode (synapse runs much slower)")
 
     parser.add_argument("--synthesize", action="store_true", default=False, help="Synthesize solutions")
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="Directory for the solutions")
+    parser.add_argument("--configs-dir", type=Path, default=CONFIGS_DIR, help="Directory of the targets' configuration files")
+    parser.add_argument("--no-plots", action="store_true", default=False, help="Don't plot the solutions' estimates and data structures")
 
     parser.add_argument("--max-concurrent-tasks", type=int, default=-1, help="Maximum number of concurrent tasks to run. If <= 0, uses number of CPU cores.")
     parser.add_argument("--show-cmds-output", action="store_true", default=False, help="Show command output during execution")
@@ -299,7 +302,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     Path.mkdir(PROFILE_DIR, exist_ok=True)
-    Path.mkdir(SYNTHESIZED_DIR, exist_ok=True)
+    OUT_DIR = args.out_dir.resolve()
+    CONFIGS_DIR = args.configs_dir.resolve()
+    Path.mkdir(OUT_DIR, parents=True, exist_ok=True)
 
     nfs = [NFs[nf_name] for nf_name in args.nfs]
     sweep_heuristics = [h for h in args.heuristics if h != GALLIUM_HEURISTIC]
@@ -342,7 +347,7 @@ if __name__ == "__main__":
                 )
             )
 
-        for total_flows, heuristic in product(args.total_flows, sweep_heuristics):
+        for total_flows, heuristic in product(args.total_flows, [] if args.no_plots else sweep_heuristics):
             orchestrator.add_task(
                 plot_estimated_tput_synapse_nfs(
                     nf,
