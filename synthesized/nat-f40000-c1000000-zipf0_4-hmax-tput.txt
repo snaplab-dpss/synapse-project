@@ -8,7 +8,7 @@ Args:
   Seed:               0
   Targets:
     Tofino (62 modules)
-    Ctrl (124 modules)
+    Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
