@@ -67,7 +67,16 @@ public:
   static bool are_map_read_write_counterparts(const Call *map_get, const Call *map_put);
 
 private:
-  bool guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct_t &expr_struct) const;
+  // A field as a byte range of the expression, counted from its least significant byte.
+  struct byte_range_t {
+    bytes_t offset;
+    bytes_t size;
+  };
+
+  // `fallback_fields`, when given, are used if the expression's uses say nothing of its structure.
+  bool guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct_t &expr_struct,
+                                     const std::vector<byte_range_t> &fallback_fields = {}) const;
+  std::vector<byte_range_t> pieces_written_to_vector_cell() const;
 };
 
 } // namespace LibBDD

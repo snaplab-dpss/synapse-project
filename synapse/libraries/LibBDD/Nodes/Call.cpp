@@ -391,10 +391,46 @@ bool Call::guess_value_fields_from_vector_borrow(expr_struct_t &value_struct) co
 
   klee::ref<klee::Expr> expr = call.extra_vars.at("borrowed_cell").second;
 
-  return guess_struct_fields_from_expr(expr, value_struct);
+  return guess_struct_fields_from_expr(expr, value_struct, pieces_written_to_vector_cell());
 }
 
-bool Call::guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct_t &expr_struct) const {
+// A cell the program only writes has no reads to tell its fields apart: its fields are then the
+// pieces it is written with, e.g. a key copied from several headers keeps each header's bytes
+// together. Empty unless every write is assembled from whole bytes that cover the cell.
+std::vector<Call::byte_range_t> Call::pieces_written_to_vector_cell() const {
+  klee::ref<klee::Expr> cell = call.extra_vars.at("borrowed_cell").second;
+  const bytes_t cell_size    = cell->getWidth() / 8;
+
+  std::vector<byte_range_t> pieces;
+  for (const Call *vector_return : get_vector_returns_from_borrow()) {
+    klee::ref<klee::Expr> written = vector_return->get_call().args.at("value").in;
+    if (written.isNull() || written->getWidth() != cell->getWidth() || solver_toolbox.are_exprs_always_equal(written, cell)) {
+      continue;
+    }
+
+    // The groups run from the most significant byte down.
+    std::vector<byte_range_t> write_pieces;
+    bytes_t covered = 0;
+    for (const expr_group_t &group : LibCore::get_expr_groups(written)) {
+      write_pieces.push_back({0, group.size});
+      covered += group.size;
+    }
+    if (covered != cell_size) {
+      return {};
+    }
+    bytes_t offset = cell_size;
+    for (byte_range_t &piece : write_pieces) {
+      offset -= piece.size;
+      piece.offset = offset;
+    }
+    pieces.insert(pieces.end(), write_pieces.begin(), write_pieces.end());
+  }
+
+  return pieces;
+}
+
+bool Call::guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct_t &expr_struct,
+                                         const std::vector<byte_range_t> &fallback_fields) const {
   if (next == nullptr) {
     return false;
   }
@@ -516,6 +552,15 @@ bool Call::guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct
 
     return BDDNodeVisitAction::Continue;
   });
+
+  if (best_candidates.size() == 1 && !fallback_fields.empty()) {
+    std::vector<field_candidate_t> fallback_candidates;
+    for (const byte_range_t &field : fallback_fields) {
+      fallback_candidates.emplace_back(field.offset, field.size);
+    }
+    std::sort(fallback_candidates.begin(), fallback_candidates.end(), candidates_sorter);
+    best_candidates = merge_sorted_candidates(best_candidates, fallback_candidates);
+  }
 
   for (const field_candidate_t &candidate : best_candidates) {
     klee::ref<klee::Expr> extracted      = solver_toolbox.exprBuilder->Extract(expr, candidate.offset * 8, candidate.size * 8);
