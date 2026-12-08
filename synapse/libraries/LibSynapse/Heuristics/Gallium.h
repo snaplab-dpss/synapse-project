@@ -126,6 +126,7 @@ private:
         ModuleType::Tofino_VectorRegisterReadConditionalIncrement,
         ModuleType::Tofino_BloomFilterQueryAndSet,
         ModuleType::Tofino_CMSIncAndQuery,
+        ModuleType::Tofino_VectorIncOrSwap,
     };
 
     i64 count = 0;
