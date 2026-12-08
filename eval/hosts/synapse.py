@@ -213,6 +213,22 @@ class SynapseController:
 
         return stats
 
+    def get_cpu_stats(self) -> tuple[int, int, int, int]:
+        assert self.ready
+        assert self.controller_cmd
+
+        output = self.controller_cmd.run_console_commands(
+            commands=["cpu"],
+            console_pattern=SYNAPSE_BENCH_CONTROLLER_PROMPT,
+        )
+
+        result = re.search(r"CPU (\d+) (\d+) (\d+) (\d+)", output)
+        if not result:
+            self.host.crash(f"No CPU stats in the controller's answer: {output!r}")
+        assert result
+
+        return int(result.group(1)), int(result.group(2)), int(result.group(3)), int(result.group(4))
+
     def reset_port_stats(self) -> None:
         assert self.ready
         assert self.controller_cmd
