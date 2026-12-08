@@ -128,12 +128,15 @@ void run_bench_cli() {
       }
 
       LOG("%s", ss.str().c_str());
+    } else if (command == "cpu") {
+      const cpu_stats_t stats = get_cpu_stats();
+      LOG("CPU %lu %lu %lu %lu", stats.pkts, stats.aborted, stats.nf_ns, stats.commit_ns);
     } else if (command == "reset") {
       asic_reset_port_stats();
     } else if (command == "exit" || command == "quit") {
       break;
     } else {
-      WARNING("Wrong command. Avaliable commands: (1) stats; (2) reset; (3) exit/quit.\n");
+      WARNING("Wrong command. Available commands: (1) stats; (2) cpu; (3) reset; (4) exit/quit.\n");
     }
   }
 }

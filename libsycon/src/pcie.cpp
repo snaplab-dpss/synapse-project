@@ -15,6 +15,7 @@ extern "C" {
 #include <pkt_mgr/pkt_mgr_intf.h>
 }
 
+#include <atomic>
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -22,6 +23,15 @@ extern "C" {
 namespace sycon {
 
 std::unique_ptr<nf_state_t> nf_state;
+
+namespace {
+std::atomic<u64> cpu_pkts{0};
+std::atomic<u64> cpu_aborted{0};
+std::atomic<u64> cpu_nf_ns{0};
+std::atomic<u64> cpu_commit_ns{0};
+} // namespace
+
+cpu_stats_t get_cpu_stats() { return {cpu_pkts, cpu_aborted, cpu_nf_ns, cpu_commit_ns}; }
 
 static void pcie_tx(bf_dev_id_t device, u8 *pkt, u32 packet_size) {
   bf_pkt *tx_pkt = nullptr;
@@ -87,13 +97,20 @@ static bf_status_t pcie_rx(bf_dev_id_t device, bf_pkt *pkt, void *data, bf_pkt_r
   packet_init(packet_size);
 
   cfg.begin_transaction();
+  const time_ns_t nf_start   = get_time();
   nf_process_result_t result = nf_process(now, packet, packet_size);
+  const time_ns_t nf_end     = get_time();
 
   if (result.abort_transaction) {
     cfg.abort_transaction();
+    cpu_aborted++;
   } else {
     cfg.commit_transaction();
   }
+
+  cpu_pkts++;
+  cpu_nf_ns += nf_end - nf_start;
+  cpu_commit_ns += get_time() - nf_end;
 
   if (result.forward) {
     pcie_tx(device, packet, packet_size);
