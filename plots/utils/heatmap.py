@@ -256,20 +256,21 @@ def plot_heatmap(data: HeatmapData, file: Path, cmap="Blues", show_errors: bool 
             assert label is not None
         else:
             if avg_label == 0:
-                label = "$<1$\nMpps"
+                label = "$<1$"
             else:
-                label = f"{avg_label}±{err_label}\nMpps" if show_errors else f"{avg_label}\nMpps"
+                label = f"{avg_label}\n±{err_label}" if show_errors else f"{avg_label}"
 
         color = "black" if pps < TPUT_MPPS_MAX * 1e6 / 2 else "white"
 
-        text = ax.text(j, i, label, ha="center", va="center", color=color)
+        text = ax.text(j, i, label, ha="center", va="center", color=color, linespacing=0.9)
         if avg_data[key].label is not None:
             text.set_fontsize(5)
         else:
             text.set_fontsize(doc.scriptsize)
         text.set_fontweight("bold")
 
-    fig.set_size_inches(width, height * 1.4)
+    # Sized for three heatmaps side by side across the page.
+    fig.set_size_inches(width_third, width_third * 0.72)
     # fig.tight_layout(pad=0.1)
 
     print("-> ", file)
