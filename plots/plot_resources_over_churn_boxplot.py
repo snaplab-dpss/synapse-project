@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from itertools import product
 
 import matplotlib.pyplot as plt
+from matplotlib import colormaps
 import numpy as np
 
 from plot_resources_over_churn import (
@@ -15,14 +16,16 @@ from plot_resources_over_churn import (
     TARGET_NFS,
     build_synapse_nf_name,
 )
+from utils.heatmap import TPUT_MPPS_MAX
 from utils.tofino_resource_parser import parse_tofino_resources_file
 from utils.util import whole_number_to_label
 from utils.plot_config import *
 
 OUTPUT_FILE = PLOTS_DIR / "resources_over_churn_boxplot.pdf"
 
-# The first series colour of the paper's other figures.
-BOX_COLOR = "#2400D8"
+# The colour of a line-rate cell in the throughput heatmaps.
+LINE_RATE_MPPS = 2269
+BOX_COLOR = colormaps["Blues"](LINE_RATE_MPPS / TPUT_MPPS_MAX)
 # Like the error bars of the paper's bar charts.
 LINE_COLOR = "black"
 
