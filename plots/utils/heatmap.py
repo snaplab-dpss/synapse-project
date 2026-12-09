@@ -14,8 +14,23 @@ from matplotlib import colormaps
 TPUT_GBPS_MIN = 0
 TPUT_GBPS_MAX = 1600
 
+TESTBED_DATA_FILE = Path(__file__).parent / ".." / ".." / "eval" / "data" / "tput_testbed_tg.csv"
+
+
+def testbed_max_mpps() -> float:
+    """The highest packet rate the testbed experiment measured at the DUT, averaged over the experiment's iterations."""
+    dut_ingress_pps_per_pkt_size: dict[int, list[int]] = {}
+    with open(TESTBED_DATA_FILE, "r") as f:
+        for line in f.readlines():
+            if line.startswith("#"):
+                continue
+            parts = line.split(",")
+            dut_ingress_pps_per_pkt_size.setdefault(int(parts[1]), []).append(int(parts[6]))
+    return max(statistics.mean(rates) for rates in dut_ingress_pps_per_pkt_size.values()) / 1e6
+
+
 TPUT_MPPS_MIN = 0
-TPUT_MPPS_MAX = 2500
+TPUT_MPPS_MAX = testbed_max_mpps()
 
 
 @dataclass(frozen=True)
