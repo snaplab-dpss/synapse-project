@@ -67,6 +67,10 @@ palette = [
     # we also use patterns, it should be fine.
 ]
 
+# The series colours of the paper's bar and line plots, in order. The first is the colour of a line-rate cell in the
+# throughput heatmaps (the dark end of the "Blues" colormap).
+paper_colors = ["#08306B", "#3D87FF", "#FF7F00", "#FF3D3D", "#293132", "#00A878"]
+
 hatch_list = ["//////", "\\\\\\\\\\\\", "xxxxx", "........", "|||||||", "++++"]
 
 markers_list = [".", "x", "o", "v", "s", "*"]

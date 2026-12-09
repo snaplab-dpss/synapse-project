@@ -28,7 +28,7 @@ NF_LABELS = {"hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "pol": "P
 # Fixed per NF so a series keeps its look whichever subset --nfs selects. Every hatch is unique:
 # eleven colours cannot all stay distinguishable, so the hatch alone must identify a series.
 NF_STYLES = {
-    "fw": ("#2400D8", "//////"),
+    "fw": (paper_colors[0], "//////"),
     "nat": ("#3D87FF", "\\\\\\\\\\\\"),
     "psd": ("#FF7F00", "xxxxx"),
     "cl": ("#FF3D3D", "........"),

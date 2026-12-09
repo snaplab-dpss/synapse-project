@@ -52,11 +52,8 @@ TIN_TOLERANCE = 0.02
 
 MODEL_RESOLUTION = 101
 
-# The series colours of the paper's other figures (plot_kvs_tput.py, plot_resources_over_churn.py), in order.
-PAPER_COLORS = ["#2400D8", "#3D87FF", "#FF7F00", "#FF3D3D", "#293132", "#00A878"]
-
-SINGLE_SERIES_COLOR = PAPER_COLORS[0]
-S0_COLORS = PAPER_COLORS[: len(TRIPLE_S0)]
+SINGLE_SERIES_COLOR = paper_colors[0]
+S0_COLORS = paper_colors[: len(TRIPLE_S0)]
 S0_MARKERS = ["o", "s", "^", "D"]
 
 LINE_WIDTH = 1.35

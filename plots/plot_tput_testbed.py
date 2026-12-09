@@ -136,11 +136,7 @@ def plot_bps(data: dict[int, Data], file: Path):
     avg_tg_egress_gbps = [data[pkt_size].dut_ingress_bps[0] / 1e9 for pkt_size in data.keys()]
     stdev_tg_egress_gbps = [data[pkt_size].dut_ingress_bps[1] / 1e9 for pkt_size in data.keys()]
 
-    colors = [
-        "#FF7F00",
-        "#2400D8",
-        "#3D87FF",
-    ]
+    colors = paper_colors[:3]
 
     data_to_show = {
         "Pktgen": (pktgen_gbps, stdev_pktgen_gbps),
@@ -157,7 +153,8 @@ def plot_bps(data: dict[int, Data], file: Path):
         # ax.bar_label(rects, labels=[int(v) for v in y], padding=1, rotation=30, fontsize=6)
         pos = pos + bar_width
 
-    ax.set_xticks(ind + (3.0 / 2) * bar_width, pkt_sizes)
+    ax.set_xticks(ind + bar_width, pkt_sizes)
+    ax.tick_params(axis="x", length=0)
 
     ax.legend(bbox_to_anchor=(0.45, 1.3), loc="upper center", ncols=5, columnspacing=0.5)
     fig.set_size_inches(width, height * 0.8)
@@ -188,11 +185,7 @@ def plot_pps(data: dict[int, Data], file: Path):
     avg_tg_egress_mpps = [data[pkt_size].dut_ingress_pps[0] / 1e6 for pkt_size in data.keys()]
     stdev_tg_egress_mpps = [data[pkt_size].dut_ingress_pps[1] / 1e6 for pkt_size in data.keys()]
 
-    colors = [
-        "#FF7F00",
-        "#2400D8",
-        "#3D87FF",
-    ]
+    colors = paper_colors[:3]
 
     data_to_show = {
         "Pktgen": (pktgen_mpps, stdev_pktgen_mpps),
@@ -210,6 +203,7 @@ def plot_pps(data: dict[int, Data], file: Path):
         pos = pos + bar_width
 
     ax.set_xticks(ind + bar_width, pkt_sizes)
+    ax.tick_params(axis="x", length=0)
 
     ax.legend(bbox_to_anchor=(0.45, 1.3), loc="upper center", ncols=5, columnspacing=0.5)
     fig.set_size_inches(width, height * 0.8)

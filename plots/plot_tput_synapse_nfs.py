@@ -235,20 +235,17 @@ NFS = [
 ]
 
 
+BARPLOT_TPUT_MPPS_MAX = 2500
+
+
 def plot_barplot_churn_x_axis(data: HeatmapData, file: Path):
     fig, ax = plt.subplots(constrained_layout=True)
 
-    ax.set_ylim(ymin=1, ymax=TPUT_MPPS_MAX)
+    ax.set_ylim(ymin=1, ymax=BARPLOT_TPUT_MPPS_MAX)
     ax.set_ylabel("Tput (Mpps)")
-    ax.set_yticks(np.arange(0, TPUT_MPPS_MAX + 1, TPUT_MPPS_MAX / 5))
+    ax.set_yticks(np.arange(0, BARPLOT_TPUT_MPPS_MAX + 1, BARPLOT_TPUT_MPPS_MAX / 5))
 
-    colors = [
-        "#2400D8",
-        "#3D87FF",
-        "#FF7F00",
-        "#FF3D3D",
-        "#293132",
-    ]
+    colors = paper_colors[:5]
 
     skew = [0, 0.4, 0.8, 1.2]
     churns = [0, 1_000, 10_000, 100_000, 1_000_000]

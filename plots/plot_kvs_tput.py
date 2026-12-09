@@ -66,12 +66,7 @@ def plot(data: dict):
     ax.set_ylabel("Tput (Mpps)")
     ax.set_yticks(np.arange(0, TPUT_MPPS_MAX + 1, TPUT_MPPS_MAX / 5))
 
-    colors = [
-        "#2400D8",
-        "#3D87FF",
-        "#FF7F00",
-        "#FF3D3D",
-    ]
+    colors = paper_colors[:4]
 
     pos = ind
     for (sol, throughput_per_workload), hatch, color in zip(data.items(), itertools.cycle(hatch_list), itertools.cycle(colors)):
