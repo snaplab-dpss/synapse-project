@@ -23,6 +23,7 @@ TG_PPS_OUTPUT_FILE = PLOTS_DIR / "tput_testbed_tg_pps.pdf"
 TA_PPS_OUTPUT_FILE = PLOTS_DIR / "tput_testbed_ta_pps.pdf"
 
 TG_BPS_OUTPUT_FILE = PLOTS_DIR / "tput_testbed_tg_bps.pdf"
+TG_PPS_AND_BPS_OUTPUT_FILE = PLOTS_DIR / "tput_testbed_tg_pps_bps.pdf"
 TA_BPS_OUTPUT_FILE = PLOTS_DIR / "tput_testbed_ta_bps.pdf"
 
 
@@ -115,108 +116,148 @@ def parse_data_file(file: Path) -> dict[int, Data]:
     return data
 
 
-def plot_bps(data: dict[int, Data], file: Path):
-    fig, ax = plt.subplots(constrained_layout=True)
+TG_REPLICATION_FACTOR = 30
 
-    ax.set_ylim(ymin=0, ymax=3000)
 
-    ax.set_ylabel("Throughput (Gbps)")
-    ax.set_xlabel("Packet size (B)")
+Rates = list[Tuple[float, float]]
 
-    ax.set_yticks([600, 1200, 1800, 2400, 3000])
-    ax.yaxis.set_minor_locator(MultipleLocator(300))
 
-    ax.grid(visible=False, axis="x")
+def draw_bars(pktgen_ax, tg_ax, pktgen: Rates, tg_egress: Rates, pktgen_bar_width: float, tg_bar_width: float, capsize: float, labelled: bool):
+    """Draws the DPDK TG rate on one panel and, on the other, the rate the Tofino TG should emit when replicating that
+    traffic beside the measured one. Rates are (mean, stdev)."""
+    expected_tg_egress = [(TG_REPLICATION_FACTOR * avg, TG_REPLICATION_FACTOR * stdev) for avg, stdev in pktgen]
 
-    pkt_sizes = [str(pkt_size) for pkt_size in data.keys()]
+    ind = np.arange(len(pktgen))
+    series = [
+        (pktgen_ax, ind, pktgen_bar_width, "DPDK TG", pktgen),
+        (tg_ax, ind - tg_bar_width / 2, tg_bar_width, "Expected Tofino TG", expected_tg_egress),
+        (tg_ax, ind + tg_bar_width / 2, tg_bar_width, "Actual Tofino TG", tg_egress),
+    ]
 
-    pktgen_gbps = [data[pkt_size].pktgen_bps[0] / 1e9 for pkt_size in data.keys()]
-    stdev_pktgen_gbps = [data[pkt_size].pktgen_bps[1] / 1e9 for pkt_size in data.keys()]
-
-    avg_tg_egress_gbps = [data[pkt_size].dut_ingress_bps[0] / 1e9 for pkt_size in data.keys()]
-    stdev_tg_egress_gbps = [data[pkt_size].dut_ingress_bps[1] / 1e9 for pkt_size in data.keys()]
-
-    colors = paper_colors[:3]
-
-    data_to_show = {
-        "Pktgen": (pktgen_gbps, stdev_pktgen_gbps),
-        "Expected TG egress": ([30 * v for v in pktgen_gbps], [30 * v for v in stdev_pktgen_gbps]),
-        "Actual TG egress": (avg_tg_egress_gbps, stdev_tg_egress_gbps),
-    }
-
-    bar_width = 0.25
-    ind = np.arange(len(pkt_sizes))
-    pos = ind
-    for (attribute, (y, yerr)), hatch, color in zip(data_to_show.items(), itertools.cycle(hatch_list), itertools.cycle(colors)):
-        rects = ax.bar(pos, y, bar_width, label=attribute, alpha=0.99, hatch=hatch, error_kw=dict(lw=1, capsize=1, capthick=0.3), color=color)
+    for (ax, pos, bar_width, label, rates), hatch, color in zip(series, hatch_list, paper_colors):
+        y = [avg for avg, _ in rates]
+        yerr = [stdev for _, stdev in rates]
+        ax.bar(pos, y, bar_width, label=label if labelled else None, alpha=0.99, hatch=hatch, color=color)
         ax.errorbar(pos, y, yerr=yerr, fmt="none", capsize=capsize, markeredgewidth=markeredgewidth, elinewidth=elinewidth, color="black")
-        # ax.bar_label(rects, labels=[int(v) for v in y], padding=1, rotation=30, fontsize=6)
-        pos = pos + bar_width
 
-    ax.set_xticks(ind + bar_width, pkt_sizes)
+
+def set_y_axis(ax, ymax: int, major_step: int):
+    ax.set_ylim(ymin=0, ymax=ymax)
+    ax.set_yticks(range(0, ymax + 1, major_step))
+    ax.yaxis.set_minor_locator(MultipleLocator(major_step / 2))
+    ax.grid(visible=False, axis="x")
     ax.tick_params(axis="x", length=0)
 
-    ax.legend(bbox_to_anchor=(0.45, 1.3), loc="upper center", ncols=5, columnspacing=0.5)
-    fig.set_size_inches(width, height * 0.8)
+
+def plot(
+    pktgen: Rates,
+    tg_egress: Rates,
+    pkt_sizes: list[int],
+    unit: str,
+    pktgen_major_step: int,
+    legend_loc: str,
+    file: Path,
+):
+    """Draws one unit's rates on two stacked panels, the lower one's scale being the upper one's times the TG
+    replication factor."""
+    fig, (pktgen_ax, tg_ax) = plt.subplots(2, 1, sharex=True, constrained_layout=True)
+
+    pktgen_ymax = 3 * pktgen_major_step
+    pktgen_minor_step = pktgen_major_step / 2
+
+    for ax, scale in ((pktgen_ax, 1), (tg_ax, TG_REPLICATION_FACTOR)):
+        ax.set_ylim(ymin=0, ymax=scale * pktgen_ymax)
+        ax.set_yticks([scale * tick for tick in range(pktgen_major_step, pktgen_ymax + 1, pktgen_major_step)])
+        ax.yaxis.set_minor_locator(MultipleLocator(scale * pktgen_minor_step))
+        ax.grid(visible=False, axis="x")
+        ax.tick_params(axis="x", length=0)
+
+    fig.supylabel(f"Throughput ({unit})", fontsize=plt.rcParams["axes.labelsize"])
+    tg_ax.set_xlabel("Packet size (B)")
+
+    draw_bars(pktgen_ax, tg_ax, pktgen, tg_egress, 0.5, 0.4, capsize, labelled=True)
+
+    tg_ax.set_xticks(np.arange(len(pkt_sizes)), [str(pkt_size) for pkt_size in pkt_sizes])
+
+    for ax in (pktgen_ax, tg_ax):
+        ax.legend(
+            loc=legend_loc,
+            ncols=2,
+            fontsize=7,
+            handlelength=1.2,
+            handletextpad=0.4,
+            columnspacing=0.8,
+            labelspacing=0.15,
+            borderpad=0.15,
+            borderaxespad=0.15,
+        )
+
+    fig.set_size_inches(width, height * 0.95)
 
     fig_file_pdf = Path(file)
     print("-> ", fig_file_pdf)
     plt.savefig(str(fig_file_pdf), bbox_inches="tight", pad_inches=0)
+
+
+def gbps(data: dict[int, Data]) -> Tuple[Rates, Rates]:
+    pktgen = [(d.pktgen_bps[0] / 1e9, d.pktgen_bps[1] / 1e9) for d in data.values()]
+    tg_egress = [(d.dut_ingress_bps[0] / 1e9, d.dut_ingress_bps[1] / 1e9) for d in data.values()]
+    return pktgen, tg_egress
+
+
+def mpps(data: dict[int, Data]) -> Tuple[Rates, Rates]:
+    pktgen = [(d.pktgen_pps[0] / 1e6, d.pktgen_pps[1] / 1e6) for d in data.values()]
+    tg_egress = [(d.dut_ingress_pps[0] / 1e6, d.dut_ingress_pps[1] / 1e6) for d in data.values()]
+    return pktgen, tg_egress
+
+
+def plot_bps(data: dict[int, Data], file: Path):
+    plot(*gbps(data), list(data.keys()), "Gbps", 50, "upper left", file)
 
 
 def plot_pps(data: dict[int, Data], file: Path):
-    fig, ax = plt.subplots(constrained_layout=True)
+    plot(*mpps(data), list(data.keys()), "Mpps", 40, "upper right", file)
 
-    ax.set_ylim(ymin=0, ymax=3500)
 
-    ax.set_ylabel("Throughput (Mpps)")
-    ax.set_xlabel("Packet size (B)")
+def plot_pps_and_bps(data: dict[int, Data], file: Path):
+    """Draws the packet rates and the bit rates side by side, the DPDK TG above the Tofino TG."""
+    fig, axes = plt.subplots(2, 2, sharex=True, constrained_layout=True)
+    fig.get_layout_engine().set(wspace=0.08, hspace=0, h_pad=0.015)
 
-    ax.set_yticks([700, 1400, 2100, 2800, 3500])
-    ax.yaxis.set_minor_locator(MultipleLocator(350))
-
-    ax.grid(visible=False, axis="x")
-
+    label_size = plt.rcParams["axes.labelsize"]
     pkt_sizes = [str(pkt_size) for pkt_size in data.keys()]
 
-    pktgen_mpps = [data[pkt_size].pktgen_pps[0] / 1e6 for pkt_size in data.keys()]
-    stdev_pktgen_mpps = [data[pkt_size].pktgen_pps[1] / 1e6 for pkt_size in data.keys()]
+    # (title, rates, DPDK TG axis maximum and major step, Tofino TG axis maximum and major step)
+    columns = [
+        ("Packet rate (Mpps)", mpps(data), (120, 40), (3600, 1200)),
+        ("Bit rate (Gbps)", gbps(data), (120, 40), (3200, 800)),
+    ]
 
-    avg_tg_egress_mpps = [data[pkt_size].dut_ingress_pps[0] / 1e6 for pkt_size in data.keys()]
-    stdev_tg_egress_mpps = [data[pkt_size].dut_ingress_pps[1] / 1e6 for pkt_size in data.keys()]
+    for column, (title, (pktgen, tg_egress), pktgen_y_axis, tg_y_axis) in enumerate(columns):
+        pktgen_ax, tg_ax = axes[0][column], axes[1][column]
 
-    colors = paper_colors[:3]
+        set_y_axis(pktgen_ax, *pktgen_y_axis)
+        set_y_axis(tg_ax, *tg_y_axis)
 
-    data_to_show = {
-        "Pktgen": (pktgen_mpps, stdev_pktgen_mpps),
-        "Expected TG egress": ([30 * v for v in pktgen_mpps], [30 * v for v in stdev_pktgen_mpps]),
-        "Actual TG egress": (avg_tg_egress_mpps, stdev_tg_egress_mpps),
-    }
+        draw_bars(pktgen_ax, tg_ax, pktgen, tg_egress, 0.6, 0.42, 1.2, labelled=column == 0)
 
-    bar_width = 0.25
-    ind = np.arange(len(pkt_sizes))
-    pos = ind
-    for (attribute, (y, yerr)), hatch, color in zip(data_to_show.items(), itertools.cycle(hatch_list), itertools.cycle(colors)):
-        rects = ax.bar(pos, y, bar_width, label=attribute, alpha=0.99, hatch=hatch, error_kw=dict(lw=1, capsize=1, capthick=0.3), color=color)
-        ax.errorbar(pos, y, yerr=yerr, fmt="none", capsize=capsize, markeredgewidth=markeredgewidth, elinewidth=elinewidth, color="black")
-        # ax.bar_label(rects, labels=[int(v) for v in y], padding=1, rotation=30, fontsize=6)
-        pos = pos + bar_width
+        pktgen_ax.set_title(title, fontsize=label_size, pad=3)
+        tg_ax.set_xticks(np.arange(len(pkt_sizes)), pkt_sizes, rotation=45, ha="right", rotation_mode="anchor")
 
-    ax.set_xticks(ind + bar_width, pkt_sizes)
-    ax.tick_params(axis="x", length=0)
-
-    ax.legend(bbox_to_anchor=(0.45, 1.3), loc="upper center", ncols=5, columnspacing=0.5)
-    fig.set_size_inches(width, height * 0.8)
+    fig.supxlabel("Packet size (B)", fontsize=label_size)
+    fig.legend(loc="upper center", bbox_to_anchor=(0.5, 1.153), ncols=3, columnspacing=0.6, handlelength=1.2, handletextpad=0.4)
+    fig.set_size_inches(width, width * 0.5)
 
     fig_file_pdf = Path(file)
     print("-> ", fig_file_pdf)
-    plt.savefig(str(fig_file_pdf), bbox_inches="tight", pad_inches=0)
+    plt.savefig(str(fig_file_pdf), bbox_inches="tight", pad_inches=0.01)
 
 
 def main():
     tg_data = parse_data_file(TG_DATA_FILE)
     plot_bps(tg_data, TG_BPS_OUTPUT_FILE)
     plot_pps(tg_data, TG_PPS_OUTPUT_FILE)
+    plot_pps_and_bps(tg_data, TG_PPS_AND_BPS_OUTPUT_FILE)
 
     # ta_data = parse_data_file(TA_DATA_FILE)
     # plot_bps(ta_data, TA_BPS_OUTPUT_FILE)
