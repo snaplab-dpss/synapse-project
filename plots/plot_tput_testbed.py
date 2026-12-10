@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Tuple
 from pathlib import Path
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MultipleLocator
 
 from utils.plot_config import *
 from utils.parser import parse_heatmap_data_file
@@ -144,9 +143,8 @@ def draw_bars(pktgen_ax, tg_ax, pktgen: Rates, tg_egress: Rates, pktgen_bar_widt
 def set_y_axis(ax, ymax: int, major_step: int):
     ax.set_ylim(ymin=0, ymax=ymax)
     ax.set_yticks(range(0, ymax + 1, major_step))
-    ax.yaxis.set_minor_locator(MultipleLocator(major_step / 2))
     ax.grid(visible=False, axis="x")
-    ax.tick_params(axis="x", length=0)
+    ax.tick_params(axis="both", length=0)
 
 
 def plot(
@@ -163,14 +161,12 @@ def plot(
     fig, (pktgen_ax, tg_ax) = plt.subplots(2, 1, sharex=True, constrained_layout=True)
 
     pktgen_ymax = 3 * pktgen_major_step
-    pktgen_minor_step = pktgen_major_step / 2
 
     for ax, scale in ((pktgen_ax, 1), (tg_ax, TG_REPLICATION_FACTOR)):
         ax.set_ylim(ymin=0, ymax=scale * pktgen_ymax)
         ax.set_yticks([scale * tick for tick in range(pktgen_major_step, pktgen_ymax + 1, pktgen_major_step)])
-        ax.yaxis.set_minor_locator(MultipleLocator(scale * pktgen_minor_step))
         ax.grid(visible=False, axis="x")
-        ax.tick_params(axis="x", length=0)
+        ax.tick_params(axis="both", length=0)
 
     fig.supylabel(f"Throughput ({unit})", fontsize=plt.rcParams["axes.labelsize"])
     tg_ax.set_xlabel("Packet size (B)")

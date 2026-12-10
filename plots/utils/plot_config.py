@@ -95,6 +95,7 @@ style = {
     "axes.prop_cycle": prop_cycle,
     # Grid.
     "grid.linewidth": 0.2,
+    "grid.color": "#d0d0d0",
     "grid.alpha": 0.99,  # to render the grid lines correctly on PDFs
     "axes.grid": True,
     "axes.axisbelow": True,
