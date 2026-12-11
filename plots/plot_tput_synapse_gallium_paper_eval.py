@@ -15,27 +15,39 @@ DATA_DIR = CURRENT_DIR / ".." / "eval" / "data"
 # SYSTEM_NAME = "Synapse"
 SYSTEM_NAME = "Tessera"
 
-WORKLOADS = [
-    ("Gallium CL", DATA_DIR / "tput_gallium_cl.csv"),
-    (f"{SYSTEM_NAME} CL", DATA_DIR / "tput_synapse_cl.csv"),
-    ("Gallium PSD", DATA_DIR / "tput_gallium_psd.csv"),
-    (f"{SYSTEM_NAME} PSD", DATA_DIR / "tput_synapse_psd.csv"),
+# One row of the figure per line of NFs, each NF as Gallium's solution beside the system's.
+NFS = [
+    ["fw", "nat", "pol"],
+    ["cl", "psd", "hhh"],
 ]
 
+NUM_COLUMNS = 6
+
+WORKLOADS = [
+    (f"{system} {nf.upper() if nf != 'pol' else 'Pol'}", DATA_DIR / f"tput_{prefix}_{nf}.csv")
+    for row in NFS
+    for nf in row
+    for system, prefix in (("Gallium", "gallium"), (SYSTEM_NAME, "synapse"))
+]
+
+
 OUTPUT_FILE = PLOTS_DIR / "tput_synapse_gallium_paper_eval.pdf"
+
+ERROR_FONT_SCALE = 0.7
 
 KEY_FILTER = lambda key: key.s in [0, 0.4, 0.8, 1.2]
 
 
 def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_errors: bool = True):
-    fig, axes = plt.subplots(1, len(data), constrained_layout=True, sharey=True)
+    num_rows = len(data) // NUM_COLUMNS
+    fig, axes = plt.subplots(num_rows, NUM_COLUMNS, constrained_layout=True, sharex=True, sharey=True)
 
     keys = list(set([k for _, d in data for k in d.get_avg_values().keys() if KEY_FILTER(k)]))
     all_s = sorted(set([key.s for key in keys]))
     all_churn = sorted(set([key.churn_fpm for key in keys]), reverse=True)
     matrix = np.zeros((len(all_churn), len(all_s)))
 
-    for i, (ax, (nf, nf_data)) in enumerate(zip(axes, data)):
+    for i, (ax, (nf, nf_data)) in enumerate(zip(axes.flat, data)):
         avg_data = nf_data.get_avg_values()
         stdev_data = nf_data.get_stdev_values()
 
@@ -66,10 +78,6 @@ def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_err
         ax.tick_params(which="minor", bottom=False, left=False)
         ax.tick_params(axis="both", length=0)
 
-        if i > 0:
-            ax.tick_params(left=False)
-        else:
-            ax.set_ylabel("Churn (fpm)", fontsize=doc.footnotesize)
 
         for key in keys:
             churn_i = all_churn.index(key.churn_fpm)
@@ -80,23 +88,31 @@ def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_err
             avg_label = int(pps / 1e6)
             err_label = int(err / 1e6)
 
+            error_label = None
             if avg_data[key].label is not None:
                 label = avg_data[key].label
                 assert label is not None
+            elif avg_label == 0:
+                label = "$<1$"
             else:
-                if avg_label == 0:
-                    label = "$<1$"
-                else:
-                    label = f"{avg_label}\n±{err_label}" if show_errors else f"{avg_label}"
+                label = f"{avg_label}"
+                if show_errors:
+                    error_label = f"±{err_label}"
 
             color = "black" if pps < TPUT_MPPS_MAX * 1e6 / 2 else "white"
 
-            text = ax.text(skew_j, churn_i, label, ha="center", va="center", color=color)
+            # The error goes on its own smaller line under the value, so the value stays readable in narrow cells.
+            value_y = churn_i - 0.17 if error_label else churn_i
+            text = ax.text(skew_j, value_y, label, ha="center", va="center", color=color)
             text.set_fontweight("bold")
 
-    fig.supxlabel("Skew (Zipf parameter)", y=-0.05)
+            if error_label:
+                ax.text(skew_j, churn_i + 0.24, error_label, ha="center", va="center", color=color, fontsize=text.get_fontsize() * ERROR_FONT_SCALE)
 
-    fig.set_size_inches(width_full, height * 1)
+    fig.supxlabel("Skew (Zipf parameter)", fontsize=doc.footnotesize)
+    fig.supylabel("Churn (fpm)", fontsize=doc.footnotesize)
+
+    fig.set_size_inches(width_full, height * 0.9 * num_rows)
 
     print("-> ", file)
     plt.savefig(str(file), bbox_inches="tight", pad_inches=0)
