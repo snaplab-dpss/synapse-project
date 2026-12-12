@@ -13,6 +13,7 @@ struct Placement {
   bits_t xbar;
   int logical_ids;
   int hash_dist_units = 0;
+  int stateful_alus   = 0;
   DS_ID obj;
   DSType type;
 };
@@ -51,6 +52,7 @@ PlacementResult concretize_placements(const Pipeline &pipeline, const PlacementR
     assert(stage.available_exact_match_xbar >= placement.xbar && "Not enough XBAR");
     assert(stage.available_logical_ids >= placement.logical_ids && "Not enough logical IDs");
     assert(stage.available_hash_dist_units >= placement.hash_dist_units && "Not enough hash distribution units");
+    assert(stage.available_stateful_alus >= placement.stateful_alus && "Not enough stateful ALUs");
 
     stage.available_sram -= placement.sram;
     stage.available_tcam -= placement.tcam;
@@ -58,6 +60,7 @@ PlacementResult concretize_placements(const Pipeline &pipeline, const PlacementR
     stage.available_exact_match_xbar -= placement.xbar;
     stage.available_logical_ids -= placement.logical_ids;
     stage.available_hash_dist_units -= placement.hash_dist_units;
+    stage.available_stateful_alus -= placement.stateful_alus;
     stage.data_structures.mutate().insert(placement.obj);
 
     if (placement.type == DSType::Digest) {
@@ -265,6 +268,10 @@ PlacementResult find_placements_table(const Pipeline &pipeline, const Table *tab
 PlacementResult find_placements_reg(const Pipeline &pipeline, const Register *reg, const std::unordered_set<DS_ID> &deps) {
   assert(!pipeline.already_placed(reg->id) && "Register already placed");
 
+  if (reg->is_too_large()) {
+    return PlacementStatus::TooLarge;
+  }
+
   const int soonest_stage_id = pipeline.get_soonest_stage_satisfying_all_dependencies(deps);
   if (soonest_stage_id < 0) {
     return PlacementStatus::UnmetDependencies;
@@ -274,6 +281,8 @@ PlacementResult find_placements_reg(const Pipeline &pipeline, const Register *re
   bits_t requested_map_ram  = align_to_byte(requested_sram);
   bits_t requested_xbar     = align_to_byte(reg->index_size);
   int requested_logical_ids = reg->get_num_logical_ids();
+  // One per part, and the parts stay together: the stage a register is in is one stage.
+  const int requested_alus = static_cast<int>(reg->get_num_parts());
 
   std::vector<Placement> placements;
 
@@ -300,15 +309,20 @@ PlacementResult find_placements_reg(const Pipeline &pipeline, const Register *re
       continue;
     }
 
+    if (requested_alus > stage.available_stateful_alus) {
+      continue;
+    }
+
     const Placement placement = {
-        .stage_id    = stage.stage_id,
-        .sram        = requested_sram,
-        .tcam        = 0,
-        .map_ram     = requested_map_ram,
-        .xbar        = requested_xbar,
-        .logical_ids = requested_logical_ids,
-        .obj         = reg->id,
-        .type        = reg->type,
+        .stage_id      = stage.stage_id,
+        .sram          = requested_sram,
+        .tcam          = 0,
+        .map_ram       = requested_map_ram,
+        .xbar          = requested_xbar,
+        .logical_ids   = requested_logical_ids,
+        .stateful_alus = requested_alus,
+        .obj           = reg->id,
+        .type          = reg->type,
     };
 
     requested_sram = 0;
@@ -362,18 +376,23 @@ PlacementResult find_placements_meter(const Pipeline &pipeline, const Meter *met
       continue;
     }
 
+    if (stage.available_stateful_alus == 0) {
+      continue;
+    }
+
     // This is not actually how it happens, but this is a VERY simple placer.
     const bits_t amount_placed = std::min(requested_sram, stage.available_sram);
 
     const Placement placement = {
-        .stage_id    = stage.stage_id,
-        .sram        = amount_placed,
-        .tcam        = 0,
-        .map_ram     = 0,
-        .xbar        = requested_xbar,
-        .logical_ids = 1,
-        .obj         = meter->id,
-        .type        = meter->type,
+        .stage_id      = stage.stage_id,
+        .sram          = amount_placed,
+        .tcam          = 0,
+        .map_ram       = 0,
+        .xbar          = requested_xbar,
+        .logical_ids   = 1,
+        .stateful_alus = 1,
+        .obj           = meter->id,
+        .type          = meter->type,
     };
 
     requested_sram -= amount_placed;

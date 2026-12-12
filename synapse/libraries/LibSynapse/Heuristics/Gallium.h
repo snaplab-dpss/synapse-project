@@ -74,7 +74,7 @@ private:
         // Tofino Gallium Incompatible
         // ========================================
 
-      case DSImpl::Tofino_MapTable: // GuardedMapTable is preferable for KVS, but Gallium makes static choices.
+      case DSImpl::Tofino_MapTable: // GuardedMapTable can be preferable, but Gallium makes static choices.
       case DSImpl::Tofino_MapSetTable:
       case DSImpl::Tofino_FCFSCachedTable:
       case DSImpl::Tofino_FCFSCachedSet:
@@ -121,9 +121,11 @@ private:
   i64 get_incompatible_modules(const EP *ep) const {
     const std::unordered_set<ModuleType> incompatible_modules = {
         ModuleType::Tofino_Recirculate,
-        ModuleType::Tofino_VectorRegisterReadConditionalUpdate,
+        ModuleType::Tofino_VectorRegisterSplitReadWrite,
         ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction,
         ModuleType::Tofino_VectorRegisterReadConditionalIncrement,
+        ModuleType::Tofino_VectorRegisterConditionalUpdate,
+        ModuleType::Tofino_VectorRegisterTestAndUpdate,
         ModuleType::Tofino_BloomFilterQueryAndSet,
         ModuleType::Tofino_CMSIncAndQuery,
         ModuleType::Tofino_VectorIncOrSwap,

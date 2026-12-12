@@ -17,8 +17,8 @@ namespace Tofino {} // namespace Tofino
 struct speculations_t;
 namespace Tofino {
 
-// Two mutually exclusive paths of the BDD can carry the same stateless computation: SmartCookie
-// hashes the same packet bytes on its SYN path and on its cookie-check path. Placed twice, the
+// Two mutually exclusive paths of the BDD can carry the same stateless computation: an NF that
+// hashes the same packet bytes on two of its paths. Placed twice, the
 // second copy asks the pipeline for its hash-distribution units a second time, and bf-p4c shares
 // those between tables on exclusive branches only when they hash the same field
 // (tofino/exp-compute/hdu*.p4). So an op that computes the same function of the same values as
@@ -41,7 +41,7 @@ struct compute_reuse_t {
 // as a placed one -- same function, operands equal but for one plain value -- can reuse it once
 // that value reads one field on both paths. A value computed on both paths is unified by naming
 // its two producers' outputs alike; a value one path reads from the packet, or as a constant, is
-// moved into the other path's field on that path first (the ground truth's `msg3_sel`). The
+// moved into the other path's field on that path first. The
 // placed op's operand is then rewritten to the shared field, and the move is emitted at the
 // start of the run holding the op it serves. One differing value, because a chain diverges in
 // one input at a time, and a move per input to share one op is never worth it.
@@ -247,8 +247,8 @@ public:
   // The producers of every condition guarding `node` in its pass, and the port-to-device table
   // for a condition on the device. A gateway that reads a table's result is a match dependency
   // on that table, so what it guards starts the stage after -- a table, or a compute action,
-  // whose table bf-p4c fuses the gateway with. On data-flow dependencies alone SmartCookie's
-  // cookie chain sat at stage 0, where bf-p4c has it at 4: behind the device gateway, the
+  // whose table bf-p4c fuses the gateway with. On data-flow dependencies alone one program's
+  // hash chain sat at stage 0, where bf-p4c has it at 4: behind the device gateway, the
   // bloom filter's rows and the gateway on their estimate. Same walk as get_dataflow_deps: with
   // speculations the pass's speculated steps first, then the plan's from the leaf of the node's
   // branch, until the pass's start.

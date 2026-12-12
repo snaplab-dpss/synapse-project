@@ -25,6 +25,9 @@ struct VectorRegister : public DS {
 
   void add_register_action(RegisterActionType action_type);
 
+  void pair_up();
+  bool is_paired() const { return regs.size() == 1 && regs.front().paired; }
+
   DS *clone() const override;
   void debug() const override;
   std::vector<std::unordered_set<const DS *>> get_internal() const override;

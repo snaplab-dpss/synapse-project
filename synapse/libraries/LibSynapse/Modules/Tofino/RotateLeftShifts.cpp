@@ -155,7 +155,7 @@ std::vector<impl_t> RotateLeftShiftsFactory::process_node(const EP *ep, const BD
   // The fallback for a rotation the hash unit cannot take: three ALU ops over two stages, and
   // two temporaries, where the hash rotate is one op in one stage. Where the hash rotate fits,
   // the two only tie in the score (the lookahead is the same from here), and a search picking
-  // between equals at random took the shift form at a third of SmartCookie's rotates, which cost
+  // between equals at random took the shift form at a third of one program's rotates, which cost
   // it the stages and the state words the plan had spare.
   std::string hash_why;
   if (implement_compute_step(

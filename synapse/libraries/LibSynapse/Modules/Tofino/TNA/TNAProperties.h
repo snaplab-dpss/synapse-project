@@ -30,6 +30,8 @@ struct tna_properties_t {
   bits_t ternary_match_xbar;
   int max_ternary_match_keys;
   bits_t max_salu_size;
+  bits_t max_register_sram;
+  int stateful_alus_per_stage;
   u8 max_digests;
   time_ms_t min_expiration_time;
   pps_t max_capacity;

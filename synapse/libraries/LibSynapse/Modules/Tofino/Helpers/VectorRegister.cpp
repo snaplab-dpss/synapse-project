@@ -31,7 +31,14 @@ VectorRegister *build_vector_register(const EP *ep, const BDDNode *node, const v
 
   const DS_ID id = TofinoModuleFactory::build_vector_register_id(data.obj);
 
+  if (data.paired && (values_sizes.size() != 2 || values_sizes[0] != values_sizes[1])) {
+    return nullptr;
+  }
+
   VectorRegister *vector_register = new VectorRegister(properties, id, data.capacity, data.index->getWidth(), values_sizes);
+  if (data.paired) {
+    vector_register->pair_up();
+  }
 
   // Every borrow of the vector is a place the program accesses it from, each a table in the
   // register's stage. Some may end up on the controller: an upper bound.
@@ -99,7 +106,7 @@ VectorRegister *TofinoModuleFactory::build_or_reuse_vector_register(const EP *ep
     // In place already: usable from here only if it comes after what this point of the program
     // waits for, or can be moved there.
     vector_register = get_vector_register(ep, node, data);
-    if (vector_register && !can_place(ep, node, vector_register, deps)) {
+    if (vector_register && (vector_register->is_paired() != data.paired || !can_place(ep, node, vector_register, deps))) {
       vector_register = nullptr;
     }
   } else {
@@ -116,7 +123,7 @@ bool TofinoModuleFactory::can_build_or_reuse_vector_register(const EP *ep, const
 
   if (regs_already_placed) {
     VectorRegister *vector_register = get_vector_register(ep, node, data);
-    return vector_register != nullptr && can_place(ep, node, vector_register, deps);
+    return vector_register != nullptr && vector_register->is_paired() == data.paired && can_place(ep, node, vector_register, deps);
   }
 
   VectorRegister *vector_register = build_vector_register(ep, node, data, deps);

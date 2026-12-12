@@ -2,12 +2,20 @@
 
 #include "meta_table.h"
 
+#include <memory>
+#include <vector>
+
 namespace sycon {
 
 // A P4 Register<T, _>. T is either a plain bit<N> (bfrt data field "<name>.f1") or a struct of
 // two fields (bfrt data fields "<name>.lo" and "<name>.hi", e.g. the pair used by
 // read-conditional-write-return-other actions). For a pair, get/set operate on `lo` (the value
 // half); get_pair_max/set_pair handle both halves.
+//
+// A register with more entries than the switch gives one register is in the program as several,
+// "<name>_part0", "<name>_part1", ...: all but the last hold the same power-of-two number of
+// entries, the high bits of an index name the part and the low bits the entry in it. This class
+// is the whole register either way, and indexes are the whole register's.
 class Register : public MetaTable {
 private:
   bf_rt_id_t index_id;
@@ -16,6 +24,8 @@ private:
   bool paired;
   bits_t value_size;
   size_t pipes;
+  // Parts 1 and up; this object is itself part 0 (or the whole register, with none).
+  std::vector<std::shared_ptr<Register>> later_parts;
 
 public:
   Register(const std::string &name);
@@ -42,6 +52,7 @@ public:
   void reset_all_entries();
 
   bits_t get_value_size() const;
+  size_t get_capacity() const;
   virtual void dump(std::ostream &) const override;
 
 private:
@@ -49,6 +60,7 @@ private:
   void key_setup(u32 i);
   void data_setup(u32 value);
   void data_reset();
+  Register &part_of(u32 &i);
 };
 
 }; // namespace sycon

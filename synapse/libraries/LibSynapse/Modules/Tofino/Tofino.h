@@ -28,9 +28,11 @@
 #include <LibSynapse/Modules/Tofino/VectorRegisterLookup.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterUpdate.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterSplitReadWrite.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdateSingleAction.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalIncrement.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterConditionalUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterTestAndUpdate.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableRead.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableReadInsert.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableInsert.h>
@@ -95,9 +97,11 @@ struct TofinoTarget : public Target {
               f.push_back(std::make_unique<GuardedMapTableLookupFactory>());
               f.push_back(std::make_unique<GuardedMapTableGuardCheckFactory>());
               f.push_back(std::make_unique<DchainTableLookupFactory>());
-              f.push_back(std::make_unique<VectorRegisterReadConditionalUpdateFactory>());
+              f.push_back(std::make_unique<VectorRegisterSplitReadWriteFactory>());
               f.push_back(std::make_unique<VectorRegisterReadConditionalUpdateSingleActionFactory>());
               f.push_back(std::make_unique<VectorRegisterReadConditionalIncrementFactory>());
+              f.push_back(std::make_unique<VectorRegisterConditionalUpdateFactory>());
+              f.push_back(std::make_unique<VectorRegisterTestAndUpdateFactory>());
               f.push_back(std::make_unique<VectorRegisterLookupFactory>());
               f.push_back(std::make_unique<VectorRegisterUpdateFactory>());
               f.push_back(std::make_unique<VectorRegisterModifyFactory>());

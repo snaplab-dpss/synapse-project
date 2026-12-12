@@ -176,7 +176,7 @@ klee::ref<klee::Expr> find_read(klee::ref<klee::Expr> expr, const std::string &s
 // The branch a condition on the packet length alone takes. Such a condition asks whether enough
 // bytes are left for the next header, and every frame the parser sees is at least a minimum-size
 // frame long (less the FCS the MAC strips), which settles the check one way for all of them:
-// SmartCookie's "8 bytes left for UDP" is always true, its "fewer than 4 bytes left for the
+// One NF's "8 bytes left for UDP" is always true, its "fewer than 4 bytes left for the
 // clock" always false. Taking the true branch of every such check, as before, skipped the clock.
 bool packet_length_branch(klee::ref<klee::Expr> condition) {
   klee::ref<klee::Expr> pkt_len = find_read(condition, "pkt_len");

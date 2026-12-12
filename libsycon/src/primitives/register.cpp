@@ -1,20 +1,59 @@
 #include "../../include/sycon/primitives/register.h"
 
+#include "../../include/sycon/config.h"
 #include "../../include/sycon/log.h"
 
 namespace sycon {
 
-Register::Register(const std::string &_name) : MetaTable(_name), hi_id(0), paired(false) {
+namespace {
+
+bool table_exists(const std::string &name) {
+  const bfrt::BfRtTable *table;
+  return cfg.info->bfrtTableFromNameGet(name, &table) == BF_SUCCESS;
+}
+
+std::string part_name(const std::string &name, size_t part) { return name + "_part" + std::to_string(part); }
+
+} // namespace
+
+Register::Register(const std::string &_name) : MetaTable(table_exists(_name) ? _name : part_name(_name, 0)), hi_id(0), paired(false) {
   init_fields();
 
   bf_status_t bf_status = table->dataFieldSizeGet(value_id, &value_size);
   ASSERT_BF_STATUS(bf_status);
+
+  if (!table_exists(_name)) {
+    for (size_t part = 1; table_exists(part_name(_name, part)); part++) {
+      later_parts.push_back(std::make_shared<Register>(part_name(_name, part)));
+    }
+  }
 }
 
 Register::Register(const Register &other)
     : MetaTable(other), index_id(other.index_id), value_id(other.value_id), hi_id(other.hi_id), paired(other.paired), value_size(other.value_size),
       pipes(other.pipes) {
   init_fields();
+  for (const std::shared_ptr<Register> &part : other.later_parts) {
+    later_parts.push_back(std::make_shared<Register>(*part));
+  }
+}
+
+Register &Register::part_of(u32 &i) {
+  const u32 part = i / capacity;
+  if (part == 0) {
+    return *this;
+  }
+  assert(part - 1 < later_parts.size() && "Index beyond the register");
+  i %= capacity;
+  return *later_parts[part - 1];
+}
+
+size_t Register::get_capacity() const {
+  size_t total = capacity;
+  for (const std::shared_ptr<Register> &part : later_parts) {
+    total += part->capacity;
+  }
+  return total;
 }
 
 void Register::init_fields() {
@@ -45,6 +84,10 @@ void Register::init_fields() {
 }
 
 std::vector<u32> Register::get_per_pipe(u32 i) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.get_per_pipe(i);
+  }
+
   key_setup(i);
   data_reset();
 
@@ -66,6 +109,10 @@ std::vector<u32> Register::get_per_pipe(u32 i) {
 }
 
 u32 Register::get(u32 i, u16 pipe) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.get(i, pipe);
+  }
+
   key_setup(i);
   data_reset();
 
@@ -95,6 +142,10 @@ u32 Register::get_min(u32 i) {
 }
 
 void Register::set(u32 i, u32 value) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.set(i, value);
+  }
+
   key_setup(i);
   data_setup(value);
 
@@ -103,6 +154,10 @@ void Register::set(u32 i, u32 value) {
 }
 
 void Register::set(u32 i, u32 value, u16 pipe_id) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.set(i, value, pipe_id);
+  }
+
   key_setup(i);
   data_setup(value);
 
@@ -114,6 +169,10 @@ void Register::set(u32 i, u32 value, u16 pipe_id) {
 }
 
 std::pair<u32, u32> Register::get_pair_max(u32 i) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.get_pair_max(i);
+  }
+
   assert(paired && "Not a pair register");
 
   key_setup(i);
@@ -146,6 +205,10 @@ std::pair<u32, u32> Register::get_pair_max(u32 i) {
 }
 
 std::pair<u32, u32> Register::get_pair(u32 i, u16 pipe) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.get_pair(i, pipe);
+  }
+
   assert(paired && "Not a pair register");
 
   key_setup(i);
@@ -171,6 +234,10 @@ std::pair<u32, u32> Register::get_pair(u32 i, u16 pipe) {
 }
 
 void Register::set_pair(u32 i, u32 lo, u32 hi) {
+  if (Register &part = part_of(i); &part != this) {
+    return part.set_pair(i, lo, hi);
+  }
+
   assert(paired && "Not a pair register");
 
   key_setup(i);
@@ -189,6 +256,10 @@ void Register::reset_all_entries() {
   // holds the session for seconds on the model (and stalls the digest callbacks with it).
   bf_status_t bf_status = table->tableClear(*session, dev_tgt);
   ASSERT_BF_STATUS(bf_status);
+
+  for (const std::shared_ptr<Register> &part : later_parts) {
+    part->reset_all_entries();
+  }
 }
 
 void Register::key_setup(u32 i) {
@@ -266,6 +337,10 @@ void Register::dump(std::ostream &os) const {
 
   os << "  Entries: " << std::dec << capacity << "\n";
   os << "================================================\n";
+
+  for (const std::shared_ptr<Register> &part : later_parts) {
+    part->dump(os);
+  }
 }
 
 }; // namespace sycon

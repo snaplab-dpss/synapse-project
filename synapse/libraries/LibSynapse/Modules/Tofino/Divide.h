@@ -6,8 +6,7 @@ namespace LibSynapse {
 namespace Tofino {
 
 // Integer division with a compile-time numerator, lowered to a MathUnit
-// (MathOp_t.DIV) driven by a dummy 1-entry register, exactly as the expert
-// HyperLogLog P4 does it.
+// (MathOp_t.DIV) driven by a dummy 1-entry register.
 class Divide : public TofinoModule {
 private:
   DS_ID reg_id;

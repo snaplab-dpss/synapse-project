@@ -7,14 +7,14 @@ namespace Tofino {
 
 // Read-conditional-increment on a vector register whose branch condition is EXTERNAL
 // (not derived from the register's own value) and whose "write" is an increment of the
-// register value (value + delta), e.g. HLL's `if (shadow == 0) *nonzero += 1`.
+// register value (value + delta), e.g. `if (shadow == 0) *nonzero += 1`.
 //
 // A Tofino register allows only one access per packet, and here the read value (the
 // counter) is needed on BOTH branches (the post-op count is compared on each), so it
-// can't be split read-on-one-branch / write-on-other (VectorRegisterReadConditionalUpdate).
+// can't be split read-on-one-branch / write-on-other (VectorRegisterSplitReadWrite).
 // Instead this lowers to a single register action `out = value; if (cond) value += delta`
-// -- which reads, conditionally increments, and returns the OLD value -- matching the
-// expert's counter register action. The old value is bound to metadata so both branch
+// -- which reads, conditionally increments, and returns the OLD value.
+// The old value is bound to metadata so both branch
 // continuations can use it (`count` on the no-increment side, `count = old + delta` on
 // the increment side); the branch itself stays as an ordinary gateway on `cond`.
 //

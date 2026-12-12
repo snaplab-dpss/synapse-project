@@ -608,7 +608,7 @@ std::vector<If::condition_t> IfFactory::get_compatible_conditions(const TNA &tna
         return false;
       }
       // `x <= 2^k-1` is `x & ~(2^k-1) == 0`: a plain mask match on the high bits, which
-      // bf-p4c lowers without a range match (e.g. CL's `min_estimate <= 131071`). Not wide.
+      // bf-p4c lowers without a range match (e.g. `min_estimate <= 131071`). Not wide.
       if (k == klee::Expr::Kind::Ule && is_power_of_two(rhs_const->getZExtValue() + 1)) {
         return false;
       }

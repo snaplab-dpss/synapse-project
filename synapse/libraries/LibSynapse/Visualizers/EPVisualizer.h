@@ -63,9 +63,11 @@ public:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) override final;
-  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterSplitReadWrite *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalIncrement *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterConditionalUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterTestAndUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::HashObj *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::Crc32HasherHash *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorIncOrSwap *node) override final;

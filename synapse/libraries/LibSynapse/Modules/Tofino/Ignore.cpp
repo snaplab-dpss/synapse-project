@@ -16,9 +16,10 @@ namespace {
 bool can_ignore_vector_register_op(const Call *call_node) {
   const call_t &call = call_node->get_call();
 
-  // Write operations are made on vector_return, not vector_borrow.
+  // Write operations are made on vector_return, not vector_borrow: unless a branch needs the
+  // cell before then, which an ignored borrow would leave without it.
   if (call.function_name == "vector_borrow" && call_node->is_vector_write()) {
-    return true;
+    return !call_node->is_vector_borrow_value_tested_before_return();
   }
 
   // Read operations are made on vector_borrow, not vector_return.

@@ -17,7 +17,7 @@ namespace LibSynapse {
 struct handoff_layout_t {
   // Whether the cpu header carries, first among its extra fields, the ingress clock at the
   // hand-off (ingress_mac_tstamp[47:16]): the controller's `now` for the packet, since the host's
-  // is another clock and the values the data plane computed from its own time (a cookie's ticks)
+  // is another clock and the values the data plane computed from its own time (a value in ticks)
   // would not match those the controller recomputes.
   bool ships_time = false;
   // Whether it also carries the 16 bits below those (ingress_mac_tstamp[15:0]), next: an NF that

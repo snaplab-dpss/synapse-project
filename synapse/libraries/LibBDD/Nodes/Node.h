@@ -94,6 +94,7 @@ public:
   size_t count_children(bool recursive) const;
   size_t count_code_paths() const;
   Symbols get_used_symbols() const;
+  bool is_symbol_used_in_subtree(const std::string &symbol) const;
   symbolic_reads_t get_used_symbolic_reads() const;
   std::vector<expr_groups_t> get_expr_groups() const;
   Symbols get_prev_symbols(const bdd_node_ids_t &stop_nodes = bdd_node_ids_t()) const;

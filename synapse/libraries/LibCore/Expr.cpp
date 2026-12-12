@@ -1204,7 +1204,7 @@ expr_groups_t get_expr_groups(klee::ref<klee::Expr> expr) {
   }
 
   // The leaves of the concat tree, most significant first. Concats are usually right-leaning (what
-  // concat_lsb builds), but a BDD can carry a left-leaning one: SmartCookie reads packet bytes
+  // concat_lsb builds), but a BDD can carry a left-leaning one: packet bytes
   // 268..271 as ((b0.b1).b2).b3. Walking only the right spine reported such a left subtree as one
   // anonymous group, so the header-field inference never saw those bytes used together.
   std::vector<klee::ref<klee::Expr>> leaves;
@@ -2825,6 +2825,41 @@ klee::ref<klee::Expr> strip_width_casts(klee::ref<klee::Expr> value) {
 }
 
 bool expr_reads_symbol(klee::ref<klee::Expr> expr, const std::string &symbol) { return symbol_t::get_symbols_names(expr).contains(symbol); }
+
+std::vector<klee::ref<klee::Expr>> get_and_or_operands(klee::ref<klee::Expr> condition) {
+  if (condition->getKind() == klee::Expr::And || condition->getKind() == klee::Expr::Or) {
+    return {condition->getKid(0), condition->getKid(1)};
+  }
+  return {condition};
+}
+
+klee::ref<klee::Expr> strip_negations(klee::ref<klee::Expr> condition) {
+  while (true) {
+    if (condition->getKind() == klee::Expr::Not) {
+      condition = condition->getKid(0);
+    } else if (condition->getKind() == klee::Expr::Eq && condition->getWidth() == 1 && condition->getKid(0)->getWidth() == 1 &&
+               is_constant(condition->getKid(0)) && solver_toolbox.value_from_expr(condition->getKid(0)) == 0) {
+      condition = condition->getKid(1);
+    } else {
+      return condition;
+    }
+  }
+}
+
+klee::ref<klee::Expr> replace_symbol_reads(klee::ref<klee::Expr> expr, const std::string &symbol, klee::ref<klee::Expr> value) {
+  std::string read;
+  if (is_readLSB(expr, read)) {
+    return read == symbol && expr->getWidth() <= value->getWidth() ? solver_toolbox.exprBuilder->Extract(value, 0, expr->getWidth()) : expr;
+  }
+  if (expr->getNumKids() == 0) {
+    return expr;
+  }
+  std::vector<klee::ref<klee::Expr>> kids;
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    kids.push_back(replace_symbol_reads(expr->getKid(i), symbol, value));
+  }
+  return expr->rebuild(kids.data());
+}
 
 bool has_subexpr_equal_to(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> value) {
   if (expr->getWidth() == value->getWidth() && solver_toolbox.are_exprs_always_equal(expr, value)) {

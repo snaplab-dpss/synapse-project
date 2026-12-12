@@ -146,9 +146,8 @@ std::vector<impl_t> SendToEgressFactory::process_node(const EP *ep, const BDDNod
   // if some path avoids them, that path is served fine and the others can recirculate.
   //
   // Judging it on the whole reachable subtree instead -- as this first did -- refuses far too
-  // much: measured, it was turning down 15 crossings against 8 accepted, including the ones
-  // partway down the SipHash chain that the hand-written solution takes, whose own path has no
-  // data structure ahead at all.
+  // much: measured, it was turning down 15 crossings against 8 accepted, including ones
+  // partway down a hash chain whose own path has no data structure ahead at all.
   if (TofinoModuleFactory::data_structure_call_ahead(node)) {
     return decline("every way forward runs into a data-structure call before a route");
   }

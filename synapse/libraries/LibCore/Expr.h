@@ -82,6 +82,9 @@ klee::ref<klee::Expr> resize_expr(klee::ref<klee::Expr> value, bits_t width);
 // Without the zero/sign extensions and low-bit extracts around it.
 klee::ref<klee::Expr> strip_width_casts(klee::ref<klee::Expr> value);
 bool expr_reads_symbol(klee::ref<klee::Expr> expr, const std::string &symbol);
+std::vector<klee::ref<klee::Expr>> get_and_or_operands(klee::ref<klee::Expr> condition);
+klee::ref<klee::Expr> strip_negations(klee::ref<klee::Expr> condition);
+klee::ref<klee::Expr> replace_symbol_reads(klee::ref<klee::Expr> expr, const std::string &symbol, klee::ref<klee::Expr> value);
 // Whether a whole sub-expression of `expr` always equals `value`.
 bool has_subexpr_equal_to(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> value);
 

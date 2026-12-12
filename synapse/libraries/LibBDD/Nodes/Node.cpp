@@ -574,6 +574,15 @@ std::vector<const Call *> BDDNode::get_future_functions(const std::unordered_set
   return functions;
 }
 
+bool BDDNode::is_symbol_used_in_subtree(const std::string &symbol) const {
+  bool used = false;
+  visit_nodes([&](const BDDNode *node) {
+    used = node->get_used_symbols().has(symbol);
+    return used ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
+  });
+  return used;
+}
+
 Symbols BDDNode::get_used_symbols() const {
   Symbols symbols;
 

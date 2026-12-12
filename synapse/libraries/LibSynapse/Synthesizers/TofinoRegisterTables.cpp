@@ -851,11 +851,27 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
       if (!written_by_hash) {
         site_prelude[action].push_back(field + " = (" + Transpiler::type_from_size(field_bits.at(field)) + ")(" + operand + ");");
       }
-      code_t &line        = lines.at(execute_line.at(action));
-      const size_t open   = line.find(".execute(");
-      const size_t close  = line.rfind(')');
-      code_t rest         = arguments.size() > 1 ? line.substr(open + 9 + operand.size(), close - open - 9 - operand.size()) : "";
-      line                = line.substr(0, open + 9) + "(bit<32>)" + field + rest + line.substr(close);
+      code_t &line       = lines.at(execute_line.at(action));
+      const size_t open  = line.find(".execute(");
+      const size_t close = line.rfind(')');
+      code_t rest        = arguments.size() > 1 ? line.substr(open + 9 + operand.size(), close - open - 9 - operand.size()) : "";
+      // The sites of one table address the register alike: an action declared with an index of
+      // the register's own width takes the shared field at the width the others do.
+      size_t name_begin = open;
+      while (name_begin > 0 && (std::isalnum(static_cast<unsigned char>(line[name_begin - 1])) || line[name_begin - 1] == '_')) {
+        name_begin--;
+      }
+      const code_t register_action = line.substr(name_begin, open - name_begin);
+      static const std::regex register_action_decl("^(\\s*RegisterAction[0-9]*<[^,]+,\\s*)bit<[0-9]+>(.*\\) ([A-Za-z0-9_]+) = \\{\\s*)$");
+      for (code_t &other : lines) {
+        std::smatch decl;
+        if (std::regex_match(other, decl, register_action_decl) && decl[3].str() == register_action) {
+          other = decl[1].str() + "bit<32>" + decl[2].str();
+          break;
+        }
+      }
+      code_t &executing   = lines.at(execute_line.at(action));
+      executing           = executing.substr(0, open + 9) + "(bit<32>)" + field + rest + executing.substr(close);
       selector_of[action] = {reg, k + 1};
       site_prelude[action].push_back(selector + " = " + std::to_string(k + 1) + ";");
     }
@@ -982,6 +998,356 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
 
   std::stringstream result;
   for (const code_t &line : out) {
+    result << line << "\n";
+  }
+  return result.str();
+}
+
+namespace {
+
+bool is_name_char(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
+
+// Whole-word occurrences only: `a_1` is not in `a_10` or `x.a_1`... but is in `a_1.execute(`.
+bool mentions(const code_t &text, const code_t &name) {
+  for (size_t at = text.find(name); at != code_t::npos; at = text.find(name, at + 1)) {
+    const bool starts = at == 0 || (!is_name_char(text[at - 1]) && text[at - 1] != '.');
+    const bool ends   = at + name.size() == text.size() || !is_name_char(text[at + name.size()]);
+    if (starts && ends) {
+      return true;
+    }
+  }
+  return false;
+}
+
+code_t replace_name(const code_t &text, const code_t &name, const code_t &with) {
+  code_t out;
+  size_t from = 0;
+  for (size_t at = text.find(name); at != code_t::npos; at = text.find(name, at + 1)) {
+    const bool starts = at == 0 || (!is_name_char(text[at - 1]) && text[at - 1] != '.');
+    const bool ends   = at + name.size() == text.size() || !is_name_char(text[at + name.size()]);
+    if (starts && ends && at >= from) {
+      out += text.substr(from, at - from) + with;
+      from = at + name.size();
+    }
+  }
+  return out + text.substr(from);
+}
+
+code_t part_name(const code_t &name, u32 part) { return name + "_part" + std::to_string(part); }
+
+size_t block_end(const std::vector<code_t> &lines, size_t begin) {
+  int depth = 0;
+  for (size_t i = begin; i < lines.size(); i++) {
+    for (char c : lines[i]) {
+      depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+    }
+    if (depth == 0) {
+      return i;
+    }
+  }
+  panic("Unbalanced block at: %s", lines[begin].c_str());
+}
+
+struct part_index_t {
+  code_t part;
+  code_t entry;
+};
+
+// The index as written in an execute, cut at `entry_bits`. Only a field or a slice of one can be
+// cut: the part has to be known before the register is reached.
+part_index_t cut_index(const code_t &index, bits_t index_bits, bits_t entry_bits, const code_t &index_type) {
+  static const std::regex cast("^\\(bit<[0-9]+>\\)\\s*(.*)$");
+  static const std::regex slice("^([A-Za-z_][A-Za-z0-9_.]*)\\[([0-9]+):([0-9]+)\\]$");
+  static const std::regex field("^[A-Za-z_][A-Za-z0-9_.]*$");
+
+  code_t bare = trim(index);
+  std::smatch m;
+  if (std::regex_match(bare, m, cast)) {
+    bare = trim(m[1].str());
+  }
+  while (bare.size() > 2 && bare.front() == '(' && bare.back() == ')') {
+    bare = trim(bare.substr(1, bare.size() - 2));
+  }
+
+  code_t base;
+  bits_t low = 0;
+  if (std::regex_match(bare, m, slice)) {
+    base = m[1].str();
+    low  = static_cast<bits_t>(std::stoul(m[3].str()));
+    assert_or_panic(std::stoul(m[2].str()) - low + 1 >= index_bits, "Index %s is too narrow for a register in parts", index.c_str());
+  } else if (std::regex_match(bare, field)) {
+    base = bare;
+  } else {
+    panic("A register in parts needs a field as its index, not: %s", index.c_str());
+  }
+
+  const auto bits = [&](bits_t high, bits_t lowest) { return base + "[" + std::to_string(low + high) + ":" + std::to_string(low + lowest) + "]"; };
+  return {bits(index_bits - 1, entry_bits), "(" + index_type + ")" + bits(entry_bits - 1, 0)};
+}
+
+std::vector<code_t> choose_part(const code_t &indent, const code_t &part_bits, u32 parts, const std::function<code_t(u32)> &statement) {
+  std::vector<code_t> out;
+  for (u32 part = 0; part < parts; part++) {
+    const code_t opening =
+        part + 1 == parts ? "} else {" : (part == 0 ? "" : "} else ") + code_t("if (") + part_bits + " == " + std::to_string(part) + ") {";
+    out.push_back(indent + opening);
+    out.push_back(indent + "  " + statement(part));
+  }
+  out.push_back(indent + "}");
+  return out;
+}
+
+} // namespace
+
+code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) const {
+  if (registers_in_parts.empty()) {
+    return program;
+  }
+
+  std::vector<code_t> lines;
+  {
+    std::stringstream in(program);
+    for (code_t line; std::getline(in, line);) {
+      lines.push_back(line);
+    }
+  }
+
+  struct split_t {
+    u32 parts;
+    code_t part_bits; // Empty for a register or one of its actions: the index is at each execute.
+  };
+  std::map<code_t, split_t> split;                       // Registers, their actions, and the actions and tables running them.
+  std::map<code_t, std::pair<bits_t, bits_t>> index_cut; // RegisterAction -> index bits, entry bits.
+  std::map<code_t, code_t> index_type;                   // RegisterAction -> its index type.
+
+  const auto copy_per_part = [&](std::vector<code_t> &out, size_t begin, size_t end, u32 parts,
+                                 const std::function<code_t(const code_t &, u32)> &rewrite) {
+    for (u32 part = 0; part < parts; part++) {
+      for (size_t i = begin; i <= end; i++) {
+        out.push_back(rewrite(lines[i], part));
+      }
+    }
+  };
+  const auto rename_all = [&](code_t line, u32 part) {
+    for (const auto &[name, _] : split) {
+      line = replace_name(line, name, part_name(name, part));
+    }
+    return line;
+  };
+  struct execute_t {
+    code_t action;
+    code_t index;
+    part_index_t cut;
+  };
+  const auto execute_on = [&](const code_t &line) -> std::optional<execute_t> {
+    for (const auto &[action, cut] : index_cut) {
+      const code_t call = action + ".execute(";
+      const size_t at   = line.find(call);
+      if (at == code_t::npos || !mentions(line, action)) {
+        continue;
+      }
+      size_t close = at + call.size();
+      for (int depth = 1; close < line.size(); close++) {
+        depth += line[close] == '(' ? 1 : line[close] == ')' ? -1 : 0;
+        if (depth == 0) {
+          break;
+        }
+      }
+      assert_or_panic(close < line.size(), "A register in parts is executed over several lines: %s", line.c_str());
+      const std::vector<code_t> arguments = split_arguments(line.substr(at + call.size(), close - at - call.size()));
+      assert_or_panic(!arguments.empty(), "A register in parts is executed without an index: %s", line.c_str());
+      return execute_t{action, arguments[0], cut_index(arguments[0], cut.first, cut.second, index_type.at(action))};
+    }
+    return std::nullopt;
+  };
+  const auto with_entry_index = [&](const code_t &line, const execute_t &execute) {
+    const size_t at = line.find(".execute(" + execute.index);
+    code_t out      = line;
+    out.replace(at + 9, execute.index.size(), execute.cut.entry);
+    return out;
+  };
+
+  static const std::regex register_decl("^(\\s*Register<.*>\\()([0-9]+)((?:, [^)]*)?\\) )([A-Za-z0-9_]+);\\s*$");
+  static const std::regex register_action(
+      "^\\s*RegisterAction[0-9]*<[^,]+,\\s*(bit<[0-9]+>|[A-Za-z0-9_]+)[,>].*\\(([A-Za-z0-9_]+)\\) ([A-Za-z0-9_]+) = \\{\\s*$");
+  {
+    std::vector<code_t> out;
+    for (size_t i = 0; i < lines.size(); i++) {
+      std::smatch m;
+      if (std::regex_match(lines[i], m, register_decl) && registers_in_parts.contains(m[4].str())) {
+        const register_parts_t &parts = registers_in_parts.at(m[4].str());
+        const u32 count               = (parts.capacity + parts.part_capacity - 1) / parts.part_capacity;
+        split[m[4].str()]             = {count, ""};
+        for (u32 part = 0; part < count; part++) {
+          const u32 entries = std::min(parts.part_capacity, parts.capacity - part * parts.part_capacity);
+          out.push_back(m[1].str() + std::to_string(entries) + m[3].str() + part_name(m[4].str(), part) + ";");
+        }
+        continue;
+      }
+      if (std::regex_match(lines[i], m, register_action) && split.contains(m[2].str())) {
+        const register_parts_t &parts = registers_in_parts.at(m[2].str());
+        bits_t index_bits = 0, entry_bits = 0;
+        while ((1ull << index_bits) < parts.capacity) {
+          index_bits++;
+        }
+        while ((1ull << entry_bits) < parts.part_capacity) {
+          entry_bits++;
+        }
+        const code_t action = m[3].str();
+        const u32 count     = split.at(m[2].str()).parts;
+        split[action]       = {count, ""};
+        index_cut[action]   = {index_bits, entry_bits};
+        index_type[action]  = trim(m[1].str());
+        const size_t end    = block_end(lines, i);
+        copy_per_part(out, i, end, count, rename_all);
+        i = end;
+        continue;
+      }
+      out.push_back(lines[i]);
+    }
+    lines = out;
+  }
+
+  static const std::regex action_decl("^\\s*action ([A-Za-z0-9_]+)\\(\\) \\{\\s*$");
+  static const std::regex table_decl("^\\s*table ([A-Za-z0-9_]+) \\{\\s*$");
+  {
+    std::vector<code_t> out;
+    for (size_t i = 0; i < lines.size(); i++) {
+      std::smatch m;
+      if (std::regex_match(lines[i], m, action_decl)) {
+        const size_t end = block_end(lines, i);
+        std::optional<execute_t> execute;
+        for (size_t j = i + 1; j < end; j++) {
+          if (const auto found = execute_on(lines[j])) {
+            assert_or_panic(!execute, "Action %s executes two registers in parts", m[1].str().c_str());
+            execute = found;
+          }
+        }
+        if (execute) {
+          const u32 count     = split.at(execute->action).parts;
+          const code_t action = m[1].str();
+          copy_per_part(out, i, end, count, [&](const code_t &line, u32 part) {
+            const code_t entry_indexed = execute_on(line) ? with_entry_index(line, *execute) : line;
+            return replace_name(rename_all(entry_indexed, part), action, part_name(action, part));
+          });
+          split[action] = {count, execute->cut.part};
+          i             = end;
+          continue;
+        }
+      }
+      if (std::regex_match(lines[i], m, table_decl)) {
+        const size_t end = block_end(lines, i);
+        std::optional<split_t> runs;
+        bool installed_at_run_time = false;
+        bool has_key               = false;
+        bool has_entries           = false;
+        for (size_t j = i + 1; j < end; j++) {
+          has_key |= starts_with(trim(lines[j]), "key");
+          has_entries |= starts_with(trim(lines[j]), "const entries");
+          for (const auto &[name, how] : split) {
+            if (!how.part_bits.empty() && mentions(lines[j], name)) {
+              assert_or_panic(!runs || runs->part_bits == how.part_bits, "Table %s runs a register in parts at two indexes", m[1].str().c_str());
+              runs = how;
+            }
+          }
+        }
+        installed_at_run_time = has_key && !has_entries;
+        if (runs) {
+          const code_t table = m[1].str();
+          // A copy per part of a table the controller fills would need its entries in each.
+          assert_or_panic(!installed_at_run_time, "Table %s is filled at run time and runs a register in parts", table.c_str());
+          copy_per_part(out, i, end, runs->parts,
+                        [&](const code_t &line, u32 part) { return replace_name(rename_all(line, part), table, part_name(table, part)); });
+          split[table] = *runs;
+          i            = end;
+          continue;
+        }
+      }
+      out.push_back(lines[i]);
+    }
+    lines = out;
+  }
+
+  static const std::regex call_stmt("^(\\s*)([A-Za-z0-9_]+)\\(\\);\\s*$");
+  static const std::regex apply_stmt("^(\\s*)([A-Za-z0-9_]+)\\.apply\\(\\);\\s*$");
+  static const std::regex declaration("^(\\s*)((?:bit<[0-9]+>|bool) [A-Za-z0-9_]+) = (.*)$");
+  std::vector<code_t> out;
+
+  // The bits that name the part, as the condition tests them. Bits of a metadata field go through
+  // a variable of their own, written by an action: bf-p4c replaces a field assigned in the apply
+  // block by the expression assigned to it, and rejects a condition on a slice of that expression
+  // ("condition expression too complex").
+  static const std::regex bits_of("^(.*)\\[([0-9]+):([0-9]+)\\]$");
+  size_t control_body    = 0; // Where the current control's declarations begin, in `out`.
+  bool in_control_header = false;
+  std::vector<std::pair<size_t, std::vector<code_t>>> picks; // Declarations, by where they go in `out`.
+  std::map<std::pair<size_t, code_t>, code_t> pick_of;       // (control, bits) -> the variable.
+  const auto tested_bits = [&](const code_t &indent, const code_t &part_bits) {
+    if (!starts_with(part_bits, "meta.")) {
+      return part_bits;
+    }
+    const auto key = std::make_pair(control_body, part_bits);
+    if (!pick_of.contains(key)) {
+      std::smatch bits;
+      assert_or_panic(std::regex_match(part_bits, bits, bits_of), "The part of an index is a slice of it: %s", part_bits.c_str());
+      const code_t variable = "register_part_" + std::to_string(pick_of.size());
+      const bits_t width    = static_cast<bits_t>(std::stoul(bits[2].str()) - std::stoul(bits[3].str()) + 1);
+      picks.push_back({control_body,
+                       {"  bit<" + std::to_string(width) + "> " + variable + ";", "  action pick_" + variable + "() {",
+                        "    " + variable + " = " + part_bits + ";", "  }"}});
+      pick_of[key] = variable;
+    }
+    out.push_back(indent + "pick_" + pick_of.at(key) + "();");
+    return pick_of.at(key);
+  };
+
+  for (const code_t &line : lines) {
+    if (starts_with(line, "control ")) {
+      in_control_header = true;
+    }
+    if (in_control_header && !trim(line).empty() && trim(line).back() == '{') {
+      in_control_header = false;
+      out.push_back(line);
+      control_body = out.size();
+      continue;
+    }
+    std::smatch m;
+    const bool calls = std::regex_match(line, m, call_stmt) || std::regex_match(line, m, apply_stmt);
+    if (calls && split.contains(m[2].str()) && !split.at(m[2].str()).part_bits.empty()) {
+      const split_t &how               = split.at(m[2].str());
+      const code_t name                = m[2].str();
+      const code_t indent              = m[1].str();
+      const std::vector<code_t> chosen = choose_part(indent, tested_bits(indent, how.part_bits), how.parts,
+                                                     [&](u32 part) { return trim(replace_name(line, name, part_name(name, part))); });
+      out.insert(out.end(), chosen.begin(), chosen.end());
+      continue;
+    }
+    if (const auto execute = execute_on(line)) {
+      const code_t text = trim(line);
+      assert_or_panic(text.back() == ';' && !starts_with(text, "if") && !starts_with(text, "}"),
+                      "A register in parts is executed inside a condition: %s", line.c_str());
+      code_t statement    = with_entry_index(line, *execute);
+      const code_t indent = indent_of(line);
+      if (std::regex_match(statement, m, declaration)) {
+        out.push_back(indent + m[2].str() + ";");
+        statement = indent + m[2].str().substr(m[2].str().find(' ') + 1) + " = " + m[3].str();
+      }
+      const std::vector<code_t> chosen = choose_part(indent, tested_bits(indent, execute->cut.part), split.at(execute->action).parts,
+                                                     [&](u32 part) { return trim(rename_all(statement, part)); });
+      out.insert(out.end(), chosen.begin(), chosen.end());
+      continue;
+    }
+    out.push_back(line);
+  }
+  for (auto pick = picks.rbegin(); pick != picks.rend(); ++pick) {
+    out.insert(out.begin() + pick->first, pick->second.begin(), pick->second.end());
+  }
+
+  std::stringstream result;
+  for (const code_t &line : out) {
+    for (const auto &[name, _] : split) {
+      assert_or_panic(!mentions(line, name), "A register in parts is used in a way that cannot be split (%s): %s", name.c_str(), line.c_str());
+    }
     result << line << "\n";
   }
   return result.str();

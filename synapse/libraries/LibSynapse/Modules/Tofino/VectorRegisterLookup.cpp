@@ -1,7 +1,9 @@
 #include <LibSynapse/Modules/Tofino/VectorRegisterLookup.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterSplitReadWrite.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdateSingleAction.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalIncrement.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterConditionalUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterTestAndUpdate.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibBDD/Unroll.h>
 
@@ -16,21 +18,6 @@ using LibCore::expr_addr_to_obj_addr;
 
 namespace {
 
-bool reads_array(klee::ref<klee::Expr> expr, const std::string &array) {
-  if (expr.isNull()) {
-    return false;
-  }
-  if (expr->getKind() == klee::Expr::Read && llvm::dyn_cast<klee::ReadExpr>(expr.get())->updates.root->name == array) {
-    return true;
-  }
-  for (unsigned i = 0; i < expr->getNumKids(); i++) {
-    if (reads_array(expr->getKid(i), array)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 struct comparison_t {
   klee::ref<klee::Expr> expr; // Ult(Sub(time, value), bound), as the BDD writes it
   klee::ref<klee::Expr> time;
@@ -44,7 +31,7 @@ bool reads_only_compared(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> value
     return true;
   }
   if (expr->getKind() == klee::Expr::Ult && expr->getKid(0)->getKind() == klee::Expr::Sub && LibCore::is_constant(expr->getKid(1)) &&
-      expr->getKid(0)->getKid(1)->compare(*value) == 0 && !reads_array(expr->getKid(0)->getKid(0), array)) {
+      expr->getKid(0)->getKid(1)->compare(*value) == 0 && !LibCore::expr_reads_symbol(expr->getKid(0)->getKid(0), array)) {
     const comparison_t comparison{expr, expr->getKid(0)->getKid(0), LibCore::solver_toolbox.value_from_expr(expr->getKid(1))};
     if (found && found->expr->compare(*expr) != 0) {
       return false;
@@ -120,9 +107,10 @@ std::optional<comparison_t> compared_cell(const Call *vector_borrow, const vecto
         if (returned_unchanged && name == "value") {
           continue;
         }
-        only_compared &= !reads_array(arg.expr, array) && !reads_array(arg.in, array) && !reads_array(arg.out, array);
+        only_compared &=
+            !LibCore::expr_reads_symbol(arg.expr, array) && !LibCore::expr_reads_symbol(arg.in, array) && !LibCore::expr_reads_symbol(arg.out, array);
       }
-      only_compared &= !reads_array(call.ret, array);
+      only_compared &= !LibCore::expr_reads_symbol(call.ret, array);
     }
     return only_compared ? BDDNodeVisitAction::Continue : BDDNodeVisitAction::Stop;
   });
@@ -162,23 +150,61 @@ vector_register_data_t get_vector_register_data(const Context &ctx, const Call *
 }
 
 // A conditional-write borrow (read + conditional register write) is handled as a unit
-// by VectorRegisterReadConditionalUpdate{,SingleAction} / ...Increment when one of them
+// by VectorRegisterSplitReadWrite, ...ReadConditionalUpdateSingleAction, ...ReadConditionalIncrement or
+// ...ConditionalUpdate when one of them
 // matches the pattern; claiming such a borrow as a plain read would then orphan the
-// write (dead-ended tied winners in HLL). When NONE of them matches (e.g. PSD's port
+// write (dead-ended tied winners). When NONE of them matches (e.g. a port
 // counter: increment gated by the register's own value AND a symbol generated after
 // the borrow), the plain read + a separate VectorRegisterUpdate (with a recirculation)
 // is the only Tofino lowering, so the read must stay claimable here.
 bool fused_module_claims_conditional_write(const EP *ep, const BDDNode *node) {
+  if (VectorRegisterConditionalUpdateFactory::matches_pattern(ep, node) || VectorRegisterTestAndUpdateFactory::matches_pattern(ep, node)) {
+    return true;
+  }
+
   const Call *vector_borrow = dynamic_cast<const Call *>(node);
   if (!vector_borrow->get_vector_conditional_write_data().has_value()) {
     return false;
   }
-  return VectorRegisterReadConditionalUpdateFactory::matches_pattern(ep, node) ||
+  return VectorRegisterSplitReadWriteFactory::matches_pattern(ep, node) ||
          VectorRegisterReadConditionalUpdateSingleActionFactory::matches_pattern(ep, node) ||
          VectorRegisterReadConditionalIncrementFactory::matches_pattern(ep, node);
 }
 
 } // namespace
+
+std::optional<VectorRegisterLookupFactory::cell_comparison_t> VectorRegisterLookupFactory::get_cell_comparison(const Context &ctx,
+                                                                                                               const Call *vector_borrow) {
+  const std::optional<comparison_t> comparison = compared_cell(vector_borrow, get_vector_register_data(ctx, vector_borrow));
+  if (!comparison) {
+    return {};
+  }
+  return cell_comparison_t{comparison->expr, comparison->time, comparison->bound};
+}
+
+std::optional<klee::ref<klee::Expr>> VectorRegisterLookupFactory::known_before_borrow(const Call *vector_borrow, klee::ref<klee::Expr> expr) {
+  return known_before(vector_borrow, expr);
+}
+
+klee::ref<klee::Expr> VectorRegisterLookupFactory::expand_computed_values(const Call *vector_borrow, klee::ref<klee::Expr> expr) {
+  if (const std::optional<klee::ref<klee::Expr>> known = known_before(vector_borrow, expr)) {
+    expr = *known;
+  }
+  for (const BDDNode *n = vector_borrow->get_prev(); n; n = n->get_prev()) {
+    if (n->get_type() != BDDNodeType::Call) {
+      continue;
+    }
+    const call_t &call = dynamic_cast<const Call *>(n)->get_call();
+    if (!LibBDD::is_unrolled_op(call) || call.ret.isNull()) {
+      continue;
+    }
+    std::string symbol;
+    if (LibCore::is_readLSB(call.ret, symbol)) {
+      expr = LibCore::replace_symbol_reads(expr, symbol, LibBDD::unrolled_op_value(call));
+    }
+  }
+  return expr;
+}
 
 std::optional<spec_impl_t> VectorRegisterLookupFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
   if (node->get_type() != BDDNodeType::Call) {

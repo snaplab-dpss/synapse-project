@@ -10,7 +10,7 @@ TrafficGenerator::TrafficGenerator(const std::string &_nf, const config_t &_conf
   // warmup_devices doubles as the list of client devices that drive the round-robin
   // client rotation in generate(), so it is always seeded here. The warmup pcap
   // *writers* (which create the files) are instead created lazily in generate_warmup(),
-  // so NFs that never call it (echo, fwd, hyperloglog) don't leave empty warmup files.
+  // so NFs that never call it don't leave empty warmup files.
   for (device_t warmup_dev : config.warmup_devices) {
     client_to_active_device.emplace(warmup_dev, warmup_dev);
   }

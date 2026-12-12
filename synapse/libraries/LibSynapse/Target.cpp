@@ -46,6 +46,8 @@ targets_config_t::targets_config_t(const std::filesystem::path &targets_config_f
       .ternary_match_xbar                         = *config["switch"]["arch"]["ternary_match_xbar"].value<bits_t>(),
       .max_ternary_match_keys                     = *config["switch"]["arch"]["max_ternary_match_keys"].value<int>(),
       .max_salu_size                              = *config["switch"]["arch"]["max_salu_size"].value<bits_t>(),
+      .max_register_sram                          = *config["switch"]["arch"]["max_register_sram"].value<bits_t>(),
+      .stateful_alus_per_stage                    = *config["switch"]["arch"]["stateful_alus_per_stage"].value<int>(),
       .max_digests                                = *config["switch"]["arch"]["max_digests"].value<u8>(),
       .min_expiration_time                        = *config["switch"]["arch"]["min_expiration_time_ms"].value<time_ms_t>(),
       .max_capacity                               = *config["switch"]["arch"]["max_capacity_pps"].value<bps_t>(),

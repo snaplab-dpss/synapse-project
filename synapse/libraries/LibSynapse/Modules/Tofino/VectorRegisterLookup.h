@@ -50,6 +50,23 @@ class VectorRegisterLookupFactory : public TofinoModuleFactory {
 public:
   VectorRegisterLookupFactory() : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterLookup, "VectorRegisterLookup") {}
 
+  struct cell_comparison_t {
+    klee::ref<klee::Expr> expr;
+    klee::ref<klee::Expr> time;
+    u64 bound;
+  };
+
+  // The comparison `time - cell < bound` the program makes of the cell borrowed at `vector_borrow`,
+  // when it reads the cell nowhere else and `time` is known before the borrow.
+  static std::optional<cell_comparison_t> get_cell_comparison(const Context &ctx, const LibBDD::Call *vector_borrow);
+
+  // `expr` in terms of what is known before the borrow, if all of it is.
+  static std::optional<klee::ref<klee::Expr>> known_before_borrow(const LibBDD::Call *vector_borrow, klee::ref<klee::Expr> expr);
+
+  // `expr` with every value an arithmetic call computed, before or after the borrow, written out
+  // as that computation: two values are one if they compute the same.
+  static klee::ref<klee::Expr> expand_computed_values(const LibBDD::Call *vector_borrow, klee::ref<klee::Expr> expr);
+
 protected:
   virtual std::optional<spec_impl_t> speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const override;
   virtual std::vector<impl_t> process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const override;

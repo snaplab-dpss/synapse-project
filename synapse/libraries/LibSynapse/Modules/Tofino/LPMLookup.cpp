@@ -19,6 +19,55 @@ struct lpm_lookup_data_t {
   klee::ref<klee::Expr> match;
 };
 
+// A run of the key's bytes that reads a value whole, its top byte first, is one field of the table,
+// matched as the value it is. Left as bytes, each a slice of the same field, entries did not match
+// what they were installed to (on the model, their masks read back differently per slice).
+// The byte of `symbol` that `key` reads, if that is all it is.
+std::optional<u64> byte_read(klee::ref<klee::Expr> key, std::string &symbol) {
+  if (key->getKind() != klee::Expr::Read || key->getWidth() != 8) {
+    return {};
+  }
+  const LibCore::symbolic_read_t read = *LibCore::get_unique_symbolic_reads(key).begin();
+  symbol                              = read.symbol;
+  return read.byte;
+}
+
+std::vector<klee::ref<klee::Expr>> join_whole_values(const std::vector<klee::ref<klee::Expr>> &keys) {
+  std::vector<klee::ref<klee::Expr>> joined;
+  size_t i = 0;
+  while (i < keys.size()) {
+    size_t taken = 1;
+    for (size_t run : {4, 2}) {
+      if (i + run > keys.size()) {
+        continue;
+      }
+      // The bytes of one symbol from byte run-1 down to byte 0.
+      bool whole                  = true;
+      klee::ref<klee::Expr> value = keys[i];
+      std::string symbol;
+      for (size_t j = 0; j < run && whole; j++) {
+        std::string read_from;
+        const std::optional<u64> byte = byte_read(keys[i + j], read_from);
+        whole                         = byte.has_value() && *byte == run - 1 - j && (j == 0 || read_from == symbol);
+        symbol                        = read_from;
+        if (whole && j > 0) {
+          value = LibCore::solver_toolbox.exprBuilder->Concat(value, keys[i + j]);
+        }
+      }
+      if (whole) {
+        joined.push_back(value);
+        taken = run;
+        break;
+      }
+    }
+    if (taken == 1) {
+      joined.push_back(keys[i]);
+    }
+    i += taken;
+  }
+  return joined;
+}
+
 lpm_lookup_data_t get_lpm_lookup_data(const Context &ctx, const Call *lpm_lookup) {
   const call_t &call = lpm_lookup->get_call();
   lpm_lookup_data_t data;
@@ -36,8 +85,9 @@ lpm_lookup_data_t get_lpm_lookup_data(const Context &ctx, const Call *lpm_lookup
       std::reverse(data.keys.begin(), data.keys.end());
     }
   }
-  data.value        = call.args.at("value_out").out;
-  data.match        = lpm_lookup->get_local_symbol("lpm_lookup_match").expr;
+  data.keys  = join_whole_values(data.keys);
+  data.value = call.args.at("value_out").out;
+  data.match = lpm_lookup->get_local_symbol("lpm_lookup_match").expr;
   return data;
 }
 

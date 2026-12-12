@@ -33,7 +33,7 @@ struct compute_op_t {
 // (the compiler makes a keyless table out of it). Ops are appended, not entries: ops in the same
 // action execute in the same stage, so appending an op costs no stage and no logical ID.
 //
-// Limits measured with bf-p4c 9.13.4 (Tofino 2), see the SmartCookie notes: an action can carry
+// Limits measured with bf-p4c 9.13.4 (Tofino 2): an action can carry
 // at most 32 bits produced by the hash unit (its immediate pathway), and a 32-bit @in_hash op
 // takes 2 of a stage's 6 hash distribution units (16 bits each).
 struct ComputeAction : public DS {

@@ -8,7 +8,8 @@ namespace Tofino {
 // vector_inc_or_swap on a vector register of {key, count} pair cells: one register action counts
 // the carried pair into the cell (same key), swaps it in (lighter cell, or an evicting call) or
 // keeps the cell, and returns the old pair plus which happened; the carried pair after the call
-// is then set from those. HashPipe's stage, with the carried pair riding the packet's metadata.
+// is then set from those, with the carried pair riding the packet's metadata. A stage of HashPipe
+// (Sivaraman et al., "Heavy-Hitter Detection Entirely in the Data Plane", SOSR 2017).
 class VectorIncOrSwap : public TofinoModule {
 private:
   DS_ID id;

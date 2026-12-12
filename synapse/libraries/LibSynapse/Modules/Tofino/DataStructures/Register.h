@@ -81,6 +81,12 @@ struct Register : public DS {
   // executing it, called from the apply block), all in the register's stage, and a stage holds
   // 16 tables.
   u32 sites = 1;
+  // An entry of two fields of `value_size` bits each, which one action tests and writes together.
+  bool paired = false;
+  bits_t max_sram_per_register;
+  // Whether the program can be written with this register in parts: true for the registers
+  // whose code in parts is known to compile (a vector's cells).
+  bool may_be_in_parts = false;
 
   Register(const tna_properties_t &properties, DS_ID id, u32 capacity, bits_t index_size, bits_t value_size,
            const std::unordered_set<RegisterActionType> &actions);
@@ -91,6 +97,10 @@ struct Register : public DS {
   void debug() const override;
 
   bits_t get_consumed_sram() const;
+  bits_t get_entry_size() const;
+  u32 get_part_capacity() const;
+  u32 get_num_parts() const;
+  bool is_too_large() const { return get_num_parts() > 1 && !may_be_in_parts; }
   u32 get_num_logical_ids() const;
 
   static std::vector<klee::ref<klee::Expr>> partition_value(const tna_properties_t &properties, klee::ref<klee::Expr> value,

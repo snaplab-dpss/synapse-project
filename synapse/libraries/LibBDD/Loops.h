@@ -15,7 +15,7 @@ namespace LibBDD {
 // ops reading the previous iteration's values. BDD::detect_loops() finds them by lining every
 // iteration up against the one before it.
 //
-// Ops that change the state between two iterations without being part of the body (SipHash's
+// Ops that change the state between two iterations without being part of the body (a keyed hash's
 // message words, mixed in between rounds) are steps, not body ops. An iteration symbolic
 // execution evaluated on constants lacks the ops it folded away; those are missing from that
 // iteration, the body still has them. Where that leaves the first iterations irregular -- missing

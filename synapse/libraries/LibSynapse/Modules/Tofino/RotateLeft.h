@@ -6,8 +6,8 @@ namespace LibSynapse {
 namespace Tofino {
 
 // rotate_left(x, n) with a constant n: reorders the bits of x into metadata. Whole bytes move
-// through the PHV (an ALU op); any other amount goes through the hash unit (@in_hash), as the
-// SmartCookie expert does. It runs inside a ComputeAction (action_id), its own or one shared
+// through the PHV (an ALU op); any other amount goes through the hash unit (@in_hash).
+// It runs inside a ComputeAction (action_id), its own or one shared
 // with independent steps of the same stage. An x that isn't a plain value (e.g. `a ^ b`) is
 // computed first as an op of its own (`operands`, one entry).
 class RotateLeft : public TofinoModule {
@@ -39,7 +39,7 @@ public:
   // Every concat rotate goes through the hash unit, not just the non-byte-aligned ones. A
   // byte-aligned concat rotate is legal bare, but it still cuts its operand's container, and the
   // cut propagates along the dataflow (a = b ^ c forces b and c into compatible layouts) until a
-  // 32-bit value needs one PHV source per piece, against a limit of two. Measured on SmartCookie:
+  // 32-bit value needs one PHV source per piece, against a limit of two. Measured:
   // wrapping the byte-aligned ones too took it from 116 unallocated slices to 84.
   // A byte-aligned rotate is a byte swap the ALU does on a whole container, bare, as the ground
   // truth writes it; the hash unit takes the others, whose output comes sliced at the amount.

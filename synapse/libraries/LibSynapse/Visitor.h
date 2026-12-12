@@ -32,9 +32,11 @@ class VectorTableLookup;
 class VectorRegisterLookup;
 class VectorRegisterUpdate;
 class VectorRegisterModify;
-class VectorRegisterReadConditionalUpdate;
+class VectorRegisterSplitReadWrite;
 class VectorRegisterReadConditionalUpdateSingleAction;
 class VectorRegisterReadConditionalIncrement;
+class VectorRegisterConditionalUpdate;
+class VectorRegisterTestAndUpdate;
 class FCFSCachedTableRead;
 class FCFSCachedTableReadInsert;
 class FCFSCachedTableInsert;
@@ -278,11 +280,13 @@ public:
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *m) { return Action::doChildren; }
-  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterSplitReadWrite *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *m) {
     return Action::doChildren;
   }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalIncrement *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterConditionalUpdate *m) { return Action::doChildren; }
+  virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterTestAndUpdate *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableRead *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableReadInsert *m) { return Action::doChildren; }
   virtual Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableInsert *m) { return Action::doChildren; }

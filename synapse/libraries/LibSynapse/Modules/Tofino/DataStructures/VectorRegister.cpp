@@ -15,6 +15,7 @@ std::vector<Register> build_registers(const tna_properties_t &properties, DS_ID 
   for (size_t i = 0; i < values_sizes.size(); i++) {
     Register row(properties, id + "_" + std::to_string(i), capacity, index_size, values_sizes[i],
                  {RegisterActionType::Write, RegisterActionType::Read});
+    row.may_be_in_parts = true;
     rows.push_back(row);
   }
 
@@ -36,6 +37,12 @@ void VectorRegister::add_register_action(RegisterActionType action_type) {
   for (Register &reg : regs) {
     reg.actions.insert(action_type);
   }
+}
+
+void VectorRegister::pair_up() {
+  assert(regs.size() == 2 && regs[0].value_size == regs[1].value_size && "A pair is two fields of one size");
+  regs.pop_back();
+  regs.front().paired = true;
 }
 
 void VectorRegister::set_sites(u32 sites) {

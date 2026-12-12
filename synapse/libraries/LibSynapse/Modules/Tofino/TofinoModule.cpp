@@ -341,8 +341,7 @@ std::unordered_set<DS_ID> path_compute_actions(const EP *ep, const speculations_
   // This pass only. Two values of one pass cannot share a field, because both are live at once,
   // which is what this set is for. A lap before this one is a different matter: the packet came
   // back round, and what it computed then is gone unless it travels in the state header, so the
-  // same action can run again on this lap's values -- which is how the hand-written ground truth
-  // fits twelve rounds into two bodies.
+  // same action can run again on this lap's values.
   for (const EPNode *ep_node = ep->has_active_leaf() ? ep->get_active_leaf().node : nullptr; ep_node; ep_node = ep_node->get_prev()) {
     const Module *module = ep_node->get_module();
     if (module && module->get_type() == ModuleType::Tofino_Recirculate) {
@@ -1134,7 +1133,7 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
       // planner (TofinoSynthesizer::plan_value_homes) knows nothing of moves, so on the moving path
       // it hands that word to other values between the move and the shared action. Rewriting the
       // placed op has two more holes: a path that already reuses it gets no move, and an op holding
-      // its value inline no longer finds it by name. All three computed a wrong hash on SmartCookie.
+      // its value inline no longer finds it by name. All three computed a wrong hash.
       bool fits = match->moved_there.empty() && match->moved_here.empty();
       // Every value this match lines up has to end up in the shared action, or the claim that it
       // shares a field is one nothing will honour: the word assignment would look for it in a
@@ -1276,10 +1275,8 @@ bool TofinoModuleFactory::data_structure_call_ahead(const BDDNode *from) {
   // Calls backed by a data structure -- a table or a register. The egress control this backend
   // emits holds compute actions and nothing else, so a crossing taken while one of these is still
   // ahead strands it: the plan can then only spend a lap getting back to the ingress, or hand the
-  // packet to the controller. Measured on SmartCookie, where crossing before the bloom filter's
+  // packet to the controller. Measured where crossing before a bloom filter's
   // vector_borrow had the lookahead offloading that one node 1500 times.
-  //
-  // This is why the hand-written solution does its stateful work first and crosses after it.
   static const std::unordered_set<std::string> ds_backed_calls{
       "vector_borrow",
       "vector_return",

@@ -234,7 +234,7 @@ private:
   struct checksum_site_t {
     code_t ip_hdr;
     code_t l4_hdr;
-    // The L4 chunk holds only the ports (nat borrows four bytes and carries a payload): the rest
+    // The L4 chunk holds only the ports (an NF may borrow four bytes and carry a payload): the rest
     // of the header is parsed after it, the checksum updated incrementally from a parser residual.
     bool partial = false;
   };
@@ -276,8 +276,8 @@ private:
   // Every computed value of a byte width, by the canonical op id of its producer: a slot of the
   // state header `hdr.st`, allocated per path by live range (plan_value_homes). A header field is
   // an exact container, which the allocator cannot slice: in metadata, the rotates' odd-bit cuts
-  // spread through every value they touch until an action needs one PHV source per slice (the
-  // ground truth keeps its hash state in `recirc_state` for the same reason). Slots, reused once
+  // spread through every value they touch until an action needs one PHV source per slice.
+  // Slots, reused once
   // a value is dead, because header fields are not overlaid: one per op would not fit the PHV,
   // and bf-p4c gives up on a cluster of a few dozen sliced fields long before the PHV is full.
   // The header crosses every cut with the packet, so a value live past one keeps its slot.
@@ -286,7 +286,7 @@ private:
   // The slots (by stem, s<width>_<index>) some value crosses a cut in: the state header's, which
   // travels with the packet. The others hold in-pass temporaries only and go to the scratch
   // header (hdr.sc), valid inside a pass and never deparsed: the recirculation ports are bit-rate
-  // bound, and every dead word carried costs throughput (SmartCookie: 11 words carried, 5 live).
+  // bound, and every dead word carried costs throughput (measured: 11 words carried, 5 live).
   std::set<code_t> carried_slots;
   std::set<code_t> scratch_slots;
   static bool is_state_word(const code_t &name) { return name.rfind("hdr.st.", 0) == 0 || name.rfind("hdr.sc.", 0) == 0; }
@@ -434,9 +434,11 @@ private:
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterModify *node) override final;
-  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterSplitReadWrite *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdateSingleAction *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalIncrement *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterConditionalUpdate *node) override final;
+  Action visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterTestAndUpdate *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableRead *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableReadInsert *node) override final;
   Action visit(const EP *ep, const EPNode *ep_node, const Tofino::FCFSCachedTableInsert *node) override final;
@@ -629,6 +631,10 @@ private:
     std::optional<u64> extra_constant;
     std::optional<klee::ref<klee::Expr>> extra_condition;
     std::optional<klee::ref<klee::Expr>> write_value;
+    // What ReadConditionalWrite writes when the condition does not hold (nothing if unset).
+    std::optional<klee::ref<klee::Expr>> else_write_value = std::nullopt;
+    // The condition already as code, for one whose terms had to be transpiled apart.
+    std::optional<code_t> extra_condition_code = std::nullopt;
     std::map<klee::ref<klee::Expr>, code_t> temporary_transpilations;
   };
 
@@ -641,11 +647,16 @@ private:
   // addressing), which is legal only if its action carries NO action data -- and bf-p4c
   // fuses the following data-independent, constant-bearing statement into it (which BDD
   // reorder can place right after the execute), breaking that. So for a computed index we
-  // wrap the execute in its own named action (nothing can fuse in; mirrors the expert's
-  // regexec_* actions). For a constant index we emit it inline, unchanged. `lhs` is the
+  // wrap the execute in its own named action (nothing can fuse in). For a constant index we emit it inline, unchanged. `lhs` is the
   // (metadata) destination of the returned value, or empty for a value-less execute.
   void emit_register_execute(const code_t &lhs, const code_t &action_name, const klee::ref<klee::Expr> &index, const code_t &index_code,
                              const EPNode *ep_node, const std::vector<code_t> &extra_outs = {}, bool shared_action = false);
+  void emit_paired_conditional_update(const EPNode *ep_node, const Register *reg, klee::ref<klee::Expr> index, klee::ref<klee::Expr> value,
+                                      klee::ref<klee::Expr> condition, const Tofino::VectorRegisterConditionalUpdate::pair_t &pair);
+  // One register action comparing a cell with the time the register takes as its one input
+  // (flag: `time - cell < bound`), handing the cell back as well, and storing the time if asked to.
+  void emit_compared_register(const EP *ep, const EPNode *ep_node, DS_ID id, klee::ref<klee::Expr> index, klee::ref<klee::Expr> value,
+                              const Tofino::VectorRegisterLookup::compared_t &compared, bool stores_time);
 
   // bf-p4c allows 4 RegisterActions per Register, and a stateful ALU reads one operand field.
   static constexpr const size_t MAX_REGISTER_ACTIONS = 4;
@@ -678,6 +689,14 @@ private:
   // stages and misplaces or miscompiles it (tofino/experiments/salu-split-shared). See
   // TofinoRegisterTables.cpp.
   code_t one_table_per_register(const code_t &program) const;
+  // A register with more entries than one register holds is written as several, the index's high
+  // bits choosing among them (tofino/experiments/register-capacity). See TofinoRegisterTables.cpp.
+  struct register_parts_t {
+    u32 capacity;
+    u32 part_capacity;
+  };
+  std::map<DS_ID, register_parts_t> registers_in_parts;
+  code_t split_registers_into_parts(const code_t &program) const;
   // Kept until all predictions on its tables are known, to key feature tables on a shared field.
   struct decision_tree_site_t {
     code_t load_action;

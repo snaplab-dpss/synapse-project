@@ -1,9 +1,7 @@
 #include <LibSynapse/Modules/Tofino/SendToController.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
 #include <LibSynapse/ExecutionPlan.h>
-#include <LibBDD/Visitors/BDDVisualizer.h>
 #include <LibSynapse/Visualizers/EPVisualizer.h>
-
 #include <LibSynapse/Modules/Controller/ParseHeader.h>
 #include <LibSynapse/Modules/Controller/If.h>
 #include <LibSynapse/Modules/Controller/Then.h>
@@ -25,7 +23,6 @@
 #include <LibSynapse/Modules/Controller/DataplaneFCFSCachedSetRead.h>
 #include <LibSynapse/Modules/Controller/DataplaneHHTableRead.h>
 #include <LibSynapse/Modules/Controller/DataplaneMeterIsTracing.h>
-
 #include <LibSynapse/Modules/Tofino/DnsGetResponse.h>
 #include <LibSynapse/Modules/Tofino/ParserExtraction.h>
 #include <LibSynapse/Modules/Tofino/If.h>
@@ -45,6 +42,8 @@
 #include <LibSynapse/Modules/Tofino/LPMLookup.h>
 #include <LibSynapse/Modules/Tofino/CacheTableLookup.h>
 #include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
+
+#include <LibBDD/Visitors/BDDVisualizer.h>
 
 namespace LibSynapse {
 namespace Tofino {
@@ -167,7 +166,7 @@ struct initial_controller_logic_t {
 // state needs a case that re-reads it. Landing in the fall-through group at the bottom is a claim
 // that the module observed nothing the controller could be wrong about -- true for Forward, Drop
 // and ModifyHeader, and false, silently, for anything that looked at state.
-initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const EPLeaf active_leaf) {
+initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BDD *bdd, const EPLeaf active_leaf) {
   initial_controller_logic_t initial_controller_logic{
       .head                         = nullptr,
       .tail                         = nullptr,
@@ -284,7 +283,9 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Tofino_If: {
       const If *if_module = dynamic_cast<const If *>(prev.module);
 
-      const klee::ref<klee::Expr> condition = if_module->get_original_condition();
+      // With a register's tests in place of what they stand for: the switch has the tests, and
+      // may never have had the cell.
+      const klee::ref<klee::Expr> condition = ep->get_ctx().get_target_ctx<TofinoContext>()->substituted(if_module->get_original_condition());
       initial_controller_logic.extra_symbols.add(bdd->get_symbol_manager()->get_symbols_from_expr(condition));
 
       Controller::If *ctrl_if                              = new Controller::If(active_leaf.next, condition);
@@ -591,9 +592,11 @@ initial_controller_logic_t build_initial_controller_logic(const BDD *bdd, const 
     case ModuleType::Tofino_VectorRegisterLookup:
     case ModuleType::Tofino_VectorRegisterUpdate:
     case ModuleType::Tofino_VectorRegisterModify:
-    case ModuleType::Tofino_VectorRegisterReadConditionalUpdate:
+    case ModuleType::Tofino_VectorRegisterSplitReadWrite:
     case ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction:
     case ModuleType::Tofino_VectorRegisterReadConditionalIncrement:
+    case ModuleType::Tofino_VectorRegisterConditionalUpdate:
+    case ModuleType::Tofino_VectorRegisterTestAndUpdate:
     case ModuleType::Tofino_FCFSCachedTableInsert:
     case ModuleType::Tofino_FCFSCachedSetInsert:
     case ModuleType::Tofino_HHTableOutOfBandUpdate:
@@ -810,7 +813,7 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
   // Otherwise we can always send to the controller, at any point in time.
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
-  const initial_controller_logic_t initial_controller_logic = build_initial_controller_logic(ep->get_bdd(), active_leaf);
+  const initial_controller_logic_t initial_controller_logic = build_initial_controller_logic(ep, ep->get_bdd(), active_leaf);
 
   Symbols symbols = get_relevant_dataplane_state(ep, node);
   symbols.add(initial_controller_logic.extra_symbols);

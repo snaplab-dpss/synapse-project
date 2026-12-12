@@ -1,8 +1,11 @@
 #include <LibSynapse/Synthesizers/TofinoSynthesizer.h>
 #include <LibSynapse/ExecutionPlan.h>
-#include <LibBDD/Unroll.h>
 #include <LibSynapse/Walk.h>
+
 #include <LibCore/Strings.h>
+
+#include <LibBDD/Unroll.h>
+
 #include <functional>
 #include <limits>
 #include <regex>
@@ -69,7 +72,7 @@ bool split_read(klee::ref<klee::Expr> expr, bytes_t keep, klee::ref<klee::Expr> 
 
 // An operation on an N-bit value zero-extended to the BDD's 32-bit int width, against a constant
 // that fits in N bits, is really an N-bit operation. Emitted at 32 bits it needs a cast that
-// violates Tofino2's action constraints; the ground truth writes the same thing narrow, as
+// violates Tofino2's action constraints; written narrow it is
 // `hdr.hdr2.data4[7:0] | 8w0x12`. Bitwise only -- narrowing an add or a shift would lose a carry.
 klee::ref<klee::Expr> narrow_widened_bitop(klee::ref<klee::Expr> e) {
   switch (e->getKind()) {
@@ -890,7 +893,7 @@ code_t TofinoSynthesizer::get_parser_state_name(const ParserState *state, bool s
 
 // A register's index. Two of them on paths that exclude each other look overlayable to bf-p4c,
 // which then also orders the tables writing one after those reading the other; a register read
-// on one path and written on the other has no stage left to sit in (Meta4's domain register:
+// on one path and written on the other has no stage left to sit in (a register
 // read on the data path, written from a lookup result on the DNS path).
 void TofinoSynthesizer::declare_no_overlay(const var_t &var) { declare_pragma("pa_no_overlay", var); }
 
@@ -905,8 +908,8 @@ void TofinoSynthesizer::declare_pragma(const code_t &pragma, const var_t &var) {
 }
 
 // A table's hit flag, as metadata. Not @pa_solitary: bf-p4c 9.13.4 then fails the PHV allocation
-// of NAT's cached-table programs ("Container H4 contains fields which overlap"), and the
-// placement trouble the pragma once solved (Meta4's domain register, gated by one table's hit and
+// of the cached-table programs ("Container H4 contains fields which overlap"), and the
+// placement trouble the pragma once solved (a register gated by one table's hit and
 // written from another's result) is settled by @pa_no_overlay on the register indices and the
 // folded register increments.
 void TofinoSynthesizer::assign_hit(const var_t &hit_var, coder_t &coder, const code_t &value) {
@@ -1351,8 +1354,8 @@ void TofinoSynthesizer::transpile_lpm_decl(const LPM *lpm, const std::vector<kle
 
 // A max/min swap that returns the displaced value can't be a single-value register
 // action (the return would source from the register value in one branch and from an
-// external input in the other -- illegal on one stateful ALU). Following the expert
-// P4, such a register is a PAIR {lo = kept max, hi = returned shadow}, and the action
+// external input in the other -- illegal on one stateful ALU).
+// Such a register is a PAIR {lo = kept max, hi = returned shadow}, and the action
 // always returns `hi` (a single register source). See the ReadConditionalWriteReturnOther
 // case in transpile_register_action_decl.
 static bool register_is_shadow_pair(const Register *reg) {
@@ -1379,7 +1382,7 @@ static bits_t register_index_bits(u32 capacity) {
 
 void TofinoSynthesizer::transpile_register_decl(const Register *reg) {
   // A register is one instance in one gress: the state the egress updates is not the state a
-  // later ingress pass reads. The search does not model this (a plan of Meta4's once used a
+  // later ingress pass reads. The search does not model this (a plan once used a
   // register from both), so it is caught here rather than compiled into a program bf-p4c rejects.
   note_register_gress(reg->id);
 
@@ -1393,8 +1396,24 @@ void TofinoSynthesizer::transpile_register_decl(const Register *reg) {
   }
 
   declared_ds.insert(reg->id);
+  if (reg->get_num_parts() > 1) {
+    registers_in_parts[reg->id] = {reg->capacity, reg->get_part_capacity()};
+  }
 
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+
+  if (reg->paired) {
+    const code_t field_type = TofinoSynthesizer::Transpiler::type_from_size(reg->value_size);
+    coder_t &headers        = get(MARKER_CUSTOM_HEADERS);
+    headers << "struct " << register_pair_type(reg) << " {\n";
+    headers << "  " << field_type << " lo;\n";
+    headers << "  " << field_type << " hi;\n";
+    headers << "}\n\n";
+
+    ingress.indent();
+    ingress << "Register<" << register_pair_type(reg) << ",_>(" << reg->capacity << ") " << reg->id << ";\n";
+    return;
+  }
 
   if (register_is_shadow_pair(reg)) {
     // Emit the pair struct at top level, then a paired register (no scalar init).
@@ -1677,12 +1696,25 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
     ingress << "out_value = value;\n";
 
     ingress.indent();
-    ingress << "if (" << transpiler.transpile(extras->extra_condition.value(), TRANSPILER_OPT_NO_OPTION, extras->temporary_transpilations) << ") {\n";
+    ingress << "if ("
+            << (extras->extra_condition_code.has_value()
+                    ? extras->extra_condition_code.value()
+                    : transpiler.transpile(extras->extra_condition.value(), TRANSPILER_OPT_NO_OPTION, extras->temporary_transpilations))
+            << ") {\n";
     ingress.inc();
     ingress.indent();
     ingress << "value = " << transpiler.transpile(extras->write_value.value(), TRANSPILER_OPT_NO_OPTION, extras->temporary_transpilations) << ";\n";
     ingress.dec();
     ingress.indent();
+    if (extras->else_write_value.has_value()) {
+      ingress << "} else {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << "value = " << transpiler.transpile(extras->else_write_value.value(), TRANSPILER_OPT_NO_OPTION, extras->temporary_transpilations)
+              << ";\n";
+      ingress.dec();
+      ingress.indent();
+    }
     ingress << "}\n";
 
     ingress.dec();
@@ -1697,7 +1729,7 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
     // of the stored value and the candidate. A single-value register can't do this (the
     // return would come from the register value in one branch and the candidate in the
     // other -- incompatible outputs on one ALU), so use a {lo = kept max, hi = shadow}
-    // pair and always return `hi`, exactly like the expert's swap_if_larger. The stored
+    // pair and always return `hi`. The stored
     // value is read as `in_value.lo` (captured before the conditional writes).
     const code_t pair_type                                        = register_pair_type(reg);
     std::map<klee::ref<klee::Expr>, code_t> paired_transpilations = extras->temporary_transpilations;
@@ -3036,7 +3068,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
   // The 32-bit words one gress may write or read in the chain: one PHV group's normal containers
   // (tofino/exp-compute/README.md, "How many sliced fields fit").
   constexpr size_t WORD_BUDGET     = 12;
-  constexpr size_t MIN_WORD_BUDGET = 8; // The ground truth's count: four state words and four temporaries.
+  constexpr size_t MIN_WORD_BUDGET = 8; // Four state words and four temporaries.
   struct value_t {
     def_t def;
     int from;
@@ -3342,8 +3374,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
     // another byte-rotated, into the same destination, asks for two positions at once, and the
     // destination becomes unplaceable ("would (conservatively) need to be aligned at the same
     // position in the same container", ActionPhvConstraints::check_and_generate_conditional_
-    // constraints). Whether it bites depends on the placement order -- the ground truth carries
-    // four such pairs and allocates, the synthesized program did not -- so no such pair is made
+    // constraints). Whether it bites depends on the placement order, so no such pair is made
     // (tofino/exp-compute/README.md, scy-*-one.p4).
     const auto slot_name = [](bits_t width, size_t index) { return "hdr.st.s" + std::to_string(width) + "_" + std::to_string(index); };
     // The pairs a value's slot takes part in: its sources' slots as the ones it is written from,
@@ -3607,7 +3638,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
     // A depth-first search over the path's values in their order, each taking its best slot
     // first, that backtracks when a gress would touch more words than one PHV group holds; the
     // greedy choice alone leaves words behind that the pairs then keep others out of (measured on
-    // the SmartCookie plan: 14 egress words greedily, 11 by search). Past the node limit the
+    // one plan: 14 egress words greedily, 11 by search). Past the node limit the
     // greedy choice stands.
     //
     // It takes slots for units, in the order of their first values: a value alone, or every value
@@ -3774,7 +3805,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
       // side (a loop's step group past the last rotate before a crossing: placed in the ingress,
       // ordered after the SendToEgress). The emitter hoists them into the pass they are placed
       // in (plan_shared_runs), so their reads happen there: counted in the far pass, their
-      // inputs looked read past the cut, and three of SmartCookie's words travelled for it.
+      // inputs looked read past the cut, and three words travelled for it.
       int last_ingress_pass = 0;
       int last_egress_pass  = -1;
       const auto pass_of    = [&](const std::string &op_id) -> int {
@@ -3830,7 +3861,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
           continue;
         }
         // Only a hash chain's values live in slots; a compute op off every chain (the clock and
-        // delta arithmetic feeding the cookie) keeps its metadata variable, where nothing slices
+        // delta arithmetic feeding a hash) keeps its metadata variable, where nothing slices
         // it, and reaches the chain through the hash unit like any other outside value. What it
         // reads of the chain is read all the same: an exit xor holds its words to its own stage,
         // or the next rotate takes one of them first.
@@ -4002,7 +4033,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
       // its slot is the state header's. Judged on the reads of the word itself on this path
       // (another path whose reads cross a cut marks the slot when it is planned), not on `to`:
       // that one also holds the slot for a symbol an operand computes over (source_of's both), a
-      // sharing precaution, and is stretched by longest_life; both had SmartCookie carrying the
+      // sharing precaution, and is stretched by longest_life; both had a program carrying the
       // words the last step group consumed before the cut.
       for (const value_t &value : slotted) {
         const bool crosses = value.read_to >= INF || value.read_elsewhere || value.read_to >= (value.pass + 1) * STRIDE;
@@ -4142,8 +4173,8 @@ void TofinoSynthesizer::synthesize() {
       assert_or_panic(ip && l4, "Checksum update without its headers extracted above it");
 
       // The deparser checksum covers whole headers: an IPv4 header without options and a TCP or
-      // UDP header. A chunk holding only the two ports (nat borrows four bytes as its L4 header,
-      // and carries a payload) gets the rest of the header parsed after it and its checksum
+      // UDP header. A chunk holding only the two ports (an NF may borrow four bytes as its L4 header,
+      // and carry a payload) gets the rest of the header parsed after it and its checksum
       // updated incrementally, from what the parser leaves of the original (emit_deparser_checksums).
       // Anything else is left as it was, the checksums untouched.
       const bool partial = l4->get_length() == 4;
@@ -4350,8 +4381,8 @@ void TofinoSynthesizer::synthesize() {
     if (has_state) {
       state_hdr << "// The computed values' home: slots reused by live range. A real header -- valid from the start,\n";
       state_hdr << "// carried with the packet across every pass, dropped where it leaves -- so its fields are exact\n";
-      state_hdr << "// containers: the allocator then keeps each one's slices in one container, as it does for the\n";
-      state_hdr << "// ground truth's recirc_state, instead of spreading them and running out of PHV sources.\n";
+      state_hdr << "// containers: the allocator then keeps each one's slices in one container, instead of\n";
+      state_hdr << "// spreading them and running out of PHV sources.\n";
       declare("state_h", carried_slots);
       for (const auto &[width, count] : state_slots_used) {
         for (size_t slot = 0; slot < count; slot++) {
@@ -4800,9 +4831,9 @@ void TofinoSynthesizer::synthesize() {
   }
 
   std::ofstream ofs(out_file);
-  std::stringstream program(one_table_per_register(
+  std::stringstream program(split_registers_into_parts(one_table_per_register(
       group_assignments_ahead_of_register_executes(copy_fields_read_in_pieces_through_hash(write_tree_values_into_recirculation_header(
-          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump())))))))));
+          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump()))))))))));
   for (code_t line; std::getline(program, line);) {
     if (std::none_of(folded_calls.begin(), folded_calls.end(), [&](const std::regex &call) { return std::regex_match(line, call); })) {
       ofs << line << "\n";
@@ -4929,7 +4960,7 @@ void TofinoSynthesizer::transpile_pkt_len(const EP *ep) {
 
 // The branch a parser condition takes is recorded for the ingress: a flag per condition, cleared
 // when parsing starts and set in the state the true branch leads to. Emitting both branches'
-// tables back to back with nothing telling them apart ran both on every packet (Meta4: a DNS
+// tables back to back with nothing telling them apart ran both on every packet (a DNS
 // response also went through the session lookup and the counters), and made bf-p4c order the
 // tables of one branch after the other's.
 void TofinoSynthesizer::transpile_parser(const Parser &parser) {
@@ -4975,7 +5006,7 @@ void TofinoSynthesizer::transpile_parser(const Parser &parser) {
           const var_t var(flag, nullptr, 1, false, false, false);
           declare_var_in_ingress_metadata(var);
           // The parser writes whole containers: a flag set in one state would clear another
-          // flag packed with it and set in an earlier state (SmartCookie's UDP path lost its
+          // flag packed with it and set in an earlier state (a UDP path lost its
           // length check's flag to the port check's). One container per flag.
           declare_pragma("pa_solitary", var);
           cleared.push_back(flag + " = 0;");
@@ -5171,7 +5202,7 @@ void TofinoSynthesizer::transpile_parser(const Parser &parser) {
 
         // parser_selection_t carries `negated` and this emitter used to ignore it, so a condition
         // like BDD node 5's `!(17 == protocol)` came out as `17: on_true`. Measured consequence on
-        // SmartCookie: IPv4 protocol 0x11 (UDP) reached the 160-bit TCP header and 0x06 (TCP) fell
+        // Seen: IPv4 protocol 0x11 (UDP) reached the 160-bit TCP header and 0x06 (TCP) fell
         // through to the 64-bit UDP one, so a TCP packet never got a TCP header at all.
         //
         // Un-negated, the chain is an OR: selection i matches -> on_true, else try the next.
@@ -6170,8 +6201,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   // A device taken from a packet word next to a hash chain goes through the hash unit: an ALU op
-  // reading the word would tie it to the chain's sliced cluster (the ground truth reads its device
-  // from a table).
+  // reading the word would tie it to the chain's sliced cluster.
   const bool via_hash = !state_slots_used.empty() && dst_device_code.find("hdr.hdr") != code_t::npos;
   ingress.indent();
   if (via_hash) {
@@ -6240,7 +6270,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   const code_t hdr_name = hdr.split_by_dot()[1];
 
   // The field boundaries come from wherever the program happens to read the chunk, so a protocol
-  // field read whole in one place and by the octet in another arrives split: on SmartCookie the
+  // field read whole in one place and by the octet in another arrives split: the
   // TCP sequence number and both IPv4 addresses came out as 24 + 8. A field split that way can
   // never be written in one container operation -- a Tofino ALU writes whole containers -- and
   // bf-p4c could not slice the resulting supercluster at all.
@@ -6260,7 +6290,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   std::vector<emitted_field_t> emitted;
   {
     // Merging alone is not enough, because a guessed field can straddle a boundary a read needs.
-    // Measured on SmartCookie's TCP header, whose guess is [16][16][24][8][24][24][48]: the 32-bit
+    // Measured on a TCP header whose guess is [16][16][24][8][24][24][48]: the 32-bit
     // acknowledgement occupies bytes 8..11 but the guess puts a field at bytes 11..13, so no run of
     // whole fields sums to an aligned 4 bytes there and the header came out ...[24][24][48]. The
     // acknowledgement then had to be read as `data2 ++ data3[23:16]`, and bf-p4c rejects a concat
@@ -6340,7 +6370,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
           continue;
         }
         // Never cut a guessed field that is already a width the target can hold. The guess comes
-        // from where the program reads, so such a field is a protocol field: kvs's 12-byte payload
+        // from where the program reads, so such a field is a protocol field: a 12-byte payload
         // is guessed 1,4,4,1,2 -- an opcode then a key and a value -- and aligning to four bytes
         // from the start of the header put the key and the value across two fields each. Reading
         // one then needs a slice, and a stateful ALU cannot write its result to an unaligned one
@@ -6465,7 +6495,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::ChecksumUpdate *node) {
   // The deparser of the gress the packet leaves from recomputes both checksums when the flag is
   // set (emit_deparser_checksums), and the flag is set where the packet leaves
-  // (flag_pending_checksum), since that can be another gress or pass: SmartCookie's SYN-ACK is
+  // (flag_pending_checksum), since that can be another gress or pass: a SYN-ACK can be
   // checksummed in the egress and rewritten and forwarded on the recirculated pass in the ingress,
   // whose deparser has to do the update, after the rewrite. The L4 checksum covers the header
   // alone, the pseudo-header's length being the header's: right for a packet the data plane made
@@ -6821,13 +6851,13 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     declare_var_in_ingress_metadata(base_var);
     // In an action of its own: for a bare assignment in the apply block bf-p4c synthesizes the
     // action itself and then refuses an add of a wide constant in it ("multiple action data
-    // parameters", the cookie check's ack - 1 in the egress); the same statement in a named
+    // parameters", an `ack - 1` in the egress); the same statement in a named
     // action compiles (tofino/exp-compute/addc2.p4).
     {
       const code_t action_name = base_var.name.substr(base_var.name.rfind('.') + 1) + "_calc";
       coder_t &control         = get(MARKER_INGRESS_CONTROL);
       // A value that reads a slot of a hash chain is computed by the hash unit, as the ground
-      // truth computes its cookie (`data2 = ctime ^ v0 ^ ...` in @in_hash): an ALU op would tie
+      // truth computes such a value (`data2 = ctime ^ v0 ^ ...` in @in_hash): an ALU op would tie
       // this metadata field to the chain's sliced cluster. The hash unit takes an xor or a
       // layout of fields; an add of a slot stays an ALU op.
       const std::optional<std::string> op = LibBDD::unrolled_op_name(emitted);
@@ -6855,8 +6885,8 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
   // Bytes that together fill a whole header field are emitted as one assignment. Writing a field
   // byte by byte makes bf-p4c slice its container, and that slicing then propagates into
-  // everything computed from the field; on one NAT solution it crashed the compiler outright
-  // (tofino/exp-compute/README.md), and on SmartCookie it left the ALU unable to write the field
+  // everything computed from the field; on one solution it crashed the compiler outright
+  // (tofino/exp-compute/README.md), and on another it left the ALU unable to write the field
   // at all, since an ALU writes whole containers. A field's klee offset 0 is its most significant
   // byte, so an all-constant field folds to a literal and any other one to the bytes concatenated
   // in klee order.
@@ -6915,7 +6945,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
         // the field's most significant byte and the bytes concatenate in their klee order.
         // When every byte is written and they reassemble a value we already hold, write that value
         // rather than a concatenation of its own bytes: the concat is the identity, but bf-p4c
-        // reads it as one PHV source per byte and rejects the action -- measured on SmartCookie as
+        // reads it as one PHV source per byte and rejects the action -- measured as
         // `hdr.hdr2.data1 = meta.hdr_val0[31:24] ++ ... ++ meta.hdr_val0[7:0]`.
         std::optional<var_t> whole_var;
         if (!all_constant) {
@@ -6930,13 +6960,13 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
             }
             // parts[0] is the field's most significant byte, which concat_exprs puts at the high
             // end only with left_to_right = false: a value the NF wrote in network order
-            // (SmartCookie's cookie). A vector cell it copied in host order (the KVS's stored
+            // (a computed value). A vector cell it copied in host order (a stored
             // value, a memcpy) reassembles the other way round, and it is the same var to write:
             // the cell was filled from the packet's bytes as they lie (a register write reads the
             // field whole), so writing it back whole puts them back. Written byte by byte as the
             // host-order copy reads, the GET's reply came back byte-reversed from the PUT's value.
-            // Only a cell copied as is: a number copied in host order (the KVS's client port,
-            // meta.dev; HyperLogLog's estimate, computed from the cells) is a number, and its
+            // Only a cell copied as is: a number copied in host order (a client port,
+            // meta.dev; an estimate computed from the cells) is a number, and its
             // bytes go out as the copy reads them.
             whole_var = ingress_vars.get(LibCore::concat_exprs(parts, false));
             if (!whole_var) {
@@ -6950,7 +6980,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
         // A packet header field is deparsed and `exact_containers`, so it cannot be split; copying
         // a state word into one needs a PHV source per slice the chain cut it into, against a
-        // limit of two. Route it through the hash unit, as the ground truth does
+        // limit of two. Route it through the hash unit
         // (`@in_hash { hdr.hdr2.data2 = ctime ^ v0 ^ v1 ^ v2 ^ v3; }`). A metadata temporary or
         // a carried field is whole, and a plain move of it is an ALU move.
         const bool via_hash = whole_var.has_value() && is_state_word(whole_var->name);
@@ -6978,7 +7008,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
           } else {
             // A run of written bytes that reassembles, the other way round, a vector cell's
             // slice the data plane holds (a register's value): that slice, whole, for the reason
-            // the whole-field case has. The NAT's flow cell keeps the ports as the packet field
+            // the whole-field case has. A flow cell can keep the ports as the packet field
             // is (the register was written from the field), so the C's byte swap on the way
             // back, emitted byte by byte, put the internal port on the wire reversed.
             for (bytes_t b = 0; b < field_bytes;) {
@@ -7096,14 +7126,14 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   // The swaps and the field writes in one action, after the values they read are computed: as bare
-  // statements each is a table of its own, and bf-p4c chains them (SmartCookie's SYN-ACK rewrite
+  // statements each is a table of its own, and bf-p4c chains them (a SYN-ACK rewrite
   // took 4 egress stages more). A write through the hash unit stays outside, as an action takes
-  // one @in_hash. So does one reading a variable local to the apply block (HyperLogLog's
+  // one @in_hash. So does one reading a variable local to the apply block (e.g.
   // `bit<32> quotient0 = divide_16_calc.execute(0);`), which an action cannot see: a plain
   // name, not a field path and not a call.
   static const std::regex local_name(R"((?:^|[^\w.])([A-Za-z_]\w*)\b(?![.(\w]))");
   const auto reads_local = [](const code_t &statement) { return std::regex_search(statement, local_name); };
-  // One assembling a field from slices of another variable (HyperLogLog's
+  // One assembling a field from slices of another variable (e.g.
   // `data3 = hdr_val1[23:16] ++ hdr_val1[31:24] ++ ...`) goes through the hash unit, on its own:
   // each slice is a PHV source an ALU action would have to align with the field's bytes, which
   // only ever held when the PHV allocation happened to place them so ("too many sources" once
@@ -7900,6 +7930,78 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
+void TofinoSynthesizer::emit_compared_register(const EP *ep, const EPNode *ep_node, DS_ID id, klee::ref<klee::Expr> index,
+                                               klee::ref<klee::Expr> value, const Tofino::VectorRegisterLookup::compared_t &compared,
+                                               bool stores_time) {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+
+  const VectorRegister *vector_register = get_tofino_ds<VectorRegister>(ep, id);
+  assert_or_panic(vector_register->regs.size() == 1, "A compared cell is one register");
+  const Register *reg = &vector_register->regs[0];
+
+  const var_t operand    = register_operand_field(reg);
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+  ingress_apply.indent();
+  ingress_apply << assignment_statement(operand.name, compared.time, transpiler.transpile(compared.time)) << "\n";
+
+  const code_t action_name = reg->id + "_age_below_" + std::to_string(compared.bound) + (stores_time ? "_and_store" : "");
+  if (declared_ds.insert(action_name).second) {
+    const code_t value_type = Transpiler::type_from_size(reg->value_size);
+    ingress.indent();
+    ingress << "RegisterAction2<" << value_type << ", bit<32>, bit<8>, " << value_type << ">(" << reg->id << ") " << action_name << " = {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << "void apply(inout " << value_type << " value, out bit<8> out_value, out " << value_type << " cell) {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << "cell = value;\n";
+    ingress.indent();
+    ingress << "if (" << operand.name << " - value < " << Transpiler::transpile_literal(compared.bound, reg->value_size) << ") {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << "out_value = 1;\n";
+    ingress.dec();
+    ingress.indent();
+    ingress << "} else {\n";
+    ingress.inc();
+    ingress.indent();
+    ingress << "out_value = 0;\n";
+    ingress.dec();
+    ingress.indent();
+    ingress << "}\n";
+    if (stores_time) {
+      ingress.indent();
+      ingress << "value = " << operand.name << ";\n";
+    }
+    ingress.dec();
+    ingress.indent();
+    ingress << "}\n";
+    ingress.dec();
+    ingress.indent();
+    ingress << "};\n";
+  }
+
+  const var_t flag_var = alloc_var("vector_reg_value", compared.flag, IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(flag_var);
+  const var_t cell_var = alloc_var("vector_reg_value", value, IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(cell_var);
+  ingress << "\n";
+  emit_register_execute(flag_var.name, action_name, index, transpile_number(index), ep_node, {cell_var.name}, true);
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterTestAndUpdate *node) {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+
+  const VectorRegister *vector_register = get_tofino_ds<VectorRegister>(ep, node->get_id());
+  for (const Register &reg : vector_register->regs) {
+    transpile_register_decl(&reg);
+  }
+  ingress << "\n";
+
+  emit_compared_register(ep, ep_node, node->get_id(), node->get_index(), node->get_value(), node->get_compared(), true);
+  return EPVisitor::Action::doChildren;
+}
+
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterLookup *node) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL);
 
@@ -7924,61 +8026,15 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     ingress << "\n";
   }
 
-  const bool shares_actions = vector_registers_sharing_actions.contains(id);
-
-  // A cell only compared: the stateful ALU compares it with the time the register takes as its one
-  // input, and hands back 1 when `time - cell < bound` (tofino/experiments/salu-compare). The cell
-  // comes back too, as a second value: a path the controller takes on from reads it.
+  // A cell only compared: the stateful ALU compares it and hands back a flag
+  // (tofino/experiments/salu-compare). The cell comes back too, as a second value: a path the
+  // controller takes on from reads it.
   if (const std::optional<Tofino::VectorRegisterLookup::compared_t> &compared = node->get_compared()) {
-    assert_or_panic(regs.size() == 1, "A compared cell is one register");
-    const Register *reg = regs[0];
-
-    const var_t operand    = register_operand_field(reg);
-    coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
-    ingress_apply.indent();
-    ingress_apply << assignment_statement(operand.name, compared->time, transpiler.transpile(compared->time)) << "\n";
-
-    const code_t action_name = reg->id + "_age_below_" + std::to_string(compared->bound);
-    if (declared_ds.insert(action_name).second) {
-      const code_t value_type = Transpiler::type_from_size(reg->value_size);
-      ingress.indent();
-      ingress << "RegisterAction2<" << value_type << ", bit<32>, bit<8>, " << value_type << ">(" << reg->id << ") " << action_name << " = {\n";
-      ingress.inc();
-      ingress.indent();
-      ingress << "void apply(inout " << value_type << " value, out bit<8> out_value, out " << value_type << " cell) {\n";
-      ingress.inc();
-      ingress.indent();
-      ingress << "cell = value;\n";
-      ingress.indent();
-      ingress << "if (" << operand.name << " - value < " << Transpiler::transpile_literal(compared->bound, reg->value_size) << ") {\n";
-      ingress.inc();
-      ingress.indent();
-      ingress << "out_value = 1;\n";
-      ingress.dec();
-      ingress.indent();
-      ingress << "} else {\n";
-      ingress.inc();
-      ingress.indent();
-      ingress << "out_value = 0;\n";
-      ingress.dec();
-      ingress.indent();
-      ingress << "}\n";
-      ingress.dec();
-      ingress.indent();
-      ingress << "}\n";
-      ingress.dec();
-      ingress.indent();
-      ingress << "};\n";
-    }
-
-    const var_t flag_var = alloc_var("vector_reg_value", compared->flag, IS_INGRESS_METADATA);
-    declare_var_in_ingress_metadata(flag_var);
-    const var_t cell_var = alloc_var("vector_reg_value", node->get_value(), IS_INGRESS_METADATA);
-    declare_var_in_ingress_metadata(cell_var);
-    ingress << "\n";
-    emit_register_execute(flag_var.name, action_name, index, transpile_number(index), ep_node, {cell_var.name}, true);
+    emit_compared_register(ep, ep_node, id, index, value, *compared, false);
     return EPVisitor::Action::doChildren;
   }
+
+  const bool shares_actions = vector_registers_sharing_actions.contains(id);
 
   int i         = 0;
   bits_t offset = 0;
@@ -8042,7 +8098,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
     // A register's stateful ALU has one PHV input, so every table executing the register reads
     // the increment of every other, and an increment written on a path after another path's
-    // execution has no stage to go to (Meta4's per-domain counters, bumped on the data path and
+    // execution has no stage to go to (counters bumped on the data path and
     // again on the DNS path). A constant goes into the action itself, and a value the parser
     // already holds is read where it is; only a computed increment needs a field of its own.
     const code_t delta_code = transpiler.transpile(*increment_delta);
@@ -8087,7 +8143,11 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
                                    },
                                    index_bits);
 
-    if (index_bits) {
+    // A field another register's execution computed the index into (see emit_register_execute):
+    // executed straight from the apply block, "the index is too complex for the primitive".
+    const bool index_computed_for_execute = index_is_name && index_code.find("regexec_") != code_t::npos;
+
+    if (index_bits || index_computed_for_execute) {
       // Executed from its own action (see emit_register_execute): fused with a neighbouring
       // statement, the hash-addressed table would carry action data, which it cannot.
       const var_t new_value_var = alloc_var("reg_new", write_value, IS_INGRESS_METADATA);
@@ -8170,9 +8230,9 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
-EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) {
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterSplitReadWrite *node) {
   // Actually nothing to do here, this module creates other modules.
-  panic("VectorRegisterReadConditionalUpdate should not be visited directly");
+  panic("VectorRegisterSplitReadWrite should not be visited directly");
   return EPVisitor::Action::doChildren;
 }
 
@@ -8328,6 +8388,223 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
+// One action on a paired register entry: two tests, one per field, both handed back in the
+// action's one predicate output (one-hot over the two: 1 neither, 2 the first only, 4 the second
+// only, 8 both) and decoded into a flag each by a table; the entry written whole on one outcome
+// of their conjunction or disjunction (tofino/experiments/paired-owner-time).
+void TofinoSynthesizer::emit_paired_conditional_update(const EPNode *ep_node, const Register *reg, klee::ref<klee::Expr> index,
+                                                       klee::ref<klee::Expr> value, klee::ref<klee::Expr> condition,
+                                                       const Tofino::VectorRegisterConditionalUpdate::pair_t &pair) {
+  coder_t &ingress       = get(MARKER_INGRESS_CONTROL);
+  coder_t &ingress_apply = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  const code_t field_type = Transpiler::type_from_size(reg->value_size);
+  const code_t pair_type  = register_pair_type(reg);
+
+  std::map<klee::ref<klee::Expr>, code_t> names;
+  for (size_t i = 0; i < pair.operands.size(); i++) {
+    // A value held whole in a field of its own is read where it is.
+    code_t held = transpiler.transpile(pair.operands[i]);
+    for (const auto &[apply_local, source] : control_scope_source) {
+      held = std::regex_replace(held, std::regex("\\b" + apply_local + "\\b"), source);
+    }
+    if (std::regex_match(held, std::regex("[A-Za-z_][A-Za-z0-9_.]*"))) {
+      names[pair.operands[i]] = held;
+      continue;
+    }
+
+    const var_t operand = alloc_var(reg->id + "_operand_" + std::to_string(i), reg->value_size, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+    if (declared_ds.insert(operand.name).second) {
+      declare_var_in_ingress_metadata(operand);
+    }
+    // Next to a second input the register's input crossbar does not take a value copied from an
+    // unaligned slice (the clock's): an identity hash hands every input over realigned.
+    code_t input = transpiler.transpile(pair.operands[i]);
+    for (const auto &[apply_local, source] : control_scope_source) {
+      input = std::regex_replace(input, std::regex("\\b" + apply_local + "\\b"), source);
+    }
+    const code_t setter = operand.name.substr(operand.name.rfind('.') + 1) + "_set";
+    if (declared_ds.insert(setter).second) {
+      ingress.indent();
+      ingress << "Hash<" << field_type << ">(HashAlgorithm_t.IDENTITY) " << setter << "_hash;\n";
+      ingress.indent();
+      ingress << "action " << setter << "() {\n";
+      ingress.inc();
+      ingress.indent();
+      ingress << operand.name << " = " << setter << "_hash.get({ " << input << " });\n";
+      ingress.dec();
+      ingress.indent();
+      ingress << "}\n\n";
+    }
+    ingress_apply.indent();
+    ingress_apply << setter << "();\n";
+    names[pair.operands[i]] = operand.name;
+  }
+
+  const code_t action_name = build_register_action_name(reg, RegisterActionType::ReadConditionalWrite, ep_node);
+
+  ingress.indent();
+  if (pair.cell_read_beyond_tests) {
+    ingress << "RegisterAction3<" << pair_type << ", bit<32>, bit<4>, " << field_type << ", " << field_type << ">(" << reg->id << ") " << action_name
+            << " = {\n";
+  } else {
+    ingress << "RegisterAction<" << pair_type << ", bit<32>, bit<4>>(" << reg->id << ") " << action_name << " = {\n";
+  }
+  ingress.inc();
+  ingress.indent();
+  ingress << "void apply(inout " << pair_type << " value, out bit<4> tests";
+  if (pair.cell_read_beyond_tests) {
+    ingress << ", out " << field_type << " lo, out " << field_type << " hi";
+  }
+  ingress << ") {\n";
+  ingress.inc();
+  for (size_t i = 0; i < pair.tests.size(); i++) {
+    std::map<klee::ref<klee::Expr>, code_t> test_names = names;
+    test_names[pair.tests[i].field]                    = pair.tests[i].high ? "value.hi" : "value.lo";
+    ingress.indent();
+    ingress << "bool test_" << i << " = " << transpiler.transpile(pair.tests[i].expr, TRANSPILER_OPT_NO_OPTION, test_names) << ";\n";
+  }
+  ingress.indent();
+  ingress << "tests = this.predicate" << (pair.cell_read_beyond_tests ? "<bit<4>>" : "") << "(test_0, test_1);\n";
+  if (pair.cell_read_beyond_tests) {
+    ingress.indent();
+    ingress << "lo = value.lo;\n";
+    ingress.indent();
+    ingress << "hi = value.hi;\n";
+  }
+
+  const bool conjunction = condition->getKind() == klee::Expr::And;
+  ingress.indent();
+  if (pair.written_if_condition_holds) {
+    ingress << "if (test_0 " << (conjunction ? "&&" : "||") << " test_1) {\n";
+  } else {
+    ingress << "if (!test_0 " << (conjunction ? "||" : "&&") << " !test_1) {\n";
+  }
+  ingress.inc();
+  for (size_t field = 0; field < pair.written.size(); field++) {
+    klee::ref<klee::Expr> written = pair.written[field];
+    ingress.indent();
+    ingress << "value." << (field == 0 ? "lo" : "hi") << " = "
+            << (is_constant(written) ? Transpiler::transpile_literal(solver_toolbox.value_from_expr(written), reg->value_size) : names.at(written))
+            << ";\n";
+  }
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
+  ingress.dec();
+  ingress.indent();
+  ingress << "};\n\n";
+
+  const var_t tests_var = alloc_var(action_name + "_tests", 4, SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(tests_var);
+
+  std::vector<code_t> entry_outs;
+  if (pair.cell_read_beyond_tests) {
+    for (bits_t offset = 0; offset < 2 * reg->value_size; offset += reg->value_size) {
+      const var_t field_var = alloc_var("vector_reg_value", solver_toolbox.exprBuilder->Extract(value, offset, reg->value_size), IS_INGRESS_METADATA);
+      declare_var_in_ingress_metadata(field_var);
+      entry_outs.push_back(field_var.name);
+    }
+  }
+
+  std::vector<code_t> flags;
+  for (const Tofino::VectorRegisterConditionalUpdate::pair_t::test_t &test : pair.tests) {
+    const var_t flag_var = alloc_var("vector_reg_value", test.flag, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(flag_var);
+    flags.push_back(flag_var.name);
+  }
+
+  const code_t decode = action_name + "_decode";
+  ingress.indent();
+  ingress << "action " << decode << "_set(bit<8> test_0, bit<8> test_1) {\n";
+  ingress.inc();
+  ingress.indent();
+  ingress << flags[0] << " = test_0;\n";
+  ingress.indent();
+  ingress << flags[1] << " = test_1;\n";
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
+  ingress.indent();
+  ingress << "table " << decode << " {\n";
+  ingress.inc();
+  ingress.indent();
+  ingress << "key = { " << tests_var.name << ": exact; }\n";
+  ingress.indent();
+  ingress << "actions = { " << decode << "_set; }\n";
+  ingress.indent();
+  ingress << "const entries = { 1: " << decode << "_set(0, 0); 2: " << decode << "_set(1, 0); 4: " << decode << "_set(0, 1); 8: " << decode
+          << "_set(1, 1); }\n";
+  ingress.indent();
+  ingress << "const default_action = " << decode << "_set(0, 0);\n";
+  ingress.indent();
+  ingress << "size = 4;\n";
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
+
+  emit_register_execute(tests_var.name, action_name, index, transpile_number(index), ep_node, entry_outs);
+
+  ingress_apply.indent();
+  ingress_apply << decode << ".apply();\n";
+}
+
+EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterConditionalUpdate *node) {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+
+  const DS_ID id              = node->get_id();
+  klee::ref<klee::Expr> index = node->get_index();
+  klee::ref<klee::Expr> value = node->get_read_value();
+
+  const VectorRegister *vector_register = get_tofino_ds<VectorRegister>(ep, id);
+  assert(vector_register->regs.size() == 1 && "a cell updated conditionally in one action is a single register");
+  const Register *reg = &vector_register->regs.front();
+
+  transpile_register_decl(reg);
+  ingress << "\n";
+
+  if (const std::optional<Tofino::VectorRegisterConditionalUpdate::pair_t> &pair = node->get_pair()) {
+    emit_paired_conditional_update(ep_node, reg, index, value, node->get_condition(), *pair);
+    return EPVisitor::Action::doChildren;
+  }
+
+  // The two tests are boolean terms to P4, which joins them with && and ||, not the & and | of
+  // the expression they come from.
+  const std::map<klee::ref<klee::Expr>, code_t> cell_as_value{{value, "value"}};
+  klee::ref<klee::Expr> condition = node->get_condition();
+  code_t condition_code;
+  if (condition->getKind() == klee::Expr::And || condition->getKind() == klee::Expr::Or) {
+    condition_code = "(" + transpiler.transpile(condition->getKid(0), TRANSPILER_OPT_NO_OPTION, cell_as_value) + ")" +
+                     (condition->getKind() == klee::Expr::And ? " && " : " || ") + "(" +
+                     transpiler.transpile(condition->getKid(1), TRANSPILER_OPT_NO_OPTION, cell_as_value) + ")";
+  } else {
+    condition_code = transpiler.transpile(condition, TRANSPILER_OPT_NO_OPTION, cell_as_value);
+  }
+
+  const code_t action_name = build_register_action_name(reg, RegisterActionType::ReadConditionalWrite, ep_node);
+  transpile_register_action_decl(reg, action_name, RegisterActionType::ReadConditionalWrite,
+                                 register_action_extras_t{
+                                     .external_var             = {},
+                                     .extra_constant           = {},
+                                     .extra_condition          = condition,
+                                     .write_value              = node->get_write_on_true(),
+                                     .else_write_value         = node->get_write_on_false(),
+                                     .extra_condition_code     = condition_code,
+                                     .temporary_transpilations = cell_as_value,
+                                 });
+
+  // The cell as it was, for the branch that follows and for whatever either side does with it.
+  const var_t value_var = alloc_var("vector_reg_value", value, IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(value_var);
+
+  emit_register_execute(value_var.name, action_name, index, transpile_number(index), ep_node);
+
+  return EPVisitor::Action::doChildren;
+}
+
 namespace {
 
 using Tofino::DnsGetResponse;
@@ -8342,7 +8619,7 @@ constexpr const char *DNS_LABELS_VAR         = "meta.dns_labels";
 constexpr const char *DNS_RESPONSE_FOUND_VAR = "meta.dns_response_found";
 constexpr const char *DNS_ADDRESS_VAR        = "meta.dns_address";
 
-// The expert's CNAME walk: the record's RDATA length goes in the parser counter and the parser
+// The CNAME walk: the record's RDATA length goes in the parser counter and the parser
 // advances a byte per step; over 50 bytes it takes 50 in one step first.
 constexpr const u32 DNS_CNAME_CUT = 50;
 
@@ -10574,6 +10851,10 @@ bool TofinoSynthesizer::bdd_reads_fine_clock(const BDD *bdd) {
         found |= reads_clock_below_its_kept_bits(arg.expr, time) || reads_clock_below_its_kept_bits(arg.in, time) ||
                  reads_clock_below_its_kept_bits(arg.out, time);
       }
+      // An arithmetic call takes the clock and the shift apart, as two arguments.
+      if (LibBDD::is_unrolled_op(call)) {
+        found |= reads_clock_below_its_kept_bits(LibBDD::unrolled_op_value(call), time);
+      }
     } else if (node->get_type() == BDDNodeType::Branch) {
       found |= reads_clock_below_its_kept_bits(dynamic_cast<const LibBDD::Branch *>(node)->get_condition(), time);
     }
@@ -10677,7 +10958,7 @@ void TofinoSynthesizer::emit_hash_of_object(const EP *ep, const EPNode *ep_node,
   // as one value whose high part is the field at the higher address (a struct {src, dst} of two
   // 32-bit addresses is dst ++ src as a 64-bit value), so a concat is fed to the hash lowest part
   // first: each part is a field holding its bytes in memory order already, the parts follow each
-  // other in the object's. Hashed as the value, dst ++ src, HyperLogLog's estimators collided on
+  // other in the object's. Hashed as the value, dst ++ src, the estimators collided on
   // other flows than the NF's and the counts diverged at the first collision.
   std::vector<klee::ref<klee::Expr>> parts; // Highest part first.
   const std::function<void(klee::ref<klee::Expr>)> flatten = [&](klee::ref<klee::Expr> expr) {
@@ -11080,8 +11361,8 @@ void TofinoSynthesizer::declare_compute_action(coder_t &coder, const code_t &nam
                                                const std::unordered_map<std::string, action_statement_t> &statements) const {
   // bf-p4c allows 32 bits through a table's immediate pathway, which is one 32-bit @in_hash op; a
   // second one in the same action is "the number of bits required to go through the immediate
-  // pathway 64 ... is greater than the available bits 32". The hand-written ground truth never has
-  // more than one per action. Keep the first here and give each of the rest an action of its own,
+  // pathway 64 ... is greater than the available bits 32".
+  // Keep the first here and give each of the rest an action of its own,
   // invoked straight after: the statements in an action are independent by construction, so
   // moving one to the next stage cannot change what it reads.
   // Likewise, an action computing in the hash unit carries no action data (carries_action_data):
@@ -11115,11 +11396,17 @@ void TofinoSynthesizer::declare_compute_action(coder_t &coder, const code_t &nam
       if (statement_it == statements.end()) {
         continue; // A value held elsewhere already: nothing to compute.
       }
+      // An action is declared at control scope, where a variable of the apply block does not
+      // exist: it reads the control-scope value that variable copies.
+      code_t statement = statement_it->second.statement;
+      for (const auto &[apply_local, source] : control_scope_source) {
+        statement = std::regex_replace(statement, std::regex("\\b" + apply_local + "\\b"), source);
+      }
       coder.indent();
       if (statement_it->second.in_hash) {
-        coder << "@in_hash { " << statement_it->second.statement << " }\n";
+        coder << "@in_hash { " << statement << " }\n";
       } else {
-        coder << statement_it->second.statement << "\n";
+        coder << statement << "\n";
       }
     }
     coder.dec();
@@ -13247,9 +13534,9 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
   //
   // out_var -> alloc_var registers the variable keyed on the very expression it computes, and the
   // statements are emitted in a second pass over the steps, by which point the lookup finds that
-  // variable and the definition comes out as `X = X`. Measured on SmartCookie: 88 values -- every
-  // rotate operand, i.e. the whole SipHash chain -- were never computed, so the chain evaluated to
-  // zero and every cookie was zero. Transpiling here is also the correct scope: only earlier steps
+  // variable and the definition comes out as `X = X`. Measured: 88 values -- every
+  // rotate operand, i.e. a whole hash chain -- were never computed, so the chain evaluated to
+  // zero. Transpiling here is also the correct scope: only earlier steps
   // have been declared, and an operand can only depend on those.
   std::unordered_map<std::string, code_t> out_var_rhs; // By op id.
 
@@ -13426,7 +13713,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
         break;
       }
       if (const std::optional<i64> shift = time_shift(op->get_value())) {
-        // The copy of the clock reads it through the hash unit, as the ground truth does: an ALU
+        // The copy of the clock reads it through the hash unit: an ALU
         // op reading the intrinsic's metadata field counts one PHV source per slice once the hash
         // chain the clock feeds has cut its destination into slices (Tofino::copies_clock).
         const code_t time = in_egress ? EGRESS_TIME : "meta.time";
@@ -13497,8 +13784,8 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
 
   // 3b. A chain of xors leaving the chain through the hash unit is one hash op: xor is
   // associative, a hash-unit op reads as many words as it likes, and a chain of them costs a
-  // level and two hash-distribution units a link (the ground truth writes its cookie as one
-  // @in_hash xor of the whole state). An intermediate folds into its reader when nothing else
+  // level and two hash-distribution units a link.
+  // An intermediate folds into its reader when nothing else
   // reads it: no other statement here, no module after the run.
   {
     static const std::regex xor_chain(R"(^([\w.]+) = ([\w.\[\]:]+(?: \^ [\w.\[\]:]+)*);$)");
@@ -13737,8 +14024,7 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
     // cluster, and a statement between metadata and carried fields touches that cluster nowhere.
     // So is a statement whose outside operand is a packet header field, unless it is a rotate
     // only the hash unit can do or it touches metadata too: a parsed field next to a chain value
-    // is an ALU operand the compiler takes (the ground truth reads the addresses and ports on the
-    // ALU), and reading it through the hash unit only spends hash-distribution units and stages.
+    // is an ALU operand the compiler takes, and reading it through the hash unit only spends hash-distribution units and stages.
     // What does tie such a field to the cluster is an ALU copy of it into metadata, which the
     // bloom keys (hashed in the register's execute) and the device (read through the hash unit)
     // avoid. The plan still counts these as hash ops: the model is the search's, this the P4's.

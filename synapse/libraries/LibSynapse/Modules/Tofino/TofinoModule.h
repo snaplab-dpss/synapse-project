@@ -91,6 +91,7 @@ struct vector_register_data_t {
   klee::ref<klee::Expr> value;
   klee::ref<klee::Expr> write_value;
   std::unordered_set<RegisterActionType> actions;
+  bool paired = false;
 };
 
 class TofinoModuleFactory : public ModuleFactory {
@@ -146,7 +147,7 @@ public:
   static bool is_compute_node(const BDDNode *node);
   // An unrolled loop is cut at its period: the passes then all run the same iterations, sharing
   // one action set per gress and keeping every pass's carried state alike (the emitted rounds
-  // have no holes). The period is the loop's own, the distance between its step groups (SipHash
+  // have no holes). The period is the loop's own, the distance between its step groups (a keyed hash
   // takes a message word every two rounds); past the last group, every period of iterations.
   // The reason a cut is due at `node`, when one is: the pass holds a period of a loop and this
   // node is the first past that iteration -- a compute module declines here, so the cut is what
@@ -183,13 +184,13 @@ public:
   // cluster of such values into one PHV group of twelve 32-bit containers. What enters the
   // slots from outside -- a packet field, a register's value, the clock -- must not join the
   // cluster, so it is read through the hash unit: an xor that takes it is computed by the hash
-  // unit, and any other op has it loaded into a slot by the hash unit first (the ground truth's
-  // time_read). Cached per node id: the classification does not depend on the BDD's order,
+  // unit, and any other op has it loaded into a slot by the hash unit first.
+  // Cached per node id: the classification does not depend on the BDD's order,
   // which reorderings change.
   static bool is_hash_chain_node(const BDD *bdd, const BDDNode *node);
   // Whether a compute node is an xor after the core of a hash chain: it reads a slotted value,
   // directly or through other such nodes, and feeds no rotate. It is computed by the hash unit
-  // into a metadata variable, as the ground truth computes its cookie value: a hash-unit output
+  // into a metadata variable: a hash-unit output
   // is not tied to the chain's cluster, so the ops after it are ordinary metadata arithmetic.
   static bool is_hash_chain_post(const BDD *bdd, const BDDNode *node);
   // Whether `expr` reads anything from outside the hash chains: a packet field, a symbol some
@@ -386,7 +387,7 @@ public:
   // of the share of the inserted pairs that get a slot of their own (`map_op`, the read before the
   // insert, sees every pair once) and the share of the traffic those pairs carry, measured where
   // the traffic reads the map (its busiest map_get: an NF may insert on one kind of packet and
-  // serve another, as meta4 learns pairs from DNS responses and counts their data).
+  // serve another, as when pairs are learned from DNS responses and their data is counted).
   static hit_rate_t get_fcfs_cache_success_rate(const Context &ctx, const BDD *bdd, const BDDNode *map_op, klee::ref<klee::Expr> key,
                                                 u32 cache_capacity);
   static hit_rate_t get_fcfs_ct_cache_hit_rate(const Context &ctx, const BDD *bdd, const BDDNode *map_op, klee::ref<klee::Expr> key,

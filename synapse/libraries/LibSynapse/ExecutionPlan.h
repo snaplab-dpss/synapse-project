@@ -124,7 +124,7 @@ public:
   // Which controller hand-off this node is, counting from 0.
   //
   // The cpu header carries the code path in 16 bits (`cpu_hdr_t` in libsycon), but EP node ids are
-  // u64 and nothing bounds them by it: on SmartCookie the id is 237392, so the data plane wrote a
+  // u64 and nothing bounds them by it: with an id of 237392 the data plane wrote a
   // truncated value and the controller's `code_path == <id>` test could never match. Numbering the
   // hand-off sites keeps the field as it is. Both synthesizers derive the number from the plan, so
   // they agree without sharing state.

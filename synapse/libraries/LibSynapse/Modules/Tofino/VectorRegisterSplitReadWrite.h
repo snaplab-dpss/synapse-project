@@ -5,23 +5,22 @@
 namespace LibSynapse {
 namespace Tofino {
 
-class VectorRegisterReadConditionalUpdate : public TofinoModule {
+class VectorRegisterSplitReadWrite : public TofinoModule {
 public:
-  VectorRegisterReadConditionalUpdate(const BDDNode *_node)
-      : TofinoModule(ModuleType::Tofino_VectorRegisterReadConditionalUpdate, "VectorRegisterReadConditionalUpdate", _node) {}
+  VectorRegisterSplitReadWrite(const BDDNode *_node)
+      : TofinoModule(ModuleType::Tofino_VectorRegisterSplitReadWrite, "VectorRegisterSplitReadWrite", _node) {}
 
   virtual EPVisitor::Action visit(EPVisitor &visitor, const EP *ep, const EPNode *ep_node) const override { return visitor.visit(ep, ep_node, this); }
 
   virtual Module *clone() const override {
-    Module *cloned = new VectorRegisterReadConditionalUpdate(node);
+    Module *cloned = new VectorRegisterSplitReadWrite(node);
     return cloned;
   }
 };
 
-class VectorRegisterReadConditionalUpdateFactory : public TofinoModuleFactory {
+class VectorRegisterSplitReadWriteFactory : public TofinoModuleFactory {
 public:
-  VectorRegisterReadConditionalUpdateFactory()
-      : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterReadConditionalUpdate, "VectorRegisterReadConditionalUpdate") {}
+  VectorRegisterSplitReadWriteFactory() : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterSplitReadWrite, "VectorRegisterSplitReadWrite") {}
 
   // Pattern-level check only (no data-structure placement / usage checks): would this
   // module claim `node` (a vector_borrow with a conditional write)? Used by

@@ -48,9 +48,11 @@ enum class ModuleType {
   Tofino_VectorRegisterLookup,
   Tofino_VectorRegisterUpdate,
   Tofino_VectorRegisterModify,
-  Tofino_VectorRegisterReadConditionalUpdate,
+  Tofino_VectorRegisterSplitReadWrite,
   Tofino_VectorRegisterReadConditionalUpdateSingleAction,
   Tofino_VectorRegisterReadConditionalIncrement,
+  Tofino_VectorRegisterConditionalUpdate,
+  Tofino_VectorRegisterTestAndUpdate,
   Tofino_FCFSCachedTableRead,
   Tofino_FCFSCachedTableReadInsert,
   Tofino_FCFSCachedTableInsert,
@@ -327,11 +329,17 @@ inline std::ostream &operator<<(std::ostream &os, ModuleType type) {
   case ModuleType::Tofino_VectorRegisterModify:
     os << "Tofino_VectorRegisterModify";
     break;
-  case ModuleType::Tofino_VectorRegisterReadConditionalUpdate:
-    os << "Tofino_VectorRegisterReadConditionalUpdate";
+  case ModuleType::Tofino_VectorRegisterSplitReadWrite:
+    os << "Tofino_VectorRegisterSplitReadWrite";
     break;
   case ModuleType::Tofino_VectorRegisterReadConditionalIncrement:
     os << "Tofino_VectorRegisterReadConditionalIncrement";
+    break;
+  case ModuleType::Tofino_VectorRegisterConditionalUpdate:
+    os << "Tofino_VectorRegisterConditionalUpdate";
+    break;
+  case ModuleType::Tofino_VectorRegisterTestAndUpdate:
+    os << "Tofino_VectorRegisterTestAndUpdate";
     break;
   case ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction:
     os << "Tofino_VectorRegisterReadConditionalUpdateSingleAction";

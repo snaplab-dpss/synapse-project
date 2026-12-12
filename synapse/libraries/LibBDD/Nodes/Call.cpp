@@ -165,15 +165,27 @@ std::vector<const Call *> Call::get_vector_returns_from_borrow() const {
   const addr_t vector         = expr_addr_to_obj_addr(call.args.at("vector").expr);
   klee::ref<klee::Expr> index = call.args.at("index").expr;
 
-  for (const Call *vector_return : get_future_functions({"vector_return"})) {
-    const call_t &vr               = vector_return->get_call();
+  // The first return of the cell on each path: a later one hands back a later borrow.
+  visit_nodes([&](const BDDNode *node) {
+    if (node == this || node->get_type() != BDDNodeType::Call) {
+      return BDDNodeVisitAction::Continue;
+    }
+
+    const Call *vector_return = dynamic_cast<const Call *>(node);
+    const call_t &vr          = vector_return->get_call();
+    if (vr.function_name != "vector_return") {
+      return BDDNodeVisitAction::Continue;
+    }
+
     addr_t vr_vector               = expr_addr_to_obj_addr(vr.args.at("vector").expr);
     klee::ref<klee::Expr> vr_index = vr.args.at("index").expr;
-
-    if (vr_vector == vector && solver_toolbox.are_exprs_always_equal(vr_index, index)) {
-      vector_returns.push_back(vector_return);
+    if (vr_vector != vector || !solver_toolbox.are_exprs_always_equal(vr_index, index)) {
+      return BDDNodeVisitAction::Continue;
     }
-  }
+
+    vector_returns.push_back(vector_return);
+    return BDDNodeVisitAction::SkipChildren;
+  });
 
   return vector_returns;
 }
@@ -212,6 +224,34 @@ bool Call::is_vector_borrow_value_ignored() const {
   }
 
   return get_vector_borrow_value_future_usage() == 0;
+}
+
+bool Call::is_vector_borrow_value_tested_before_return() const {
+  if (call.function_name != "vector_borrow" || next == nullptr) {
+    return false;
+  }
+
+  const symbol_t value                           = get_local_symbol("vector_data");
+  const std::vector<const Call *> vector_returns = get_vector_returns_from_borrow();
+
+  bool tested = false;
+  next->visit_nodes([&value, &vector_returns, &tested](const BDDNode *node) {
+    if (node->get_type() != BDDNodeType::Branch || !node->get_used_symbols().has(value.name)) {
+      return BDDNodeVisitAction::Continue;
+    }
+
+    for (const Call *vector_return : vector_returns) {
+      // is_reachable walks backwards: the return is still ahead iff the branch is one of its ancestors.
+      if (vector_return->is_reachable(node->get_id())) {
+        tested = true;
+        return BDDNodeVisitAction::Stop;
+      }
+    }
+
+    return BDDNodeVisitAction::Continue;
+  });
+
+  return tested;
 }
 
 u32 Call::get_vector_borrow_value_future_usage() const {

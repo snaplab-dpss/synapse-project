@@ -66,7 +66,7 @@ step_t build_step(const BDD *bdd, const BDDNode *node) {
   };
   const bool chain = TofinoModuleFactory::is_hash_chain_node(bdd, node);
   if (copies_clock(bdd, step.value)) {
-    // The clock, read into the chain by the hash unit, as the ground truth's time_read does:
+    // The clock, read into the chain by the hash unit:
     // 32 bits of hash output, no operand to load.
     step.op.kind    = ComputeOpKind::Hash;
     step.op.width   = 32;

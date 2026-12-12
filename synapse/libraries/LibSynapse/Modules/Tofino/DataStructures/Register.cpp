@@ -10,20 +10,48 @@ namespace Tofino {
 
 Register::Register(const tna_properties_t &properties, DS_ID _id, u32 _capacity, bits_t _index_size, bits_t _value_size,
                    const std::unordered_set<RegisterActionType> &_actions)
-    : DS(DSType::Register, true, _id), capacity(_capacity), index_size(_index_size), value_size(_value_size), actions(_actions) {
+    : DS(DSType::Register, true, _id), capacity(_capacity), index_size(_index_size), value_size(_value_size), actions(_actions),
+      max_sram_per_register(properties.max_register_sram) {
   assert(_capacity > 0 && "Register entries must be greater than 0");
   assert(value_size <= properties.max_salu_size && "Register value exceeds SALU size");
 }
 
 Register::Register(const Register &other)
     : DS(other.type, other.primitive, other.id), capacity(other.capacity), index_size(other.index_size), value_size(other.value_size),
-      actions(other.actions), sites(other.sites) {}
+      actions(other.actions), sites(other.sites), paired(other.paired), max_sram_per_register(other.max_sram_per_register),
+      may_be_in_parts(other.may_be_in_parts) {}
 
 DS *Register::clone() const { return new Register(*this); }
 
 bits_t Register::get_consumed_sram() const {
-  bits_t index_sram_block = 1024 * 128;
-  return value_size * capacity + index_sram_block;
+  bits_t spare_sram_block = 1024 * 128;
+  return (paired ? 2 : 1) * value_size * capacity + get_num_parts() * spare_sram_block;
+}
+
+bits_t Register::get_entry_size() const {
+  bits_t field = 1;
+  while (field < value_size) {
+    field = field == 1 ? 8 : field * 2;
+  }
+  return (paired ? 2 : 1) * field;
+}
+
+u32 Register::get_part_capacity() const {
+  const u64 max_entries = max_sram_per_register / get_entry_size();
+  if (capacity <= max_entries) {
+    return capacity;
+  }
+  // A power of two, so that the index's high bits name the part and its low bits the entry.
+  u32 part_capacity = 1;
+  while (2ull * part_capacity <= max_entries) {
+    part_capacity *= 2;
+  }
+  return part_capacity;
+}
+
+u32 Register::get_num_parts() const {
+  const u32 part_capacity = get_part_capacity();
+  return (capacity + part_capacity - 1) / part_capacity;
 }
 
 u32 Register::get_num_logical_ids() const { return std::max((u32)actions.size(), sites); }

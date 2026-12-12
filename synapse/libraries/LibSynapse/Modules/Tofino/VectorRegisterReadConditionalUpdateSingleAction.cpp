@@ -440,8 +440,7 @@ std::vector<impl_t> VectorRegisterReadConditionalUpdateSingleActionFactory::proc
   // min(read, write), which the NF computes with a downstream min() call. When both
   // sides of the (now write-absorbed) branch are alpha-equivalent continuations that
   // each recompute that same shadow, collapse the branch, have the register action
-  // return the shadow (ReadConditionalWriteReturnOther, matching the expert's
-  // swap_if_larger), consume the min() node, and bind its symbol to the register out.
+  // return the shadow (ReadConditionalWriteReturnOther), consume the min() node, and bind its symbol to the register out.
   bool returns_shadow = false;
   klee::ref<klee::Expr> shadow_symbol;
   if (new_next_node && new_next_node->get_type() == BDDNodeType::Branch) {

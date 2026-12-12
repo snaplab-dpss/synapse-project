@@ -76,6 +76,11 @@ ActiveSolver get_active_solver() { return ActiveSolver::Gurobi; }
 
 PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, const std::unordered_set<DS_ID> &deps) {
   const ds_relationships_t ds_relationships = get_ds_relationships(pipeline, target_ds, deps);
+  for (const DS *ds : ds_relationships.primitive_data_structures) {
+    if (ds->type == DSType::Register && dynamic_cast<const Register *>(ds)->is_too_large()) {
+      return PlacementStatus::TooLarge;
+    }
+  }
   PipelineResources pipeline_resources(pipeline.properties);
 
   GRBEnv env = GRBEnv(true);
@@ -89,6 +94,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   const int TotalStages         = pipeline.properties.stages;
   const int MaxLogicalIDs       = pipeline.properties.max_logical_sram_and_tcam_tables_per_stage;
   const int MaxHashDistUnits    = pipeline.properties.hash_dist_units_per_stage;
+  const int MaxStatefulALUs     = pipeline.properties.stateful_alus_per_stage;
   const int TotalXbarPerStage   = pipeline.properties.exact_match_xbar_per_stage;
   const int TotalSRAMPerStage   = pipeline.properties.sram_per_stage;
   const int TotalTCAMPerStage   = pipeline.properties.tcam_per_stage;
@@ -226,6 +232,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   std::vector<GRBLinExpr> xbar_used_per_stage(TotalStages, 0);
   std::vector<GRBLinExpr> logical_ids_used_per_stage(TotalStages, 0);
   std::vector<GRBLinExpr> hash_dist_units_used_per_stage(TotalStages, 0);
+  std::vector<GRBLinExpr> stateful_alus_used_per_stage(TotalStages, 0);
 
   for (int s = 0; s < TotalStages; s++) {
     for (const DS *ds : ds_relationships.primitive_data_structures) {
@@ -235,6 +242,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       u32 ds_xbar_used              = 0;
       u32 ds_logical_ids_used       = 0;
       u32 ds_hash_dist_units_used   = 0;
+      u32 ds_stateful_alus_used     = 0;
 
       switch (ds->type) {
       case DSType::Table: {
@@ -252,6 +260,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_map_ram_per_entry_used = align_to_byte(reg->get_consumed_sram() / reg->capacity);
         ds_xbar_used              = align_to_byte(reg->index_size);
         ds_logical_ids_used       = reg->get_num_logical_ids();
+        ds_stateful_alus_used     = reg->get_num_parts();
       } break;
       case DSType::Meter: {
         const Meter *meter        = dynamic_cast<const Meter *>(ds);
@@ -260,6 +269,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_map_ram_per_entry_used = align_to_byte(meter->get_consumed_sram() / meter->capacity);
         ds_xbar_used              = align_to_byte(meter->get_match_xbar_consume());
         ds_logical_ids_used       = 1;
+        ds_stateful_alus_used     = 1;
       } break;
       case DSType::Hash: {
         const Hash *hash          = dynamic_cast<const Hash *>(ds);
@@ -307,6 +317,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       xbar_used_per_stage[s]            = xbar_used_per_stage[s] + p * ds_xbar_used;
       logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
+      stateful_alus_used_per_stage[s]   = stateful_alus_used_per_stage[s] + p * ds_stateful_alus_used;
     }
 
     model.addConstr(sram_used_per_stage[s] <= TotalSRAMPerStage, "sram_used_per_stage_" + std::to_string(s));
@@ -315,6 +326,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     model.addConstr(xbar_used_per_stage[s] <= TotalXbarPerStage, "xbar_used_per_stage_" + std::to_string(s));
     model.addConstr(logical_ids_used_per_stage[s] <= MaxLogicalIDs, "logical_ids_used_per_stage_" + std::to_string(s));
     model.addConstr(hash_dist_units_used_per_stage[s] <= MaxHashDistUnits, "hash_dist_units_used_per_stage_" + std::to_string(s));
+    model.addConstr(stateful_alus_used_per_stage[s] <= MaxStatefulALUs, "stateful_alus_used_per_stage_" + std::to_string(s));
   }
 
   GRBLinExpr digests_used = 0;
@@ -413,6 +425,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     pipeline_resources.stages[s].available_exact_match_xbar -= static_cast<bits_t>(xbar_used_per_stage[s].getValue());
     pipeline_resources.stages[s].available_logical_ids -= static_cast<bits_t>(logical_ids_used_per_stage[s].getValue());
     pipeline_resources.stages[s].available_hash_dist_units -= static_cast<int>(hash_dist_units_used_per_stage[s].getValue());
+    pipeline_resources.stages[s].available_stateful_alus -= static_cast<int>(std::round(stateful_alus_used_per_stage[s].getValue()));
 
     for (const DS *ds : ds_relationships.primitive_data_structures) {
       const int p = std::round(p_s_t.at({s, ds->id}).get(GRB_DoubleAttr_X));
@@ -437,10 +450,16 @@ ActiveSolver get_active_solver() { return ActiveSolver::Z3; }
 
 PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, const std::unordered_set<DS_ID> &deps) {
   const ds_relationships_t ds_relationships = get_ds_relationships(pipeline, target_ds, deps);
+  for (const DS *ds : ds_relationships.primitive_data_structures) {
+    if (ds->type == DSType::Register && dynamic_cast<const Register *>(ds)->is_too_large()) {
+      return PlacementStatus::TooLarge;
+    }
+  }
 
   const int TotalStages         = pipeline.properties.stages;
   const int MaxLogicalIDs       = pipeline.properties.max_logical_sram_and_tcam_tables_per_stage;
   const int MaxHashDistUnits    = pipeline.properties.hash_dist_units_per_stage;
+  const int MaxStatefulALUs     = pipeline.properties.stateful_alus_per_stage;
   const int TotalXbarPerStage   = pipeline.properties.exact_match_xbar_per_stage;
   const int TotalSRAMPerStage   = pipeline.properties.sram_per_stage;
   const int TotalTCAMPerStage   = pipeline.properties.tcam_per_stage;
@@ -596,6 +615,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   std::vector<z3::expr> xbar_used_per_stage(TotalStages, ctx.int_val(0));
   std::vector<z3::expr> logical_ids_used_per_stage(TotalStages, ctx.int_val(0));
   std::vector<z3::expr> hash_dist_units_used_per_stage(TotalStages, ctx.int_val(0));
+  std::vector<z3::expr> stateful_alus_used_per_stage(TotalStages, ctx.int_val(0));
 
   for (int s = 0; s < TotalStages; s++) {
     for (const DS *ds : ds_relationships.primitive_data_structures) {
@@ -605,6 +625,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       z3::expr ds_xbar_used              = ctx.int_val(0);
       z3::expr ds_logical_ids_used       = ctx.int_val(0);
       z3::expr ds_hash_dist_units_used   = ctx.int_val(0);
+      z3::expr ds_stateful_alus_used     = ctx.int_val(0);
 
       switch (ds->type) {
       case DSType::Table: {
@@ -622,6 +643,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_map_ram_per_entry_used = ctx.int_val(align_to_byte(reg->get_consumed_sram() / reg->capacity));
         ds_xbar_used              = ctx.int_val(align_to_byte(reg->index_size));
         ds_logical_ids_used       = ctx.int_val(reg->get_num_logical_ids());
+        ds_stateful_alus_used     = ctx.int_val(reg->get_num_parts());
       } break;
       case DSType::Meter: {
         const Meter *meter        = dynamic_cast<const Meter *>(ds);
@@ -630,6 +652,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_map_ram_per_entry_used = ctx.int_val(align_to_byte(meter->get_consumed_sram() / meter->capacity));
         ds_xbar_used              = ctx.int_val(align_to_byte(meter->get_match_xbar_consume()));
         ds_logical_ids_used       = ctx.int_val(1);
+        ds_stateful_alus_used     = ctx.int_val(1);
       } break;
       case DSType::Hash: {
         const Hash *hash          = dynamic_cast<const Hash *>(ds);
@@ -677,6 +700,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       xbar_used_per_stage[s]            = xbar_used_per_stage[s] + p * ds_xbar_used;
       logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
+      stateful_alus_used_per_stage[s]   = stateful_alus_used_per_stage[s] + p * ds_stateful_alus_used;
     }
 
     solver.add(sram_used_per_stage[s] <= TotalSRAMPerStage);
@@ -685,6 +709,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     solver.add(xbar_used_per_stage[s] <= TotalXbarPerStage);
     solver.add(logical_ids_used_per_stage[s] <= MaxLogicalIDs);
     solver.add(hash_dist_units_used_per_stage[s] <= MaxHashDistUnits);
+    solver.add(stateful_alus_used_per_stage[s] <= MaxStatefulALUs);
   }
 
   z3::expr digests_used = ctx.int_val(0);
@@ -784,6 +809,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
     pipeline_resources.stages[s].available_exact_match_xbar -= model.eval(xbar_used_per_stage[s]).get_numeral_int();
     pipeline_resources.stages[s].available_logical_ids -= model.eval(logical_ids_used_per_stage[s]).get_numeral_int();
     pipeline_resources.stages[s].available_hash_dist_units -= model.eval(hash_dist_units_used_per_stage[s]).get_numeral_int();
+    pipeline_resources.stages[s].available_stateful_alus -= model.eval(stateful_alus_used_per_stage[s]).get_numeral_int();
 
     for (const DS *ds : ds_relationships.primitive_data_structures) {
       const z3::expr placed = model.eval(p_s_t.at({s, ds->id}));

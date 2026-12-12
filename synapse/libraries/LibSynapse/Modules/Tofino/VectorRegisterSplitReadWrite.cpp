@@ -1,4 +1,4 @@
-#include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdate.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterSplitReadWrite.h>
 #include <LibSynapse/Modules/Tofino/If.h>
 #include <LibSynapse/Modules/Tofino/Then.h>
 #include <LibSynapse/Modules/Tofino/Else.h>
@@ -28,54 +28,6 @@ struct pattern_t {
   const Call *write_vector_return;
   bool read_on_true;
 };
-
-// Does `symbol` appear (in any call arg/ret or branch condition) anywhere in the
-// subtree rooted at `root`?
-bool symbol_used_in_subtree(const BDDNode *root, const std::string &symbol) {
-  if (root == nullptr) {
-    return false;
-  }
-  bool found = false;
-  root->visit_nodes([&](const BDDNode *n) {
-    std::unordered_set<std::string> names;
-    auto collect = [&names](klee::ref<klee::Expr> e) {
-      if (e.isNull()) {
-        return;
-      }
-      std::vector<klee::ref<klee::Expr>> stack{e};
-      while (!stack.empty()) {
-        klee::ref<klee::Expr> cur = stack.back();
-        stack.pop_back();
-        if (cur.isNull()) {
-          continue;
-        }
-        if (cur->getKind() == klee::Expr::Read) {
-          names.insert(llvm::dyn_cast<klee::ReadExpr>(cur.get())->updates.root->name);
-        }
-        for (unsigned i = 0; i < cur->getNumKids(); i++) {
-          stack.push_back(cur->getKid(i));
-        }
-      }
-    };
-    if (n->get_type() == BDDNodeType::Call) {
-      const call_t &c = dynamic_cast<const Call *>(n)->get_call();
-      for (const auto &[name, arg] : c.args) {
-        collect(arg.expr);
-        collect(arg.in);
-        collect(arg.out);
-      }
-      collect(c.ret);
-    } else if (n->get_type() == BDDNodeType::Branch) {
-      collect(dynamic_cast<const Branch *>(n)->get_condition());
-    }
-    if (names.count(symbol)) {
-      found = true;
-      return BDDNodeVisitAction::Stop;
-    }
-    return BDDNodeVisitAction::Continue;
-  });
-  return found;
-}
 
 bool is_pattern(const Context &ctx, const BDD *bdd, const BDDNode *node, pattern_t &pattern) {
   if (node->get_type() != BDDNodeType::Call) {
@@ -136,7 +88,8 @@ bool is_pattern(const Context &ctx, const BDD *bdd, const BDDNode *node, pattern
   // the read value would be unbound there -- a single read-conditional-increment
   // register action must handle it instead. Decline so that module claims the node.
   const std::string read_symbol = vector_borrow->get_local_symbol("vector_data").name;
-  if (symbol_used_in_subtree(pattern.write_vector_return->get_next(), read_symbol)) {
+  const BDDNode *after_write    = pattern.write_vector_return->get_next();
+  if (after_write && after_write->is_symbol_used_in_subtree(read_symbol)) {
     return false;
   }
 
@@ -161,7 +114,7 @@ rebuilt_bdd_result_t rebuild_bdd(const EP *ep, const BDDNode *node, const patter
 
 } // namespace
 
-bool VectorRegisterReadConditionalUpdateFactory::matches_pattern(const EP *ep, const BDDNode *node) {
+bool VectorRegisterSplitReadWriteFactory::matches_pattern(const EP *ep, const BDDNode *node) {
   pattern_t pattern;
   if (!is_pattern(ep->get_ctx(), ep->get_bdd(), node, pattern)) {
     return false;
@@ -173,8 +126,8 @@ bool VectorRegisterReadConditionalUpdateFactory::matches_pattern(const EP *ep, c
   return expr_is_materializable(pattern.data.write_value);
 }
 
-std::optional<spec_impl_t> VectorRegisterReadConditionalUpdateFactory::speculate(const EP *ep, const BDDNode *node,
-                                                                                 const speculations_t &speculations) const {
+std::optional<spec_impl_t> VectorRegisterSplitReadWriteFactory::speculate(const EP *ep, const BDDNode *node,
+                                                                          const speculations_t &speculations) const {
   pattern_t pattern;
   if (!is_pattern(speculations.ctx, ep->get_bdd(), node, pattern)) {
     return {};
@@ -215,7 +168,7 @@ std::optional<spec_impl_t> VectorRegisterReadConditionalUpdateFactory::speculate
   return spec_impl;
 }
 
-std::vector<impl_t> VectorRegisterReadConditionalUpdateFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {
+std::vector<impl_t> VectorRegisterSplitReadWriteFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {
   pattern_t pattern;
   if (!is_pattern(ep->get_ctx(), ep->get_bdd(), node, pattern)) {
     return {};
@@ -300,9 +253,7 @@ std::vector<impl_t> VectorRegisterReadConditionalUpdateFactory::process_node(con
   return impls;
 }
 
-std::unique_ptr<Module> VectorRegisterReadConditionalUpdateFactory::create(const BDD *bdd, const Context &ctx, const BDDNode *node) const {
-  return {};
-}
+std::unique_ptr<Module> VectorRegisterSplitReadWriteFactory::create(const BDD *bdd, const Context &ctx, const BDDNode *node) const { return {}; }
 
 } // namespace Tofino
 } // namespace LibSynapse

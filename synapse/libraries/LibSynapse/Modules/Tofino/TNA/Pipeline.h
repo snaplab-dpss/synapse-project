@@ -1,8 +1,9 @@
 #pragma once
 
 #include <LibSynapse/Modules/Tofino/DataStructures/DataStructures.h>
-#include <LibCore/Cow.h>
 #include <LibSynapse/Modules/Tofino/TNA/TNAProperties.h>
+
+#include <LibCore/Cow.h>
 #include <LibCore/Types.h>
 
 #include <cstdlib>
@@ -95,6 +96,7 @@ struct Stage {
   bits_t available_exact_match_xbar;
   int available_logical_ids;
   int available_hash_dist_units;
+  int available_stateful_alus;
   // A placement copies every stage and changes one or two: copies share the sets until then.
   LibCore::Cow<std::unordered_set<DS_ID>> data_structures;
 };

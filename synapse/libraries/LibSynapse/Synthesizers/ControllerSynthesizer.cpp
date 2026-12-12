@@ -1,10 +1,11 @@
 #include <LibSynapse/Synthesizers/ControllerSynthesizer.h>
-
-#include <iomanip>
 #include <LibSynapse/Modules/x86/x86.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibSynapse/Modules/Tofino/TofinoContext.h>
 #include <LibSynapse/Modules/Tofino/VectorTableLookup.h>
+
+#include <array>
+#include <iomanip>
 #include <sstream>
 
 namespace LibSynapse {
@@ -1042,6 +1043,31 @@ void ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node) {
   EPVisitor::visit(ep, ep_node);
 }
 
+static bool is_numeric_buffer_value(klee::ref<klee::Expr> expr);
+
+// A paired entry's two fields are numbers on the switch. A field the NF computes (a time, a count)
+// is that number; one it copies from the packet is the packet's bytes read as one, so its bytes
+// in the NF's order are the number's reversed. Which one a field is shows in what the switch
+// writes to it.
+static std::array<bool, 2> paired_fields_are_numbers(const EP *ep, addr_t obj) {
+  std::array<bool, 2> numbers = {true, true};
+  ep->get_root()->visit_nodes([&](const EPNode *ep_node) {
+    const Module *module = ep_node->get_module();
+    if (module->get_type() != ModuleType::Tofino_VectorRegisterConditionalUpdate) {
+      return EPNodeVisitAction::Continue;
+    }
+    const Tofino::VectorRegisterConditionalUpdate *update = dynamic_cast<const Tofino::VectorRegisterConditionalUpdate *>(module);
+    if (update->get_obj() != obj || !update->get_pair()) {
+      return EPNodeVisitAction::Continue;
+    }
+    for (unsigned field = 0; field < 2; field++) {
+      numbers[field] = is_numeric_buffer_value(update->get_pair()->written[field]);
+    }
+    return EPNodeVisitAction::Stop;
+  });
+  return numbers;
+}
+
 EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::SendToEgress *node) {
   const std::vector<EPNode *> &children = ep_node->get_children();
   assert(children.size() == 1 && "Expected single child");
@@ -1237,8 +1263,8 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   }
 
   // Every new byte is an expression over the chunk as borrowed, so all of them are computed
-  // before any of them is stored: written one by one, SmartCookie's SYN-ACK took its ack from the
-  // seq bytes the cookie had just overwritten (ack = cookie + 1 instead of the client's seq + 1).
+  // before any of them is stored: written one by one, a SYN-ACK took its ack from the
+  // seq bytes just overwritten (ack = new seq + 1 instead of the client's seq + 1).
   std::vector<std::pair<bytes_t, code_t>> new_bytes; // Chunk byte -> the temporary holding it.
   for (const expr_mod_t &mod : changes) {
     symbolic_reads_t symbolic_reads = get_unique_symbolic_reads(mod.expr, "checksum");
@@ -2475,8 +2501,7 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   const klee::ref<klee::Expr> value = node->get_value();
 
   const Tofino::VectorRegister *vector_register = get_unique_tofino_ds_from_obj<Tofino::VectorRegister>(ep, obj);
-
-  var_t value_var = alloc_var("value", value, {}, IS_BUFFER);
+  var_t value_var                               = alloc_var("value", value, {}, IS_BUFFER);
 
   coder.indent();
   coder << "buffer_t " << value_var.name << ";\n";
@@ -2486,6 +2511,19 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   coder << transpiler.transpile(index);
   coder << ", " << value_var.name;
   coder << ");\n";
+
+  if (vector_register->is_paired()) {
+    // The buffer is the NF's memory: a number's bytes go lowest first.
+    const std::array<bool, 2> numbers = paired_fields_are_numbers(ep, obj);
+    const bytes_t field_size          = value->getWidth() / 16;
+    for (unsigned field = 0; field < 2; field++) {
+      if (numbers[field]) {
+        coder.indent();
+        coder << value_var.name << ".set_little_endian(" << field * field_size << ", " << field_size << ", " << value_var.name << ".get("
+              << field * field_size << ", " << field_size << "));\n";
+      }
+    }
+  }
 
   return EPVisitor::Action::doChildren;
 }
@@ -2501,13 +2539,13 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   const Tofino::VectorRegister *vector_register = get_unique_tofino_ds_from_obj<Tofino::VectorRegister>(ep, obj);
 
   // A cell computed from a number (a counter) is written big-endian, as the data plane holds
-  // numbers; one copied from the packet (a KVS value) is bytes in the NF's order.
+  // numbers; one copied from the packet (a stored value) is bytes in the NF's order.
   const bytes_t size = new_value->getWidth() / 8;
 
   // The value read before the write is the data plane's when its borrow ran there; a write-only
   // borrow is ignored there (VectorWrite has the same case), so it is read here when the new
-  // value is computed from it (an initialization writes constants: reading first would cost a
-  // switch read per cell for nothing).
+  // value is computed from it or something later needs it (an initialization writes constants:
+  // reading first would cost a switch read per cell for nothing).
   const auto uses_old_value = [&]() {
     const std::unordered_set<std::string> old_symbols = symbol_t::get_symbols_names(old_value);
     for (const std::string &symbol : symbol_t::get_symbols_names(new_value)) {
@@ -2515,21 +2553,61 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
         return true;
       }
     }
-    return false;
+    const BDDNode *next = node->get_node()->get_next();
+    return next &&
+           std::any_of(old_symbols.begin(), old_symbols.end(), [&](const std::string &symbol) { return next->is_symbol_used_in_subtree(symbol); });
   };
+  const bytes_t field_size = size / 2;
+  std::vector<klee::ref<klee::Expr>> written_bytes;
+  std::array<bool, 2> field_is_number = {false, false};
+  if (vector_register->is_paired()) {
+    written_bytes   = bytes_in_expr(new_value, true);
+    field_is_number = paired_fields_are_numbers(ep, obj);
+  }
+
   if (!vars.get(old_value, TRANSPILER_OPT_NO_OPTION).has_value() && uses_old_value()) {
     const code_t old_cells = create_unique_name(vector_register->id + "_old_cell");
     coder.indent();
     coder << "buffer_t " << old_cells << "(" << size << ");\n";
     coder.indent();
     coder << "state->" << vector_register->id << ".get(" << transpiler.transpile(index) << ", " << old_cells << ");\n";
-    if (size <= 8) {
+    if (vector_register->is_paired()) {
+      const var_t old_var = alloc_var(vector_register->id + "_old", old_value, {}, NO_OPTION);
+      coder.indent();
+      coder << Transpiler::type_from_expr(old_value) << " " << old_var.name << " = ";
+      for (unsigned field = 0; field < 2; field++) {
+        coder << (field ? " | (" : "") << "(u64)" << old_cells << (field_is_number[field] ? ".get(" : ".get_little_endian(") << field * field_size
+              << ", " << field_size << ")" << (field ? " << " + std::to_string(field_size * 8) + ")" : "");
+      }
+      coder << ";\n";
+    } else if (size <= 8) {
       const var_t old_var = alloc_var(vector_register->id + "_old", old_value, {}, NO_OPTION);
       coder.indent();
       coder << Transpiler::type_from_expr(old_value) << " " << old_var.name << " = " << old_cells << ".get(0, " << size << ");\n";
     } else {
       alloc_var(old_cells, old_value, {}, IS_BUFFER | SKIP_ALLOC);
     }
+  }
+
+  if (vector_register->is_paired()) {
+    const code_t entry = create_unique_name(vector_register->id + "_value");
+    coder.indent();
+    coder << "buffer_t " << entry << "(" << size << ");\n";
+    std::vector<code_t> bytes;
+    for (klee::ref<klee::Expr> byte : written_bytes) {
+      bytes.push_back(transpiler.transpile(byte));
+    }
+    for (unsigned field = 0; field < 2; field++) {
+      for (bytes_t i = 0; i < field_size; i++) {
+        // A number's lowest byte is the first in the NF's memory and the last on the switch.
+        const bytes_t at = field * field_size + (field_is_number[field] ? field_size - 1 - i : i);
+        coder.indent();
+        coder << entry << "[" << at << "] = " << bytes[field * field_size + i] << ";\n";
+      }
+    }
+    coder.indent();
+    coder << "state->" << vector_register->id << ".put(" << transpiler.transpile(index) << ", " << entry << ");\n";
+    return EPVisitor::Action::doChildren;
   }
 
   const var_t value_var = transpile_buffer_decl_and_set(coder, vector_register->id + "_value", new_value, true);
@@ -3826,7 +3904,7 @@ void ControllerSynthesizer::transpile_bf_decl(const Tofino::BloomFilter *bf, tim
 // it byte-wise from its LSB would store it byte-swapped. An expression is numeric unless every
 // one of its bytes is a plain byte read.
 // Whether a value is a number (a constant, an arithmetic result, a symbol the controller holds
-// in a word: an LPM's result, an allocated index) rather than bytes of the packet (a KVS value
+// in a word: an LPM's result, an allocated index) rather than bytes of the packet (a value
 // copied from the request). A number goes into a data-plane register big-endian; packet bytes go
 // in as they lie. Anything wider than a word is bytes either way.
 static bool is_numeric_buffer_value(klee::ref<klee::Expr> expr) {
@@ -3848,7 +3926,7 @@ static bool is_numeric_buffer_value(klee::ref<klee::Expr> expr) {
   }
 
   // A single byte read from the packet is bytes; anything computed from packet bytes
-  // (SmartCookie's clock, shifted out of a datagram) is a number.
+  // (a clock, shifted out of a datagram) is a number.
   return expr->getKind() != klee::Expr::Read;
 }
 
@@ -3868,7 +3946,7 @@ ControllerSynthesizer::var_t ControllerSynthesizer::transpile_buffer_decl_and_se
   if (numeric) {
     number = transpiler.transpile(expr);
   } else if (memory_image && expr->getKind() == klee::Expr::Concat) {
-    // A struct the NF built from computed words (HashPipe's {key = addr & mask, count = 1}): a
+    // A struct the NF built from computed words ({key = addr & mask, count = 1}): a
     // byte of such a word is an extract of the whole concat the transpiler cannot name, so each
     // part is written whole at its offset, the lowest part first.
     std::vector<klee::ref<klee::Expr>> parts; // Highest part first.

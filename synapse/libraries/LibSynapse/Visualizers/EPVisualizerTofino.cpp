@@ -58,7 +58,7 @@ SHOW_MODULE_NAME(Tofino::ChecksumUpdate)
 SHOW_MODULE_NAME(Tofino::Then)
 SHOW_MODULE_NAME(Tofino::Else)
 
-// HLL math + compute-table modules and the conditional-increment register.
+// Math and compute-table modules, and the conditional-increment register.
 SHOW_MODULE_NAME(Tofino::HashObj)
 SHOW_MODULE_NAME(Tofino::Crc32HasherHash)
 SHOW_MODULE_NAME(Tofino::VectorIncOrSwap)
@@ -73,6 +73,8 @@ SHOW_MODULE_NAME(Tofino::ArithmeticOp)
 SHOW_MODULE_NAME(Tofino::RotateLeft)
 SHOW_MODULE_NAME(Tofino::RotateLeftShifts)
 SHOW_MODULE_NAME(Tofino::VectorRegisterReadConditionalIncrement)
+SHOW_MODULE_NAME(Tofino::VectorRegisterConditionalUpdate)
+SHOW_MODULE_NAME(Tofino::VectorRegisterTestAndUpdate)
 
 EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino::SendToEgress *node) {
   std::stringstream label_builder;
@@ -315,7 +317,7 @@ EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino
   return EPVisitor::Action::doChildren;
 }
 
-EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterReadConditionalUpdate *node) {
+EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino::VectorRegisterSplitReadWrite *node) {
   std::stringstream label_builder;
 
   const BDDNode *bdd_node = node->get_node();
