@@ -6,6 +6,8 @@
 // VARIANT 1: the register compares and returns a flag (constants per branch, one predicate).
 // VARIANT 2: the register returns the flag and the time it holds (RegisterAction2).
 // VARIANT 3: the register returns this.predicate().
+// VARIANT 4: as 1, and the register also stores the current time (compare, flag, overwrite).
+// VARIANT 5: as 4, plus the time it held as a second return.
 #ifndef VARIANT
 #define VARIANT 1
 #endif
@@ -66,6 +68,23 @@ control Ingress(inout headers_t hdr, inout metadata_t md, in ingress_intrinsic_m
     }
   };
   action check() { md.flag = recent.execute(hdr.v.index); }
+#elif VARIANT == 4
+  RegisterAction<bit<32>, bit<16>, bit<8>>(last_classified) recent = {
+    void apply(inout bit<32> value, out bit<8> rv) {
+      if (md.now - value < TIMEOUT) { rv = 1; } else { rv = 0; }
+      value = md.now;
+    }
+  };
+  action check() { md.flag = recent.execute(hdr.v.index); }
+#elif VARIANT == 5
+  RegisterAction2<bit<32>, bit<16>, bit<8>, bit<32>>(last_classified) recent = {
+    void apply(inout bit<32> value, out bit<8> rv, out bit<32> rv2) {
+      rv2 = value;
+      if (md.now - value < TIMEOUT) { rv = 1; } else { rv = 0; }
+      value = md.now;
+    }
+  };
+  action check() { md.flag = recent.execute(hdr.v.index, md.last); }
 #endif
   apply {
     set_now();
@@ -81,7 +100,7 @@ control Ingress(inout headers_t hdr, inout metadata_t md, in ingress_intrinsic_m
     check();
     if (md.flag == 1) { hdr.v.recent = 1; }
 #endif
-#if VARIANT == 2
+#if VARIANT == 2 || VARIANT == 5
     hdr.v.last = md.last;
 #endif
     ig_tm_md.ucast_egress_port = ig_intr_md.ingress_port;
