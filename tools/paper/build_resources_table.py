@@ -15,13 +15,13 @@ CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
 
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
-NETCACHE_DIR = PROJECT_DIR / "tofino" / "netcache" / "p4"
-SWITCHAROO_DIR = PROJECT_DIR / "tofino" / "switcharoo" / "p4"
-HYPERLOGLOG_DIR = PROJECT_DIR / "tofino" / "hyperloglog" / "p4"
-SMARTCOOKIE_DIR = PROJECT_DIR / "tofino" / "smartcookie" / "p4"
-META4_DIR = PROJECT_DIR / "tofino" / "meta4" / "p4"
-NETBEACON_DIR = PROJECT_DIR / "tofino" / "netbeacon" / "p4"
-HORUSEYE_DIR = PROJECT_DIR / "tofino" / "horuseye" / "p4"
+NETCACHE_DIR = PROJECT_DIR / "tofino" / "experts" / "netcache" / "p4"
+SWITCHAROO_DIR = PROJECT_DIR / "tofino" / "experts" / "switcharoo" / "p4"
+HYPERLOGLOG_DIR = PROJECT_DIR / "tofino" / "experts" / "hyperloglog" / "p4"
+SMARTCOOKIE_DIR = PROJECT_DIR / "tofino" / "experts" / "smartcookie" / "p4"
+META4_DIR = PROJECT_DIR / "tofino" / "experts" / "meta4" / "p4"
+NETBEACON_DIR = PROJECT_DIR / "tofino" / "experts" / "netbeacon" / "p4"
+HORUSEYE_DIR = PROJECT_DIR / "tofino" / "experts" / "horuseye" / "p4"
 
 TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon", "horuseye"]
 

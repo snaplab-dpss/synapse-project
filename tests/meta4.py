@@ -2,9 +2,9 @@
 """
 meta4: per-domain traffic accounting learned from DNS responses.
 
-Reference: dpdk-nfs/meta4/meta4_main.c, and for the expert tofino/meta4/p4/meta4.p4 with the
-controller tofino/meta4/meta4.py. Both are configured with the same watch list
-(dpdk-nfs/meta4/domains.txt == tofino/meta4/known_domains_v1.txt) and ignored prefix 10.9.0.0/24.
+Reference: dpdk-nfs/meta4/meta4_main.c, and for the expert tofino/experts/meta4/p4/meta4.p4 with the
+controller tofino/experts/meta4/meta4.py. Both are configured with the same watch list
+(dpdk-nfs/meta4/domains.txt == tofino/experts/meta4/known_domains_v1.txt) and ignored prefix 10.9.0.0/24.
 
 Per packet:
   a DNS response (UDP, port 53, QR set) answering a watched name with an A record teaches the
@@ -51,7 +51,7 @@ QTYPE_A = 1
 QTYPE_CNAME = 5
 QCLASS_IN = 1
 
-WATCH_LIST = testbed.PROJECT_DIR / "tofino" / "meta4" / "known_domains_v1.txt"
+WATCH_LIST = testbed.PROJECT_DIR / "tofino" / "experts" / "meta4" / "known_domains_v1.txt"
 BDD_FILE = testbed.PROJECT_DIR / "bdds" / "meta4.bdd"
 QUERIED = "queried"
 PACKETS = "packets"

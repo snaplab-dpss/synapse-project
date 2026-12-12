@@ -40,7 +40,7 @@ estimate to 2.3e61 and made the winner *worse*.
 
 **So the cap is not the lever.** A budget that is only ever enforced by adding a branch cannot
 shrink the plan; it has to be something the score prefers, not something the placer refuses. That
-is the live-state cost term `tofino/exp-compute/GROUND-TRUTH.md` ends on:
+is the live-state cost term `tofino/experiments/compute/GROUND-TRUTH.md` ends on:
 
 > The plan should prefer pass boundaries where few values are live, and nothing in the score
 > expresses that today.

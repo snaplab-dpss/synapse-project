@@ -2,7 +2,7 @@
 """
 netbeacon: in-switch traffic classification. Every IPv4 TCP/UDP packet leaves through the port it
 arrived on, with its class written into the TTL. The class of every packet is checked against the
-Reference below, a model of the classifier built from tofino/netbeacon/entries.json. Every feature
+Reference below, a model of the classifier built from tofino/experts/netbeacon/entries.json. Every feature
 is first turned into "range marks" by a ternary lookup, and a tree is one ternary lookup over the
 marks of its features.
 
@@ -38,7 +38,7 @@ from typing import Optional
 
 from util import *
 
-ENTRIES_FILE = Path(__file__).resolve().parent.parent / "tofino" / "netbeacon" / "entries.json"
+ENTRIES_FILE = Path(__file__).resolve().parent.parent / "tofino" / "experts" / "netbeacon" / "entries.json"
 # The NF names its tree files relative to its own directory.
 CONTROLLER_ARGS = ("--nf-dir", str(Path(__file__).resolve().parent.parent / "dpdk-nfs" / "netbeacon"))
 

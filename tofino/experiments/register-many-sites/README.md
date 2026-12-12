@@ -22,7 +22,7 @@ Takeaways:
 - Logical IDs are counted over all branches of a stage (16 per stage), so exclusive copies of
   the same work do not share them.
 - Selecting the per-branch input into one field and executing once after the branches costs one
-  table, as for hash units (`tofino/exp-compute/hdu8`).
+  table, as for hash units (`tofino/experiments/compute/hdu8`).
 - Which statements share a table is decided by p4c's `midend/actionSynthesis.cpp` and bf-p4c's
   `midend/action_synthesis_policy.h`: consecutive bare statements fold into one table; a direct
   action call, a table apply, an `if` or a nested block (`@in_hash { }`) ends the run.

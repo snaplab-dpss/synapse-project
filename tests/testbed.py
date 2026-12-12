@@ -6,7 +6,7 @@ Runs inside the SDE container (needs $SDE and $SDE_INSTALL) as root:
 
     sudo -E ./testbed.py up --p4 ../synthesized/nat-f40000-c0-unif-hmax-tput.p4 \
                            --controller ../synthesized/nat-f40000-c0-unif-hmax-tput.cpp
-    sudo -E ./testbed.py up --p4 ../tofino/meta4/p4/meta4.p4 --controller ../tofino/meta4/meta4.py
+    sudo -E ./testbed.py up --p4 ../tofino/experts/meta4/p4/meta4.p4 --controller ../tofino/experts/meta4/meta4.py
     sudo -E ./testbed.py status
     sudo -E ./testbed.py down
 

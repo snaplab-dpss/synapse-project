@@ -3,7 +3,7 @@
 
 usage: rebalance.py <in.p4> <out.p4> [cut]
 
-Why. `tofino/exp-compute/GROUND-TRUTH.md` ends on this: "The plan should prefer pass boundaries
+Why. `tofino/experiments/compute/GROUND-TRUTH.md` ends on this: "The plan should prefer pass boundaries
 where few values are live, and nothing in the score expresses that today." This applies that by
 hand, to check the claim before the cost term is built into the search.
 

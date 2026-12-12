@@ -5,7 +5,7 @@
 #include "lib/util/math.h"
 
 // HalfSipHash-2-4 over four 32-bit words, as computed by the SmartCookie switch agent
-// (tofino/smartcookie/p4/smartcookie.p4). The agent omits the standard finalization
+// (tofino/experts/smartcookie/p4/smartcookie.p4). The agent omits the standard finalization
 // constant (v[2] ^= 0xff), so this does too: cookies must match the switch, not the RFC.
 
 #define HALFSIPHASH_CONST_0 0x70736575

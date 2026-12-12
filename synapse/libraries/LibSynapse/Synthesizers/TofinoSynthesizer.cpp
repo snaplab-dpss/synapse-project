@@ -1952,7 +1952,7 @@ code_t TofinoSynthesizer::crc_polynomial_args(const crc32_config_t &poly) {
   // CRCPolynomial<bit<32>>(coeff, reversed, msb, extended, init, xor). A crc32_config_t maps onto
   // TNA's extern as: coeff = normal-form polynomial, reversed = reflected input and output, init
   // and xor as given; msb and extended stay false so that a Hash<bit<W>> is the low W bits of the
-  // 32-bit CRC, exactly what the controllers' software hashers index with (tofino/exp-hash).
+  // 32-bit CRC, exactly what the controllers' software hashers index with (tofino/experiments/crc-polynomials).
   return Transpiler::transpile_literal(poly.coeff, 32, true) + ", " + (poly.reversed ? "true" : "false") + ", false, false, " +
          Transpiler::transpile_literal(poly.init, 32, true) + ", " + Transpiler::transpile_literal(poly.xor_out, 32, true);
 }
@@ -3066,7 +3066,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
   // past a cut keeps its slot into the next pass.
   constexpr int STRIDE = 64;
   // The 32-bit words one gress may write or read in the chain: one PHV group's normal containers
-  // (tofino/exp-compute/README.md, "How many sliced fields fit").
+  // (tofino/experiments/compute/README.md, "How many sliced fields fit").
   constexpr size_t WORD_BUDGET     = 12;
   constexpr size_t MIN_WORD_BUDGET = 8; // Four state words and four temporaries.
   struct value_t {
@@ -3375,7 +3375,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
     // destination becomes unplaceable ("would (conservatively) need to be aligned at the same
     // position in the same container", ActionPhvConstraints::check_and_generate_conditional_
     // constraints). Whether it bites depends on the placement order, so no such pair is made
-    // (tofino/exp-compute/README.md, scy-*-one.p4).
+    // (tofino/experiments/compute/README.md, scy-*-one.p4).
     const auto slot_name = [](bits_t width, size_t index) { return "hdr.st.s" + std::to_string(width) + "_" + std::to_string(index); };
     // The pairs a value's slot takes part in: its sources' slots as the ones it is written from,
     // and, for a value allocated after one of its readers (a path that reuses another's op is
@@ -4493,7 +4493,7 @@ void TofinoSynthesizer::synthesize() {
         continue;
       }
       // Blocks calling different parts of the run, merged by stage: a branch shares stages only
-      // from where it starts (tofino/exp-compute/README.md), so each block is cut at its top-level
+      // from where it starts (tofino/experiments/compute/README.md), so each block is cut at its top-level
       // compute calls, and its pieces and the run's calls go out in the order of the stages the
       // plan placed them at. A piece's stage is its last call's; what follows a block's last call
       // goes after every call of that stage.
@@ -6852,7 +6852,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     // In an action of its own: for a bare assignment in the apply block bf-p4c synthesizes the
     // action itself and then refuses an add of a wide constant in it ("multiple action data
     // parameters", an `ack - 1` in the egress); the same statement in a named
-    // action compiles (tofino/exp-compute/addc2.p4).
+    // action compiles (tofino/experiments/compute/addc2.p4).
     {
       const code_t action_name = base_var.name.substr(base_var.name.rfind('.') + 1) + "_calc";
       coder_t &control         = get(MARKER_INGRESS_CONTROL);
@@ -6886,7 +6886,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   // Bytes that together fill a whole header field are emitted as one assignment. Writing a field
   // byte by byte makes bf-p4c slice its container, and that slicing then propagates into
   // everything computed from the field; on one solution it crashed the compiler outright
-  // (tofino/exp-compute/README.md), and on another it left the ALU unable to write the field
+  // (tofino/experiments/compute/README.md), and on another it left the ALU unable to write the field
   // at all, since an ALU writes whole containers. A field's klee offset 0 is its most significant
   // byte, so an all-constant field folds to a literal and any other one to the bytes concatenated
   // in klee order.
@@ -12364,7 +12364,7 @@ bool TofinoSynthesizer::overwrites_loop_state(const DS_ID &action) const {
 void TofinoSynthesizer::check_state_word_budget() const {
   // The words of a chain sliced by its rotates are one supercluster, and bf-p4c allocates a
   // supercluster inside one container group: on Tofino 2, twelve normal 32-bit containers and four
-  // mocha ones (tofino/exp-compute/README.md, "What a gress's chain may hold"). A state word is
+  // mocha ones (tofino/experiments/compute/README.md, "What a gress's chain may hold"). A state word is
   // written by the ALU or the hash unit and needs a normal container. A packet word an ALU
   // statement reads next to a state word joins the cluster with every 32-bit field of its header,
   // unless each such read shifts or slices it, which leaves the field alone in its slice list; it

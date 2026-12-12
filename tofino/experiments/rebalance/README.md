@@ -1,6 +1,6 @@
 # Cutting the pass where few values are live
 
-**Question.** `tofino/exp-compute/GROUND-TRUTH.md` ends on an unbuilt piece of work:
+**Question.** `tofino/experiments/compute/GROUND-TRUTH.md` ends on an unbuilt piece of work:
 
 > The plan should prefer pass boundaries where few values are live, and nothing in the score
 > expresses that today -- "Memory Usage" in the score is data structure memory, not live state.

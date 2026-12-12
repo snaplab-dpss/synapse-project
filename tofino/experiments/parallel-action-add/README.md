@@ -1,6 +1,6 @@
 # Why `hash.get(a + b + salt)` does not compile, and what does
 
-**Question.** Porting Meta4 (`tofino/meta4`) to bf-p4c 9.13.4, all four of its hash calls are
+**Question.** Porting Meta4 (`tofino/experts/meta4`) to bf-p4c 9.13.4, all four of its hash calls are
 rejected:
 
 ```p4
@@ -10,7 +10,7 @@ hash_1.get(headers.ipv4.src + headers.ipv4.dst + 32w134140211)
 > `error: add: action spanning multiple stages. Operations on operand 2 ($tmp4[0..31]) in action`
 > `toy30 require multiple stages for a single action.`
 
-The sum must be preserved bit-for-bit (the salts are load-bearing — see `tofino/meta4/README.md`),
+The sum must be preserved bit-for-bit (the salts are load-bearing — see `tofino/experts/meta4/README.md`),
 so the question is the minimal rewrite that keeps the hashed value identical.
 
 **Method.** `toy.p4` is one small t2na program with `-DTEST=n` selecting each candidate shape.
@@ -90,7 +90,7 @@ too. This is bf-p4c 9.13.4 enforcing what 9.2.0 (which Meta4 was written against
 
 ## Applied to Meta4
 
-`tofino/meta4/p4/meta4.p4` uses the test-20 + test-22 shape: `set_hash_base_{dns,ip}` writes the
+`tofino/experts/meta4/p4/meta4.p4` uses the test-20 + test-22 shape: `set_hash_base_{dns,ip}` writes the
 address sum into both `ig_md.hash_in_1` and `ig_md.hash_in_2`, `salt_hash_inputs` adds each salt
 in place, and both are called directly from the apply block. The hashes then take a plain field,
 holding exactly the sum that used to be written inline. It costs no resources — with the adds

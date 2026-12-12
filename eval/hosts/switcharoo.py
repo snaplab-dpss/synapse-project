@@ -25,7 +25,7 @@ class Switcharoo(Switch):
         super().__init__(hostname, repo, sde, tofino_version, log_file)
 
     def install(self) -> None:
-        src_in_repo = Path("tofino") / self.app_name / "p4" / f"{self.app_name}.p4"
+        src_in_repo = Path("tofino") / "experts" / self.app_name / "p4" / f"{self.app_name}.p4"
         super().install(src_in_repo)
 
     def launch(self) -> None:
@@ -74,7 +74,7 @@ class SwitcharooController:
         )
 
     def setup(self) -> None:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "experts" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py"
 

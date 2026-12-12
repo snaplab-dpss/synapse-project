@@ -19,10 +19,10 @@ STRAW_TPUT_DATA = DATA_DIR / "tput_gallium_kvs.csv"
 NETCACHE_TPUT_DATA = DATA_DIR / "tput_netcache.csv"
 SWITCHAROO_TPUT_DATA = DATA_DIR / "tput_switcharoo.csv"
 
-NAIVE_RESOURCES_FILE = PROJECT_DIR / "tofino" / "nfs" / "kvstore" / "kvs-naive-resources.txt"
-STRAW_RESOURCES_FILE = PROJECT_DIR / "tofino" / "nfs" / "kvstore" / "kvs-straw-resources.txt"
-NETCACHE_RESOURCES_FILE = PROJECT_DIR / "tofino" / "netcache" / "p4" / "netcache-resources.txt"
-SWITCHAROO_RESOURCES_FILE = PROJECT_DIR / "tofino" / "switcharoo" / "p4" / "switcharoo-resources.txt"
+NAIVE_RESOURCES_FILE = PROJECT_DIR / "tofino" / "motivation" / "kvstore" / "kvs-naive-resources.txt"
+STRAW_RESOURCES_FILE = PROJECT_DIR / "tofino" / "motivation" / "kvstore" / "kvs-straw-resources.txt"
+NETCACHE_RESOURCES_FILE = PROJECT_DIR / "tofino" / "experts" / "netcache" / "p4" / "netcache-resources.txt"
+SWITCHAROO_RESOURCES_FILE = PROJECT_DIR / "tofino" / "experts" / "switcharoo" / "p4" / "switcharoo-resources.txt"
 
 TARGET_NF = "kvs"
 TOTAL_FLOWS = 40_000

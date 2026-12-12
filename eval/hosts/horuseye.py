@@ -22,14 +22,14 @@ class HorusEye(Switch):
         super().__init__(hostname, repo, sde, tofino_version, log_file)
 
     def install(self) -> None:
-        src_in_repo = Path("tofino") / self.app_name / "p4" / f"{self.app_name}.p4"
+        src_in_repo = Path("tofino") / "experts" / self.app_name / "p4" / f"{self.app_name}.p4"
         super().install(src_in_repo)
 
     def launch(self) -> None:
         super().launch(self.app_name)
 
 
-# Runs tofino/horuseye/horuseye.py on the switch: it brings up the ports, installs the whitelist and
+# Runs tofino/experts/horuseye/horuseye.py on the switch: it brings up the ports, installs the whitelist and
 # exits. Nothing runs next to the data plane afterwards.
 class HorusEyeController:
     def __init__(
@@ -72,7 +72,7 @@ class HorusEyeController:
             ]
         )
 
-        self.target_dir = self.repo / "tofino" / self.app_name
+        self.target_dir = self.repo / "tofino" / "experts" / self.app_name
 
     def setup(self) -> None:
         command = self.host.run_command(f"{self.env_vars} ./{self.app_name}.py", dir=self.target_dir)

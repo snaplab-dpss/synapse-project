@@ -11,7 +11,7 @@ namespace sycon {
 // A CRC-32 with one of the configurations in libnf's CRC32_BANK (lib/util/math.h): the same
 // table-driven hasher libnf uses, so the controller and the C NFs index identically, and the
 // configurations synapse emits the P4 CRCPolynomial externs from, so the dataplane does too (a
-// width-W index is the low W bits on both sides; verified in tofino/exp-hash). The default is
+// width-W index is the low W bits on both sides; verified in tofino/experiments/crc-polynomials). The default is
 // entry 0, the IEEE 802.3 CRC-32 (TNA's built-in HashAlgorithm_t.CRC32).
 class CRC32 {
 private:

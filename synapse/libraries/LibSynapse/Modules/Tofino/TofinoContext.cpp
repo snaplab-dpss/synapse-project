@@ -234,7 +234,7 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
       if (name == device) {
         // Nothing waits for the port-to-device table. bf-p4c puts the work a test on the device
         // guards in that table's own stage, in the generated programs and in a toy that isolates
-        // the question (tofino/exp-compute/devdep.p4); charging a stage here cost one at the head
+        // the question (tofino/experiments/compute/devdep.p4); charging a stage here cost one at the head
         // of every hash chain, and every round after it inherited the shift.
         continue;
       }

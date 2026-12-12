@@ -23,7 +23,7 @@ What a switch must do, per IPv4 TCP/UDP packet:
     is inside one of the whitelist's boxes, and abnormal otherwise. The packet that found an
     abnormal burst over is marked.
 
-The whitelist is tofino/horuseye/rules.json: a burst is normal if its total length is under 32,768,
+The whitelist is tofino/experts/horuseye/rules.json: a burst is normal if its total length is under 32,768,
 which 14 real packets stay below. The test makes abnormal bursts with a packet whose IPv4 total
 length field claims more than that.
 
@@ -46,7 +46,7 @@ from typing import Callable, Optional
 from hhh import Crc32
 from util import *
 
-RULES_FILE = Path(__file__).resolve().parent.parent / "tofino" / "horuseye" / "rules.json"
+RULES_FILE = Path(__file__).resolve().parent.parent / "tofino" / "experts" / "horuseye" / "rules.json"
 
 MARK = bytes([0xAB] * 6)
 BURST_PACKETS = 14
@@ -92,7 +92,7 @@ def unknown_hashes(flow: Flow, proto: str) -> Slots:
 
 
 def hand_written_hashes(flow: Flow, proto: str) -> Slots:
-    """The slots tofino/horuseye/p4/horuseye.p4 computes: each end of the flow hashed on its own,
+    """The slots tofino/experts/horuseye/p4/horuseye.p4 computes: each end of the flow hashed on its own,
     the two XORed, with CRC-32 for the first bucket and a CRC-32 that is not reflected for the
     second."""
 

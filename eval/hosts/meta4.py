@@ -22,14 +22,14 @@ class Meta4(Switch):
         super().__init__(hostname, repo, sde, tofino_version, log_file)
 
     def install(self) -> None:
-        src_in_repo = Path("tofino") / self.app_name / "p4" / f"{self.app_name}.p4"
+        src_in_repo = Path("tofino") / "experts" / self.app_name / "p4" / f"{self.app_name}.p4"
         super().install(src_in_repo)
 
     def launch(self) -> None:
         super().launch(self.app_name)
 
 
-# Runs tofino/meta4/meta4.py on the switch: ports up, then the watch list and the client prefix
+# Runs tofino/experts/meta4/meta4.py on the switch: ports up, then the watch list and the client prefix
 # lists from the files next to it.
 class Meta4Controller:
     def __init__(
@@ -73,7 +73,7 @@ class Meta4Controller:
         )
 
     def setup(self) -> None:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "experts" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py"
 

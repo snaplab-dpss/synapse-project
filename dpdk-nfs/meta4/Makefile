@@ -5,7 +5,7 @@ NF_FILES := meta4_main.c config.c state.c session.c
 # The watch list, one name per line in domains.txt. A name's position there is the domain ID its
 # counters are indexed by, and without at least one the NF has nothing to attribute traffic to.
 # These are the exact names from the domain list the Meta4 authors published
-# (tofino/meta4/known_domains_v1.txt) that fit what this parser reads: at most 4 labels of at most
+# (tofino/experts/meta4/known_domains_v1.txt) that fit what this parser reads: at most 4 labels of at most
 # 15 bytes, and no wildcard other than a leading one. A leading "*" label matches any label there,
 # so *.google.com covers www.google.com and the rest of its subdomains without listing them.
 # The traffic generator reads the same file, so every name it emits is one the NF is watching for.

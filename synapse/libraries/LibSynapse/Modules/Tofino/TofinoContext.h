@@ -21,7 +21,7 @@ namespace Tofino {
 // hashes the same packet bytes on two of its paths. Placed twice, the
 // second copy asks the pipeline for its hash-distribution units a second time, and bf-p4c shares
 // those between tables on exclusive branches only when they hash the same field
-// (tofino/exp-compute/hdu*.p4). So an op that computes the same function of the same values as
+// (tofino/experiments/compute/hdu*.p4). So an op that computes the same function of the same values as
 // one already placed reuses that op's action, and the emitter writes its output symbol as the
 // original's: one action, called from both branches, on one set of fields.
 struct compute_key_t {

@@ -54,7 +54,7 @@ ITERATIONS = 3
 # The watch list the C NF is built with, and its copy in the expert's directory. The pktgen on the
 # remote host reads the former; the expert's controller reads the latter; they have to agree.
 NF_DOMAINS_FILE = REPO_DIR / "dpdk-nfs" / "meta4" / "domains.txt"
-EXPERT_DOMAINS_FILE = REPO_DIR / "tofino" / "meta4" / "known_domains_v1.txt"
+EXPERT_DOMAINS_FILE = REPO_DIR / "tofino" / "experts" / "meta4" / "known_domains_v1.txt"
 
 
 class Meta4Throughput(Experiment):

@@ -19,7 +19,7 @@ A sixth, unrelated to this file, fixed the whole hash chain evaluating to zero: 
 What is left is the deparser checksums, which synapse still drops entirely
 (`Ignore.cpp` lists `nf_set_rte_ipv4_udptcp_checksum` among the calls it ignores, and
 `ModifyHeader.cpp` strips the checksum field write). That is work item 4 in
-`tofino/exp-compute/GROUND-TRUTH.md`, and it is not SmartCookie-specific: it is a live
+`tofino/experiments/compute/GROUND-TRUTH.md`, and it is not SmartCookie-specific: it is a live
 correctness bug in shipped solutions, which is why the entry there says nat fails
 `tests/nat.py` on the fast path until `NAT_CHECK_CHECKSUMS=0`.
 
