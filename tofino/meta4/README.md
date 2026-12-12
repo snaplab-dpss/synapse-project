@@ -40,34 +40,6 @@ correction described below.
 - **License:** MIT, Copyright (c) 2021 Jason Kim ([`LICENSE`](LICENSE)),
   preserved unchanged.
 
-## What it is
-
-Meta4 answers "how much traffic did each domain name account for?" entirely in
-the data plane. A controller would have to see every DNS response, so instead
-the switch does the association itself:
-
-| Stage | Structure | What it does |
-|-------|-----------|--------------|
-| A | `known_domain_list` (match-action) | Matches the parsed domain name against the watch list, yielding a domain ID (`dID`) |
-| B | DNS Response Table (registers) | Maps `<client IP, server IP>` → `<dID, timestamp>`, so later data packets can be attributed |
-| C | `dns_total_queried` / `dns_total_missed` | Per-domain DNS response counters, including responses that could not be stored |
-| D | `packet_counts_table` / `byte_counts_table` (egress) | Per-domain packet and byte counters |
-
-**DNS responses** are parsed in the ingress parser (up to four labels of 15
-bytes each, per Table 1 of the paper), matched against the watch list, and if
-known, the `<cIP, sIP>` pair is inserted into the DNS Response Table. **Data
-packets** hash their `<srcIP, dstIP>` pair into the same table; on a hit, the
-domain ID travels to egress in a custom `netassay_hdr` header and increments
-that domain's counters.
-
-The DNS Response Table is the interesting part. It is a **two-stage hash table
-with lazy timeout eviction**: each stage is an independent hash of the address
-pair, and an entry may be overwritten once it has gone untouched for the
-timeout (100 s in the paper; 1 s here, change 9). Insertion tries stage 1, and if that is occupied by a live
-entry, the packet is **resubmitted** to try stage 2 — which is why the program
-carries a `resubmit_data_t` header and a `stage_indicator` bit. Data packets
-that match refresh the timestamp, so active sessions are not evicted.
-
 ## Layout
 
 ```

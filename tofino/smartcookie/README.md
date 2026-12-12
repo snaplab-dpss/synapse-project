@@ -42,32 +42,6 @@ adaptations described below.
   modifications to the P4 data plane (see [Changes vs. upstream](#changes-vs-upstream))
   are made available here under the same license.
 
-## What it is
-
-SmartCookie is a *split-proxy* SYN-flooding defense: a **switch agent** (P4,
-this directory) blocks SYN floods in the data plane, and a **server agent**
-(eBPF, upstream `ebpf/`, not ported) runs on the end host in front of an
-unmodified TCP stack. Only the switch agent is an NF; the server agent is part
-of the environment, like the KVS server behind `netcache`/`switcharoo`.
-
-Per packet, the switch agent:
-
-| From   | Packet                          | Action                                                                 |
-|--------|---------------------------------|------------------------------------------------------------------------|
-| server | UDP to port 5555 (time sync)    | store `switch_time - server_time` in a register; drop                   |
-| server | TCP with ECE set (confirmation) | add the 4-tuple to the bloom filter; drop                               |
-| server | TCP, ECE clear                  | forward to the client (`naive_routing`)                                 |
-| client | TCP SYN                         | cookie = `time ^ HalfSipHash(4-tuple, seq)`; reply SYN-ACK (2 recirculations) |
-| client | TCP non-SYN, bloom hit          | forward to the server                                                   |
-| client | TCP non-SYN, bloom miss         | recompute and verify the cookie; forward tagged (ECE, `seq-1`) or drop (3 recirculations) |
-| any    | non-TCP IPv4                    | `naive_routing`                                                         |
-
-HalfSipHash-2-4 needs 12 rounds of 14 add/rotate/xor operations; each pipeline
-pass (ingress or egress) computes two rounds, carrying the hash state in a
-custom `sip_meta` header between passes. All match-action tables are populated
-with `const entries`; nothing is installed at runtime and no packet ever
-reaches the CPU.
-
 ## Layout
 
 ```
