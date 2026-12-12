@@ -28,12 +28,8 @@ CHOSEN_WORKLOADS = [Key(s=1.2, churn_fpm=c) for c in [0, 1_000, 10_000, 100_000,
 
 # MOCK: these NFs have no throughput sweep yet. Until they do, their panels carry a "MOCK DATA" watermark. Remove an NF
 # from here, and give its solutions their data files, when its sweep lands.
-#  - NetBeacon shows the rates the performance oracle estimates for the synthesized solutions (the testbed's line rate
-#    for the system's, the controller's capacity for Gallium's, whose state is all on the controller), and line rate for
-#    the expert's.
 #  - PRECISION has no solutions yet, so its panel shows no bars.
 MOCK_MPPS = {
-    "NB": {"Gallium": 0, SYSTEM_NAME: 2269, "NetBeacon": 2269},
     "HH": {},
 }
 
@@ -70,7 +66,7 @@ NFS = [
     NF("HLL", DATA_DIR / "tput_gallium_hyperloglog.csv", DATA_DIR / "tput_synapse_hyperloglog.csv", [Solution("BeauCoup", DATA_DIR / "tput_hyperloglog.csv")]),
     NF("SC", DATA_DIR / "tput_gallium_smartcookie.csv", DATA_DIR / "tput_synapse_smartcookie.csv", [Solution("SmartCookie", DATA_DIR / "tput_smartcookie.csv")]),
     NF("M4", DATA_DIR / "tput_gallium_meta4.csv", DATA_DIR / "tput_synapse_meta4.csv", [Solution("Meta4", DATA_DIR / "tput_meta4.csv")]),
-    NF("NB", None, None, [Solution("NetBeacon", None)]),
+    NF("NB", DATA_DIR / "tput_gallium_netbeacon.csv", DATA_DIR / "tput_synapse_netbeacon.csv", [Solution("NetBeacon", DATA_DIR / "tput_netbeacon.csv")]),
     NF("HH", None, None, [Solution("PRECISION", None)]),
 ]
 
