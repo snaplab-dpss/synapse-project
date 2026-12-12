@@ -7,7 +7,7 @@ Args:
   Profile file:       hhh-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -31,7 +31,7 @@ Stateful Implementations:
   1246077374464: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       3 seconds
+  Elapsed time:       6 seconds
   Steps:              56
   Backtracks:         2
   Search space size:  203
@@ -111,6 +111,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 33'856/786'432 B (4.30501%)
 Logical IDs: 7/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 14/128 B (10.9375%)
 Objs: [compute_forward_190,ingress_port_to_nf_dev,vector_register_1249835474944_0,vector_register_1252519837696_0,vector_table_1246077374464_157]
 -------------------------------------

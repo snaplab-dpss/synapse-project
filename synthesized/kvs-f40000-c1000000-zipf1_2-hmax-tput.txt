@@ -7,7 +7,7 @@ Args:
   Profile file:       kvs-f40000-c1000000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::CuckooHashTable
 
 Search Metadata:
-  Elapsed time:       3 seconds
+  Elapsed time:       6 seconds
   Steps:              44
   Backtracks:         0
   Search space size:  155
@@ -118,6 +118,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 16/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 6/128 B (4.6875%)
 Objs: [compute_forward_22,compute_forward_37,compute_forward_46,compute_forward_52,compute_forward_57,compute_rewrite_18,compute_rewrite_33,compute_rewrite_42,compute_rewrite_43,compute_rewrite_44,compute_rewrite_45,compute_rewrite_49,compute_rewrite_50,compute_rewrite_51,cuckoo_hash_table_1249835474944_hash_calc_0,ingress_port_to_nf_dev]
 -------------------------------------
@@ -128,6 +129,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [cuckoo_hash_table_1249835474944_hash_calc_1]
 -------------------------------------
@@ -138,6 +140,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [cuckoo_hash_table_1249835474944_hash_calc_2]
 -------------------------------------
@@ -148,6 +151,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_k_1]
 -------------------------------------
@@ -158,6 +162,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_k_2]
 -------------------------------------
@@ -168,6 +173,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_v_1]
 -------------------------------------
@@ -178,6 +184,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_v_2]
 -------------------------------------
@@ -188,6 +195,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_ts_1]
 -------------------------------------
@@ -198,6 +206,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 32'768/786'432 B (4.16667%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_reg_ts_2]
 -------------------------------------
@@ -208,6 +217,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [cuckoo_hash_table_1249835474944_hash_old_key]
 -------------------------------------
@@ -218,6 +228,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [cuckoo_hash_table_1249835474944_hash_new_key]
 -------------------------------------
@@ -228,6 +239,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [cuckoo_hash_table_1249835474944_hash_old_key_2]
 -------------------------------------
@@ -238,6 +250,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 147'456/786'432 B (18.75%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_swap_transient]
 -------------------------------------
@@ -248,6 +261,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 147'456/786'432 B (18.75%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [cuckoo_hash_table_1249835474944_swapped_transient]
 -------------------------------------
@@ -258,6 +272,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rewrite_48]
 -------------------------------------

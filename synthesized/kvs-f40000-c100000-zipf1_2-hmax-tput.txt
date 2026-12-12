@@ -7,7 +7,7 @@ Args:
   Profile file:       kvs-f40000-c100000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::HHTable
 
 Search Metadata:
-  Elapsed time:       6 seconds
+  Elapsed time:       12 seconds
   Steps:              49
   Backtracks:         0
   Search space size:  171
@@ -118,6 +118,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 3/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 6/128 B (4.6875%)
 Objs: [compute_forward_57,hh_table_1249835474944_table_13,ingress_port_to_nf_dev]
 -------------------------------------
@@ -128,6 +129,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 65'537/786'432 B (8.33346%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 5/128 B (3.90625%)
 Objs: [hh_table_1249835474944_cached_counters,hh_table_1249835474944_packet_sampler]
 -------------------------------------
@@ -138,6 +140,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 573'444/786'432 B (72.9172%)
 Logical IDs: 7/16
 Hash Dist Units: 0/6
+Stateful ALUs: 3/4
 Exact Match Crossbar: 21/128 B (16.4062%)
 Objs: [hh_table_1249835474944_cms_row_0,hh_table_1249835474944_cms_row_1,hh_table_1249835474944_digest,hh_table_1249835474944_hash_calc_0,hh_table_1249835474944_hash_calc_1,hh_table_1249835474944_hash_calc_2,hh_table_1249835474944_hash_calc_3,hh_table_1249835474944_threshold]
 -------------------------------------
@@ -148,6 +151,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 557'056/786'432 B (70.8333%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hh_table_1249835474944_cms_row_2,hh_table_1249835474944_cms_row_3]
 -------------------------------------
@@ -158,6 +162,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
 Logical IDs: 15/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [compute_forward_22,compute_forward_37,compute_forward_46,compute_forward_52,compute_rewrite_18,compute_rewrite_33,compute_rewrite_42,compute_rewrite_43,compute_rewrite_44,compute_rewrite_45,compute_rewrite_49,compute_rewrite_50,compute_rewrite_51,vector_register_1251982962688_0]
 -------------------------------------
@@ -168,6 +173,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rewrite_48]
 -------------------------------------

@@ -163,7 +163,7 @@ digraph G {
 	"16147"[label="[EPNode=16147,BDDNode=168]\nVector Register Modify\n(id=vector_register_1247956430848, obj=1247956430848, max)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"131679"[label="[EPNode=131679,BDDNode=108]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"64905"[label="[EPNode=64905,BDDNode=74]\nVector Register Update\n(id=vector_register_1248493297664, obj=1248493297664)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"131692"[label="[EPNode=131692,BDDNode=108] \n((decision_tree_prediction__94 <= 50) | ((vector_data__96[0] <= 50) & ((unrolled__1 - vector_data__97) < 250000)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
+	"131692"[label="[EPNode=131692,BDDNode=108] \n((decision_tree_prediction__94[0] <= 50) | ((vector_data__96[0] <= 50) & (vector_compare[0] == 1)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
 	"131680"[label="[EPNode=131680,BDDNode=108]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"131681"[label="[EPNode=131681,BDDNode=108]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"131682"[label="[EPNode=131682,BDDNode=108]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];

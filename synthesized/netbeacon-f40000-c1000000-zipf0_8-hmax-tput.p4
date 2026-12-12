@@ -49,9 +49,8 @@ header cpu_h {
   @padding bit<16> align_2;
   bit<32> vector_reg_value0;
   bit<8> vector_reg_value10;
-  @padding bit<24> align_4;
-  bit<64> op_lshr_246_out;
-  bit<32> vector_reg_value12;
+  bit<8> vector_reg_value11;
+  @padding bit<16> align_5;
   bit<32> decision_trees_1240708677632_value;
   bit<32> decision_trees_1240440242176_value;
   bit<32> hll_hash0;
@@ -2313,8 +2312,7 @@ control Ingress(
                             @in_hash { hdr.cpu.time_low = meta.time_low; }
                             hdr.cpu.vector_reg_value0 = meta.vector_reg_value0;
                             hdr.cpu.vector_reg_value10 = meta.vector_reg_value1;
-                            hdr.cpu.op_lshr_246_out = (bit<64>)meta.op_lshr_246_out;
-                            hdr.cpu.vector_reg_value12 = meta.vector_reg_value12;
+                            hdr.cpu.vector_reg_value11 = meta.vector_reg_value11;
                             hdr.cpu.decision_trees_1240708677632_value = decision_trees_1240708677632_value;
                             hdr.cpu.decision_trees_1240440242176_value = decision_trees_1240440242176_value;
                             hdr.cpu.hll_hash0 = hll_hash0;

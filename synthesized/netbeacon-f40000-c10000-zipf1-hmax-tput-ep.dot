@@ -169,7 +169,7 @@ digraph G {
 	"131744"[label="[EPNode=131744,BDDNode=108]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"131747"[label="[EPNode=131747,BDDNode=108] \n!(vector_data__42 == hash__41)",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
 	"131748"[label="[EPNode=131748,BDDNode=108]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
-	"131751"[label="[EPNode=131751,BDDNode=108] \n((decision_tree_prediction__94 <= 50) | ((vector_data__96[0] <= 50) & ((unrolled__1 - vector_data__97) < 250000)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
+	"131751"[label="[EPNode=131751,BDDNode=108] \n((decision_tree_prediction__94[0] <= 50) | ((vector_data__96[0] <= 50) & (vector_compare[0] == 1)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
 	"101231"[label="[EPNode=101231,BDDNode=230]\nVector Register Update\n(id=vector_register_1246077374464, obj=1246077374464)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"131752"[label="[EPNode=131752,BDDNode=108]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"89506"[label="[EPNode=89506,BDDNode=222]\nRecirculate",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];

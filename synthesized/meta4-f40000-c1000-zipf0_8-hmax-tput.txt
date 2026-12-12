@@ -7,7 +7,7 @@ Args:
   Profile file:       meta4-f40000-c1000-zipf0_8.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -34,7 +34,7 @@ Stateful Implementations:
   1247687991296: Tofino::MapTable
 
 Search Metadata:
-  Elapsed time:       131 seconds
+  Elapsed time:       230 seconds
   Steps:              109
   Backtracks:         0
   Search space size:  350
@@ -171,6 +171,7 @@ TCAM: 67'584/67'584 B (100%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 9/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 83/128 B (64.8438%)
 Objs: [compute_forward_127,compute_forward_131,compute_forward_135,compute_forward_152,compute_forward_77,ingress_port_to_nf_dev,lpm_1240977113088,map_table_1247687991296_136,map_table_1247687991296_50]
 -------------------------------------
@@ -181,6 +182,7 @@ TCAM: 67'584/67'584 B (100%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 81/128 B (63.2812%)
 Objs: [compute_forward_66,lpm_1240977113088,map_table_1247687991296_136,map_table_1247687991296_89]
 -------------------------------------
@@ -191,6 +193,7 @@ TCAM: 11'264/67'584 B (16.6667%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 7/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 24/128 B (18.75%)
 Objs: [compute_forward_150,compute_forward_84,dchain_table_1241111330816_110,dchain_table_1241111330816_141,dchain_table_1241111330816_56,lpm_1240306024448,map_table_1247687991296_89]
 -------------------------------------
@@ -201,6 +204,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 303'104/786'432 B (38.5417%)
 Logical IDs: 10/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 8/128 B (6.25%)
 Objs: [compute_forward_117,compute_forward_122,compute_forward_140,compute_forward_55,vector_register_1246614245376_0,vector_register_1248761737216_0]
 -------------------------------------
@@ -211,6 +215,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 8/128 B (6.25%)
 Objs: [vector_register_1248224866304_0,vector_register_1253056708608_0]
 -------------------------------------

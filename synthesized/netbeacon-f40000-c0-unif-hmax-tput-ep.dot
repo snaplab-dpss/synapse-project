@@ -180,7 +180,7 @@ digraph G {
 	"130350"[label="[EPNode=130350,BDDNode=108]\nElse",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"227"[label="[EPNode=227,BDDNode=41]\nHashObj",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"376"[label="[EPNode=376,BDDNode=43] \n(vector_data__42 != hash__41)",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"130348"[label="[EPNode=130348,BDDNode=108] \n((decision_tree_prediction__94 <= 50) | ((vector_data__96[0] <= 50) & ((unrolled__1 - vector_data__97) < 250000)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
+	"130348"[label="[EPNode=130348,BDDNode=108] \n((decision_tree_prediction__94[0] <= 50) | ((vector_data__96[0] <= 50) & (vector_compare[0] == 1)))",shape=ellipse,style="filled,",fillcolor="lightcoral",border=0,];
 	"138439"[label="[EPNode=138439,BDDNode=108]\nDataplaneVectorRegisterUpdate",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"154244"[label="[EPNode=154244,BDDNode=114]\nDataplaneVectorRegisterUpdate",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"104609"[label="[EPNode=104609,BDDNode=92]\nThen",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];

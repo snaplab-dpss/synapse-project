@@ -7,7 +7,7 @@ Args:
   Profile file:       pol-f40000-c100000-zipf0_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -28,7 +28,7 @@ Stateful Implementations:
   1247687987200: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       1 seconds
+  Elapsed time:       2 seconds
   Steps:              58
   Backtracks:         0
   Search space size:  170
@@ -113,6 +113,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 6/128 B (4.6875%)
 Objs: [ingress_port_to_nf_dev,vector_table_1247687987200_137]
 -------------------------------------
@@ -123,6 +124,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [tb_140]
 -------------------------------------
@@ -133,6 +135,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 12/128 B (9.375%)
 Objs: [compute_op_and_188_a,vector_table_1251982962688_159,vector_table_1251982962688_167,vector_table_1251982962688_175]
 -------------------------------------
@@ -143,6 +146,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_forward_165,compute_forward_173,compute_forward_181,compute_op_and_188]
 -------------------------------------
@@ -153,6 +157,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rewrite_162]
 -------------------------------------

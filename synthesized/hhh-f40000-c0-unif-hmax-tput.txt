@@ -7,7 +7,7 @@ Args:
   Profile file:       hhh-f40000-c0-unif.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -35,7 +35,7 @@ Stateful Implementations:
   1246077374464: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       3 seconds
+  Elapsed time:       6 seconds
   Steps:              53
   Backtracks:         0
   Search space size:  250
@@ -115,6 +115,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 312'384/786'432 B (39.7217%)
 Logical IDs: 9/16
 Hash Dist Units: 0/6
+Stateful ALUs: 3/4
 Exact Match Crossbar: 22/128 B (17.1875%)
 Objs: [hash_164,ingress_port_to_nf_dev,vector_register_1247687987200_0,vector_register_1249835474944_0,vector_register_1252519837696_0,vector_table_1246077374464_157]
 -------------------------------------
@@ -125,6 +126,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 3/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [compute_forward_182,compute_forward_190,vector_register_1251982962688_0]
 -------------------------------------
@@ -135,6 +137,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hash_166]
 -------------------------------------
@@ -145,6 +148,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1248761733120_0]
 -------------------------------------
@@ -155,6 +159,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hash_168]
 -------------------------------------
@@ -165,6 +170,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1246614245376_0]
 -------------------------------------
@@ -175,6 +181,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hash_170]
 -------------------------------------
@@ -185,6 +192,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1253056708608_0]
 -------------------------------------
@@ -195,6 +203,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hash_172]
 -------------------------------------
@@ -205,6 +214,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1250909220864_0]
 -------------------------------------
@@ -215,6 +225,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [hash_174]
 -------------------------------------
@@ -225,6 +236,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 20'480/786'432 B (2.60417%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1248224862208_0]
 -------------------------------------

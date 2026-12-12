@@ -7,7 +7,7 @@ Args:
   Profile file:       smartcookie-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -23,7 +23,7 @@ Stateful Implementations:
   1249835474944: Tofino::BloomFilter
 
 Search Metadata:
-  Elapsed time:       164 seconds
+  Elapsed time:       293 seconds
   Steps:              490
   Backtracks:         1
   Search space size:  2'489
@@ -506,6 +506,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 163'844/786'432 B (20.8338%)
 Logical IDs: 15/16
 Hash Dist Units: 2/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 21/128 B (16.4062%)
 Objs: [bf_1249835474944_hash_0,bf_1249835474944_row_0,compute_forward_192,compute_forward_209,compute_forward_221,compute_forward_225,compute_forward_228,compute_forward_9,compute_op_lshr_457,ingress_port_to_nf_dev,vector_register_1247687987200_0]
 -------------------------------------
@@ -516,6 +517,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 147'456/786'432 B (18.75%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 15/128 B (11.7188%)
 Objs: [bf_1249835474944_hash_1,bf_1249835474944_row_1]
 -------------------------------------
@@ -526,6 +528,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 3/16
 Hash Dist Units: 4/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_forward_103,compute_rotate_left_107,compute_rotate_left_108_x]
 -------------------------------------
@@ -536,6 +539,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_108]
 -------------------------------------
@@ -546,6 +550,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 2/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_110]
 -------------------------------------
@@ -556,6 +561,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 2/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_111]
 -------------------------------------
@@ -566,6 +572,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_112]
 -------------------------------------
@@ -576,6 +583,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 2/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_113]
 -------------------------------------
@@ -586,6 +594,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_115]
 -------------------------------------
@@ -596,6 +605,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 2/16
 Hash Dist Units: 4/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_116,compute_rotate_left_117]
 -------------------------------------
@@ -606,6 +616,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rotate_left_118]
 -------------------------------------

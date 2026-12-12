@@ -1,0 +1,213 @@
+===================== Synapse Report ====================
+Args:
+  Input BDD file:     horuseye.bdd
+  Name:               horuseye-f40000-c1000000-zipf0_6-hmax-tput
+  Targets config:     tofino2.toml
+  Heuristic:          max-tput
+  Profile file:       horuseye-f40000-c1000000-zipf0_6.json
+  Seed:               0
+  Targets:
+    Tofino (64 modules)
+    Ctrl (122 modules)
+    x86 (33 modules)
+  No reorder:         0
+  Not greedy:         0
+
+Winner:
+  Score: <0,2'250'000'000,61,-8,-31'203'520,0>
+  Tput: 1.58 Tbps (2.25 Gpps)
+  Spec: 1.58 Tbps (2.25 Gpps)
+  Recirculations: 0
+  BDD Progress: 61 / 61
+  Stages: 8
+  Memory Usage: 31203520 bits
+
+Stateful Implementations:
+  1240708677632: Tofino::LPM
+  1240373133312: Tofino::LPM
+  1251982962688: Tofino::VectorRegister
+  1253056708608: Tofino::VectorRegister
+  1246614245376: Tofino::VectorRegister
+  1247687987200: Tofino::VectorRegister
+  1248761733120: Tofino::VectorRegister
+  1249835474944: Tofino::VectorRegister
+
+Search Metadata:
+  Elapsed time:       4 seconds
+  Steps:              61
+  Backtracks:         0
+  Search space size:  196
+  Unfinished EPs:     135
+  Finished EPs:       1
+  Avg BDD size:       61
+  Branching factor:   2
+  Design space:       10^30
+  Avg children per node:
+    Node 95: 2
+    Node 93: 2
+    Node 94: 3
+    Node 92: 4
+    Node 99: 2
+    Node 91: 4
+    Node 121: 2
+    Node 119: 2
+    Node 98: 3
+    Node 77: 0
+    Node 112: 3
+    Node 105: 4
+    Node 76: 3
+    Node 111: 4
+    Node 104: 4
+    Node 75: 3
+    Node 110: 0
+    Node 103: 0
+    Node 74: 0
+    Node 102: 3
+    Node 73: 5
+    Node 131: 4
+    Node 72: 0
+    Node 64: 2
+    Node 123: 3
+    Node 65: 3
+    Node 124: 3
+    Node 101: 3
+    Node 130: 2
+    Node 71: 3
+    Node 66: 3
+    Node 125: 2
+    Node 67: 3
+    Node 126: 3
+    Node 68: 3
+    Node 127: 3
+    Node 69: 4
+    Node 128: 2
+    Node 70: 4
+    Node 129: 3
+    Node 100: 0
+    Node 84: 0
+    Node 106: 4
+    Node 113: 4
+    Node 78: 4
+    Node 85: 6
+    Node 107: 3
+    Node 114: 3
+    Node 122: 3
+    Node 79: 3
+    Node 86: 4
+    Node 108: 3
+    Node 115: 4
+    Node 80: 3
+    Node 87: 4
+    Node 109: 2
+    Node 116: 4
+    Node 81: 3
+    Node 88: 3
+    Node 96: 3
+    Node 117: 4
+    Node 82: 3
+    Node 89: 4
+    Node 97: 3
+    Node 118: 4
+    Node 120: 3
+    Node 83: 2
+    Node 90: 4
+
+Global Stats:
+  Num phase 1 speculations: 10'665 (100%)
+  Num phase 2 speculations: 95 (0.890764%)
+  Num speculated modules:   155'004
+  Num EPs generated:        196
+
+Switch placement:
+
+====================== TNA Pipeline ======================
+-------------------------------------
+Stage 0
+SRAM: 432/1'310'720 B (0.032959%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 2/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 15/128 B (11.7188%)
+Objs: [hash_69,ingress_port_to_nf_dev]
+-------------------------------------
+-------------------------------------
+Stage 1
+SRAM: 557'056/1'310'720 B (42.5%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 557'056/786'432 B (70.8333%)
+Logical IDs: 3/16
+Hash Dist Units: 0/6
+Stateful ALUs: 2/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [vector_register_1249835474944_0]
+-------------------------------------
+-------------------------------------
+Stage 2
+SRAM: 278'528/1'310'720 B (21.25%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 278'528/786'432 B (35.4167%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [compute_op_lshr_131,vector_register_1247687987200_0]
+-------------------------------------
+-------------------------------------
+Stage 3
+SRAM: 557'056/1'310'720 B (42.5%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 557'056/786'432 B (70.8333%)
+Logical IDs: 6/16
+Hash Dist Units: 0/6
+Stateful ALUs: 2/4
+Exact Match Crossbar: 8/128 B (6.25%)
+Objs: [compute_forward_109,compute_forward_125,vector_register_1248761733120_0,vector_register_1251982962688_0]
+-------------------------------------
+-------------------------------------
+Stage 4
+SRAM: 278'528/1'310'720 B (21.25%)
+TCAM: 308/67'584 B (0.455729%)
+MapRAM: 278'528/786'432 B (35.4167%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 13/128 B (10.1562%)
+Objs: [lpm_1240708677632,vector_register_1246614245376_0]
+-------------------------------------
+-------------------------------------
+Stage 5
+SRAM: 278'528/1'310'720 B (21.25%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 278'528/786'432 B (35.4167%)
+Logical IDs: 7/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [compute_forward_119,compute_forward_121,compute_forward_83,compute_forward_99,compute_rewrite_118,vector_register_1253056708608_0]
+-------------------------------------
+-------------------------------------
+Stage 6
+SRAM: 0/1'310'720 B (0%)
+TCAM: 308/67'584 B (0.455729%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 9/128 B (7.03125%)
+Objs: [lpm_1240373133312]
+-------------------------------------
+-------------------------------------
+Stage 7
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_93,compute_forward_95,compute_rewrite_92]
+-------------------------------------
+==========================================================
+========================================================

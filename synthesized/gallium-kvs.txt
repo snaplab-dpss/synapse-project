@@ -7,7 +7,7 @@ Args:
   Profile file:       kvs-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -24,7 +24,7 @@ Stateful Implementations:
   1249835474944: Tofino::GuardedMapTable
 
 Search Metadata:
-  Elapsed time:       6 seconds
+  Elapsed time:       11 seconds
   Steps:              65
   Backtracks:         0
   Search space size:  189
@@ -119,6 +119,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 16'385/786'432 B (2.08346%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 7/128 B (5.46875%)
 Objs: [compute_forward_57,guarded_map_table_1249835474944_13,guarded_map_table_1249835474944_guard,ingress_port_to_nf_dev]
 -------------------------------------
@@ -129,6 +130,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 14/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [compute_forward_131,compute_forward_37,compute_forward_46,compute_forward_52,compute_rewrite_127,compute_rewrite_33,compute_rewrite_42,compute_rewrite_43,compute_rewrite_44,compute_rewrite_45,compute_rewrite_49,compute_rewrite_50,compute_rewrite_51,dchain_table_1240708677632_38]
 -------------------------------------
@@ -139,6 +141,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1251982962688_0]
 -------------------------------------
@@ -149,6 +152,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_rewrite_48]
 -------------------------------------

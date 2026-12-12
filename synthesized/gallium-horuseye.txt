@@ -1,0 +1,132 @@
+===================== Synapse Report ====================
+Args:
+  Input BDD file:     horuseye.bdd
+  Name:               gallium-horuseye
+  Targets config:     tofino2.toml
+  Heuristic:          gallium
+  Profile file:       horuseye-f40000-c10000-zipf1_2.json
+  Seed:               0
+  Targets:
+    Tofino (64 modules)
+    Ctrl (122 modules)
+    x86 (33 modules)
+  No reorder:         0
+  Not greedy:         0
+
+Winner:
+  Score: <0,0,0,0,12,68>
+  Tput: 70.40 Kbps (100.00 pps)
+  Spec: 0.00 bps (0.00 pps)
+
+Stateful Implementations:
+  1240708677632: Controller::LPM
+  1240373133312: Controller::LPM
+  1251982962688: Controller::Vector
+  1253056708608: Controller::Vector
+  1246614245376: Controller::Vector
+  1247687987200: Controller::Vector
+  1248761733120: Controller::Vector
+  1249835474944: Controller::Vector
+
+Search Metadata:
+  Elapsed time:       2 seconds
+  Steps:              69
+  Backtracks:         0
+  Search space size:  106
+  Unfinished EPs:     37
+  Finished EPs:       1
+  Avg BDD size:       68
+  Branching factor:   1
+  Design space:       10^5
+  Avg children per node:
+    Node 95: 0
+    Node 93: 0
+    Node 94: 0
+    Node 92: 0
+    Node 99: 0
+    Node 91: 0
+    Node 121: 0
+    Node 119: 0
+    Node 98: 0
+    Node 77: 0
+    Node 112: 0
+    Node 105: 0
+    Node 76: 0
+    Node 111: 0
+    Node 104: 0
+    Node 75: 0
+    Node 110: 0
+    Node 103: 0
+    Node 74: 0
+    Node 102: 0
+    Node 73: 0
+    Node 131: 0
+    Node 72: 0
+    Node 64: 2
+    Node 123: 0
+    Node 65: 3
+    Node 124: 0
+    Node 101: 0
+    Node 130: 2
+    Node 71: 0
+    Node 66: 3
+    Node 125: 0
+    Node 67: 3
+    Node 126: 3
+    Node 68: 3
+    Node 127: 3
+    Node 69: 4
+    Node 128: 3
+    Node 70: 4
+    Node 129: 3
+    Node 100: 0
+    Node 84: 0
+    Node 106: 0
+    Node 113: 0
+    Node 78: 0
+    Node 85: 0
+    Node 107: 0
+    Node 114: 0
+    Node 122: 0
+    Node 79: 0
+    Node 86: 0
+    Node 108: 0
+    Node 115: 0
+    Node 80: 0
+    Node 87: 0
+    Node 109: 0
+    Node 116: 0
+    Node 81: 0
+    Node 88: 0
+    Node 96: 0
+    Node 117: 0
+    Node 82: 0
+    Node 89: 0
+    Node 97: 0
+    Node 118: 0
+    Node 120: 0
+    Node 83: 0
+    Node 90: 0
+
+Global Stats:
+  Num phase 1 speculations: 4'146 (100%)
+  Num phase 2 speculations: 48 (1.15774%)
+  Num speculated modules:   61'334
+  Num EPs generated:        106
+
+Switch placement:
+
+====================== TNA Pipeline ======================
+-------------------------------------
+Stage 0
+SRAM: 432/1'310'720 B (0.032959%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 2/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 15/128 B (11.7188%)
+Objs: [hash_69,ingress_port_to_nf_dev]
+-------------------------------------
+==========================================================
+========================================================

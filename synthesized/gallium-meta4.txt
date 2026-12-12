@@ -7,7 +7,7 @@ Args:
   Profile file:       meta4-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -30,7 +30,7 @@ Stateful Implementations:
   1247687991296: Tofino::GuardedMapTable
 
 Search Metadata:
-  Elapsed time:       143 seconds
+  Elapsed time:       255 seconds
   Steps:              117
   Backtracks:         0
   Search space size:  374
@@ -174,6 +174,7 @@ TCAM: 67'584/67'584 B (100%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 9/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 83/128 B (64.8438%)
 Objs: [compute_forward_127,compute_forward_131,compute_forward_135,compute_forward_152,compute_forward_77,guarded_map_table_1247687991296_136,guarded_map_table_1247687991296_50,ingress_port_to_nf_dev,lpm_1240977113088]
 -------------------------------------
@@ -184,6 +185,7 @@ TCAM: 67'584/67'584 B (100%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 3/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 81/128 B (63.2812%)
 Objs: [guarded_map_table_1247687991296_136,guarded_map_table_1247687991296_89,lpm_1240977113088]
 -------------------------------------
@@ -194,6 +196,7 @@ TCAM: 11'264/67'584 B (16.6667%)
 MapRAM: 16'385/786'432 B (2.08346%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
+Stateful ALUs: 1/4
 Exact Match Crossbar: 13/128 B (10.1562%)
 Objs: [compute_forward_84,guarded_map_table_1247687991296_89,guarded_map_table_1247687991296_guard,lpm_1240306024448]
 -------------------------------------
@@ -204,6 +207,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 327'680/786'432 B (41.6667%)
 Logical IDs: 15/16
 Hash Dist Units: 0/6
+Stateful ALUs: 3/4
 Exact Match Crossbar: 12/128 B (9.375%)
 Objs: [compute_forward_117,compute_forward_122,compute_forward_140,compute_forward_150,compute_forward_266,compute_forward_55,compute_forward_66,vector_register_1246614245376_0,vector_register_1248761737216_0,vector_register_1250909216768_0]
 -------------------------------------
@@ -214,6 +218,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
 Logical IDs: 7/16
 Hash Dist Units: 0/6
+Stateful ALUs: 2/4
 Exact Match Crossbar: 20/128 B (15.625%)
 Objs: [dchain_table_1241111330816_110,dchain_table_1241111330816_141,dchain_table_1241111330816_56,vector_register_1248224866304_0,vector_register_1253056708608_0]
 -------------------------------------

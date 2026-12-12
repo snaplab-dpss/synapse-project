@@ -5,10 +5,10 @@
     "num_phase1_speculations": 208421,
     "num_phase2_speculations": 1982,
     "num_speculated_modules": 3421916,
-    "time_per_instantiation_us": 514,
-    "time_per_speculation_us": 62,
-    "total_time_spent_generating_execution_plans_us": 1575686,
-    "total_time_spent_speculating_us": 213169679
+    "time_per_instantiation_us": 613,
+    "time_per_speculation_us": 80,
+    "total_time_spent_generating_execution_plans_us": 1880914,
+    "total_time_spent_speculating_us": 276757929
   },
   "heuristic": {
     "meta": [
@@ -2045,7 +2045,7 @@
     ],
     "backtracks": 4,
     "branching_factor": 6.629385964912281,
-    "elapsed_time_seconds": 246,
+    "elapsed_time_seconds": 319,
     "finished_eps": 1,
     "log10_design_space": 352,
     "ss_size": 3064,

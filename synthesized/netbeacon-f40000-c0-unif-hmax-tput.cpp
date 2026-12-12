@@ -217,9 +217,8 @@ struct cpu_hdr_extra_t {
   u8 align_2[2];
   u32 vector_data__42;
   u8 vector_data__96;
-  u8 align_4[3];
-  u64 unrolled__1;
-  u32 vector_data__97;
+  u8 vector_compare;
+  u8 align_5[2];
   u32 decision_tree_prediction__94;
   u32 decision_tree_prediction__95;
   u32 hash__41;
@@ -291,7 +290,7 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
         // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
         // EP node  130348
         // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
-        if (((bswap32(cpu_hdr_extra->decision_tree_prediction__94)) <= (50)) | ((((u8)(cpu_hdr_extra->vector_data__96)) <= (50)) & (((bswap64(cpu_hdr_extra->unrolled__1) & 0xffffffffull) - (bswap32(cpu_hdr_extra->vector_data__97))) < (250000)))) {
+        if ((((u8)(bswap32(cpu_hdr_extra->decision_tree_prediction__94) & 0xffull)) <= (50)) | ((((u8)(cpu_hdr_extra->vector_data__96)) <= (50)) & ((cpu_hdr_extra->vector_compare) == (1)))) {
           // EP node  130349
           // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
           // EP node  130351

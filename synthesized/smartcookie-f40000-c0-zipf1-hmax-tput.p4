@@ -59,8 +59,8 @@ header recirc_h {
 
 // The computed values' home: slots reused by live range. A real header -- valid from the start,
 // carried with the packet across every pass, dropped where it leaves -- so its fields are exact
-// containers: the allocator then keeps each one's slices in one container, as it does for the
-// ground truth's recirc_state, instead of spreading them and running out of PHV sources.
+// containers: the allocator then keeps each one's slices in one container, instead of
+// spreading them and running out of PHV sources.
 header state_h {
   bit<32> s32_1;
   bit<32> s32_2;

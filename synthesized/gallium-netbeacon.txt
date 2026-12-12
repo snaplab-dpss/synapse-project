@@ -7,7 +7,7 @@ Args:
   Profile file:       netbeacon-f40000-c10000-zipf1_2.json
   Seed:               0
   Targets:
-    Tofino (62 modules)
+    Tofino (64 modules)
     Ctrl (122 modules)
     x86 (33 modules)
   No reorder:         0
@@ -43,7 +43,7 @@ Stateful Implementations:
   1252251402240: Controller::Vector
 
 Search Metadata:
-  Elapsed time:       37 seconds
+  Elapsed time:       68 seconds
   Steps:              241
   Backtracks:         0
   Search space size:  770
@@ -310,6 +310,7 @@ TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
+Stateful ALUs: 0/4
 Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [ingress_port_to_nf_dev]
 -------------------------------------
