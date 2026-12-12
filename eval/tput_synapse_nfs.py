@@ -10,7 +10,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.progress import Progress
 
-from typing import Optional, Callable
+from typing import Optional, Callable, Union
 
 from experiments.tput import ThroughputHosts
 from experiments.experiment import Experiment, ExperimentTracker
@@ -458,7 +458,7 @@ NFS = [
 ]
 
 
-def controller_args(config: dict, nf: SynapseNF) -> list[tuple[str, str]]:
+def controller_args(config: dict, nf: SynapseNF) -> list[tuple[str, Union[str, int, float]]]:
     return [("--nf-dir", str(Path(config["repo"]["switch_dut"]) / nf.nf_dir))] if nf.nf_dir else []
 
 
@@ -482,7 +482,7 @@ class SynapseThroughput(Experiment):
         # Synapse
         p4_src_in_repo: Path,
         controller_src_in_repo: Path,
-        controller_args: list[tuple[str, str]],
+        controller_args: list[tuple[str, Union[str, int, float]]],
         dut_ports: list[int],
         # Pktgen
         total_flows: int,
