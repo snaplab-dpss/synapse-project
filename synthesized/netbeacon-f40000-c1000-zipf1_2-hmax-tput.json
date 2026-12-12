@@ -1,14 +1,14 @@
 {
   "bdd": "netbeacon.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 1312,
-    "num_phase1_speculations": 947317,
-    "num_phase2_speculations": 2904,
-    "num_speculated_modules": 16974185,
-    "time_per_instantiation_us": 373,
+    "num_execution_plans_generated": 1311,
+    "num_phase1_speculations": 952511,
+    "num_phase2_speculations": 2920,
+    "num_speculated_modules": 17046081,
+    "time_per_instantiation_us": 473,
     "time_per_speculation_us": 17,
-    "total_time_spent_generating_execution_plans_us": 490447,
-    "total_time_spent_speculating_us": 300121792
+    "total_time_spent_generating_execution_plans_us": 620745,
+    "total_time_spent_speculating_us": 295081390
   },
   "heuristic": {
     "meta": [
@@ -21,7 +21,7 @@
         "name": "Spec"
       },
       {
-        "description": "10",
+        "description": "9",
         "name": "Recirculations"
       },
       {
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "16",
+        "description": "15",
         "name": "Stages"
       },
       {
@@ -41,9 +41,9 @@
       0,
       2250000000,
       239,
-      -16,
+      -15,
       -37246560,
-      -10
+      -9
     ]
   },
   "implementations": [
@@ -434,7 +434,7 @@
         "node_id": 206
       },
       {
-        "avg": 12.0,
+        "avg": 11.0,
         "node_id": 199
       },
       {
@@ -542,7 +542,7 @@
         "node_id": 260
       },
       {
-        "avg": 14.0,
+        "avg": 13.0,
         "node_id": 258
       },
       {
@@ -978,7 +978,7 @@
         "node_id": 161
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 154
       },
       {
@@ -1054,7 +1054,7 @@
         "node_id": 173
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 146
       },
       {
@@ -1066,7 +1066,7 @@
         "node_id": 134
       },
       {
-        "avg": 3.5,
+        "avg": 6.0,
         "node_id": 141
       },
       {
@@ -1106,7 +1106,7 @@
         "node_id": 100
       },
       {
-        "avg": 2.0,
+        "avg": 3.0,
         "node_id": 108
       },
       {
@@ -1126,11 +1126,11 @@
         "node_id": 62
       },
       {
-        "avg": 4.0,
+        "avg": 15.0,
         "node_id": 101
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 109
       },
       {
@@ -1146,15 +1146,15 @@
         "node_id": 55
       },
       {
-        "avg": 2.0,
+        "avg": 3.0,
         "node_id": 63
       },
       {
-        "avg": 4.0,
+        "avg": 15.0,
         "node_id": 102
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 110
       },
       {
@@ -1222,7 +1222,7 @@
         "node_id": 67
       },
       {
-        "avg": 14.0,
+        "avg": 13.0,
         "node_id": 106
       },
       {
@@ -1234,7 +1234,7 @@
         "node_id": 68
       },
       {
-        "avg": 3.0,
+        "avg": 2.0,
         "node_id": 69
       },
       {
@@ -1254,14 +1254,14 @@
         "node_id": 73
       }
     ],
-    "backtracks": 7,
-    "branching_factor": 4.808333333333334,
-    "elapsed_time_seconds": 416,
+    "backtracks": 4,
+    "branching_factor": 4.927083333333333,
+    "elapsed_time_seconds": 408,
     "finished_eps": 1,
-    "log10_design_space": 137,
-    "ss_size": 1312,
-    "steps": 255,
-    "unfinished_eps": 1057
+    "log10_design_space": 140,
+    "ss_size": 1311,
+    "steps": 252,
+    "unfinished_eps": 1059
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

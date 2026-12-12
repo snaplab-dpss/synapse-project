@@ -30,7 +30,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       19 seconds
+  Elapsed time:       17 seconds
   Steps:              69
   Backtracks:         0
   Search space size:  217
@@ -119,9 +119,9 @@ Search Metadata:
     Node 154: 2
 
 Global Stats:
-  Num phase 1 speculations: 16'469 (100%)
-  Num phase 2 speculations: 207 (1.25691%)
-  Num speculated modules:   186'264
+  Num phase 1 speculations: 16'030 (100%)
+  Num phase 2 speculations: 206 (1.28509%)
+  Num speculated modules:   184'096
   Num EPs generated:        217
 
 Switch placement:

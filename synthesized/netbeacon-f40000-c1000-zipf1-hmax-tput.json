@@ -1,14 +1,14 @@
 {
   "bdd": "netbeacon.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 1312,
-    "num_phase1_speculations": 902981,
-    "num_phase2_speculations": 2701,
-    "num_speculated_modules": 16288886,
-    "time_per_instantiation_us": 810,
-    "time_per_speculation_us": 30,
-    "total_time_spent_generating_execution_plans_us": 1063795,
-    "total_time_spent_speculating_us": 497212573
+    "num_execution_plans_generated": 1311,
+    "num_phase1_speculations": 907637,
+    "num_phase2_speculations": 2717,
+    "num_speculated_modules": 16368972,
+    "time_per_instantiation_us": 460,
+    "time_per_speculation_us": 17,
+    "total_time_spent_generating_execution_plans_us": 603288,
+    "total_time_spent_speculating_us": 282465838
   },
   "heuristic": {
     "meta": [
@@ -21,7 +21,7 @@
         "name": "Spec"
       },
       {
-        "description": "10",
+        "description": "9",
         "name": "Recirculations"
       },
       {
@@ -29,7 +29,7 @@
         "name": "BDD Progress"
       },
       {
-        "description": "16",
+        "description": "15",
         "name": "Stages"
       },
       {
@@ -41,9 +41,9 @@
       0,
       2250000000,
       239,
-      -16,
+      -15,
       -37246560,
-      -10
+      -9
     ]
   },
   "implementations": [
@@ -978,7 +978,7 @@
         "node_id": 161
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 154
       },
       {
@@ -1054,7 +1054,7 @@
         "node_id": 173
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 146
       },
       {
@@ -1066,7 +1066,7 @@
         "node_id": 134
       },
       {
-        "avg": 3.5,
+        "avg": 6.0,
         "node_id": 141
       },
       {
@@ -1254,14 +1254,14 @@
         "node_id": 73
       }
     ],
-    "backtracks": 7,
-    "branching_factor": 4.808333333333334,
-    "elapsed_time_seconds": 676,
+    "backtracks": 5,
+    "branching_factor": 4.827083333333333,
+    "elapsed_time_seconds": 393,
     "finished_eps": 1,
     "log10_design_space": 137,
-    "ss_size": 1312,
-    "steps": 255,
-    "unfinished_eps": 1057
+    "ss_size": 1311,
+    "steps": 253,
+    "unfinished_eps": 1058
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

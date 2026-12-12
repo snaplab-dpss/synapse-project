@@ -27,7 +27,7 @@ Stateful Implementations:
   1249835474944: Tofino::BloomFilter
 
 Search Metadata:
-  Elapsed time:       231 seconds
+  Elapsed time:       210 seconds
   Steps:              470
   Backtracks:         4
   Search space size:  3'064

@@ -135,25 +135,25 @@ Objs: [hh_table_1249835474944_cached_counters,hh_table_1249835474944_packet_samp
 -------------------------------------
 -------------------------------------
 Stage 2
-SRAM: 68'612/1'310'720 B (5.23468%)
+SRAM: 69'632/1'310'720 B (5.3125%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 68'612/786'432 B (8.72447%)
+MapRAM: 69'632/786'432 B (8.85417%)
 Logical IDs: 8/16
 Hash Dist Units: 0/6
 Stateful ALUs: 4/4
 Exact Match Crossbar: 20/128 B (15.625%)
-Objs: [hh_table_1249835474944_cms_row_0,hh_table_1249835474944_cms_row_1,hh_table_1249835474944_cms_row_2,hh_table_1249835474944_digest,hh_table_1249835474944_hash_calc_0,hh_table_1249835474944_hash_calc_1,hh_table_1249835474944_hash_calc_2,hh_table_1249835474944_hash_calc_3,hh_table_1249835474944_threshold]
+Objs: [hh_table_1249835474944_cms_row_0,hh_table_1249835474944_cms_row_1,hh_table_1249835474944_cms_row_2,hh_table_1249835474944_cms_row_3,hh_table_1249835474944_digest,hh_table_1249835474944_hash_calc_0,hh_table_1249835474944_hash_calc_1,hh_table_1249835474944_hash_calc_2,hh_table_1249835474944_hash_calc_3]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 17'408/1'310'720 B (1.32812%)
+SRAM: 16'388/1'310'720 B (1.25031%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 17'408/786'432 B (2.21354%)
+MapRAM: 16'388/786'432 B (2.08384%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
 Exact Match Crossbar: 1/128 B (0.78125%)
-Objs: [hh_table_1249835474944_cms_row_3]
+Objs: [hh_table_1249835474944_threshold]
 -------------------------------------
 -------------------------------------
 Stage 4

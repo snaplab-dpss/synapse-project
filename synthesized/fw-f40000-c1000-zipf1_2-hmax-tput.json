@@ -2,13 +2,13 @@
   "bdd": "fw.bdd",
   "global_stats": {
     "num_execution_plans_generated": 154,
-    "num_phase1_speculations": 11262,
+    "num_phase1_speculations": 11157,
     "num_phase2_speculations": 227,
-    "num_speculated_modules": 122094,
-    "time_per_instantiation_us": 763,
-    "time_per_speculation_us": 132,
-    "total_time_spent_generating_execution_plans_us": 117598,
-    "total_time_spent_speculating_us": 16197479
+    "num_speculated_modules": 121264,
+    "time_per_instantiation_us": 697,
+    "time_per_speculation_us": 128,
+    "total_time_spent_generating_execution_plans_us": 107488,
+    "total_time_spent_speculating_us": 15568861
   },
   "heuristic": {
     "meta": [
@@ -436,7 +436,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 2.981132075471698,
-    "elapsed_time_seconds": 17,
+    "elapsed_time_seconds": 16,
     "finished_eps": 1,
     "log10_design_space": 17,
     "ss_size": 154,

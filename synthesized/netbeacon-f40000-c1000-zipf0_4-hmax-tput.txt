@@ -47,7 +47,7 @@ Stateful Implementations:
   1252251402240: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       432 seconds
+  Elapsed time:       513 seconds
   Steps:              253
   Backtracks:         5
   Search space size:  1'311

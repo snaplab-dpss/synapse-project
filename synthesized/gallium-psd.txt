@@ -27,7 +27,7 @@ Stateful Implementations:
   1246614245376: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       22 seconds
+  Elapsed time:       18 seconds
   Steps:              75
   Backtracks:         0
   Search space size:  190

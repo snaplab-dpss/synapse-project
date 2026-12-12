@@ -34,7 +34,7 @@ Stateful Implementations:
   1247687991296: Tofino::FCFSCachedTable
 
 Search Metadata:
-  Elapsed time:       265 seconds
+  Elapsed time:       211 seconds
   Steps:              114
   Backtracks:         0
   Search space size:  367
@@ -173,9 +173,9 @@ Search Metadata:
     Node 62: 3
 
 Global Stats:
-  Num phase 1 speculations: 95'242 (100%)
-  Num phase 2 speculations: 1'267 (1.3303%)
-  Num speculated modules:   1'326'683
+  Num phase 1 speculations: 95'296 (100%)
+  Num phase 2 speculations: 1'267 (1.32954%)
+  Num speculated modules:   1'327'331
   Num EPs generated:        367
 
 Switch placement:

@@ -5,10 +5,10 @@
     "num_phase1_speculations": 27714,
     "num_phase2_speculations": 393,
     "num_speculated_modules": 236811,
-    "time_per_instantiation_us": 182,
+    "time_per_instantiation_us": 185,
     "time_per_speculation_us": 17,
-    "total_time_spent_generating_execution_plans_us": 45654,
-    "total_time_spent_speculating_us": 4225894
+    "total_time_spent_generating_execution_plans_us": 46391,
+    "total_time_spent_speculating_us": 4070687
   },
   "heuristic": {
     "meta": [

@@ -4,11 +4,11 @@
     "num_execution_plans_generated": 146,
     "num_phase1_speculations": 7330,
     "num_phase2_speculations": 183,
-    "num_speculated_modules": 83442,
-    "time_per_instantiation_us": 565,
-    "time_per_speculation_us": 25,
-    "total_time_spent_generating_execution_plans_us": 82530,
-    "total_time_spent_speculating_us": 2163896
+    "num_speculated_modules": 83430,
+    "time_per_instantiation_us": 365,
+    "time_per_speculation_us": 19,
+    "total_time_spent_generating_execution_plans_us": 53385,
+    "total_time_spent_speculating_us": 1618626
   },
   "heuristic": {
     "meta": [

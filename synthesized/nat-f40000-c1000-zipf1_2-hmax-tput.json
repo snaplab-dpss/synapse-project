@@ -2,13 +2,13 @@
   "bdd": "nat.bdd",
   "global_stats": {
     "num_execution_plans_generated": 190,
-    "num_phase1_speculations": 14116,
+    "num_phase1_speculations": 13983,
     "num_phase2_speculations": 211,
-    "num_speculated_modules": 160155,
-    "time_per_instantiation_us": 3092,
-    "time_per_speculation_us": 147,
-    "total_time_spent_generating_execution_plans_us": 587575,
-    "total_time_spent_speculating_us": 23689532
+    "num_speculated_modules": 158854,
+    "time_per_instantiation_us": 2701,
+    "time_per_speculation_us": 120,
+    "total_time_spent_generating_execution_plans_us": 513366,
+    "total_time_spent_speculating_us": 19062619
   },
   "heuristic": {
     "meta": [
@@ -472,7 +472,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.0,
-    "elapsed_time_seconds": 25,
+    "elapsed_time_seconds": 20,
     "finished_eps": 1,
     "log10_design_space": 24,
     "ss_size": 190,

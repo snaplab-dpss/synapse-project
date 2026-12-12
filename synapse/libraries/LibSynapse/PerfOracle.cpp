@@ -234,7 +234,11 @@ std::vector<double> PerfOracle::get_recirculated_egress(pps_t global_ingress) co
     cummulative_recirc_hr = cummulative_recirc_hr + hr;
   }
 
-  if (Tin_bps_per_pipe * cummulative_recirc_hr.value <= Cr) {
+  // Every pass goes through the port, so its load is Tin * (1 + s0 + s0 * s1 + ...): the sum of
+  // the fractions of the global ingress on each pass.
+  const double recirc_port_load_bps = (global_ingress_bps * cummulative_recirc_hr.value) / recirculation_ports_capacities.size();
+
+  if (recirc_port_load_bps <= Cr) {
     Tout[0] = global_ingress_bps * recirc_ports_ingress.global.value;
     for (auto &[rdepth, hr] : recirc_ports_ingress.recirc) {
       assert(static_cast<size_t>(rdepth + 1) < Tout.size());

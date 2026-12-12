@@ -98,7 +98,7 @@ Search Metadata:
 Global Stats:
   Num phase 1 speculations: 7'330 (100%)
   Num phase 2 speculations: 183 (2.49659%)
-  Num speculated modules:   83'442
+  Num speculated modules:   83'430
   Num EPs generated:        146
 
 Switch placement:
