@@ -56,7 +56,7 @@ def build_resources_latex_table(avg_resources_per_nf: dict[str, tuple[Resources,
     prefix = r"""
 \begin{tabular}{lccccc}
 \toprule
-& \textbf{P4} & \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \begin{tabular}[c]{@{}l@{}}\textbf{Match}\\ \textbf{xbar}\end{tabular} \\
+& \textbf{P4} & \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \textbf{All} \\
 \cmidrule(r){2-2} \cmidrule(r){3-6}
 & {\scriptsize \textit{(LoC)}} & \multicolumn{4}{c@{}}{\footnotesize \textit{(\%)}} \\
 \midrule
@@ -75,7 +75,7 @@ def build_resources_latex_table(avg_resources_per_nf: dict[str, tuple[Resources,
             f"\\evalue{{{100*avg_resources.stages:.1f}}}{{{100*stdev_resources.stages:.1f}}}",
             f"\\evalue{{{100*avg_resources.sram:.1f}}}{{{100*stdev_resources.sram:.1f}}}",
             f"\\evalue{{{100*avg_resources.vliw:.1f}}}{{{100*stdev_resources.vliw:.1f}}}",
-            f"\\evalue{{{100*avg_resources.match_xbar:.1f}}}{{{100*stdev_resources.match_xbar:.1f}}}",
+            f"\\evalue{{{100*avg_resources.all_resources:.1f}}}{{{100*stdev_resources.all_resources:.1f}}}",
         ]
 
         row = " & ".join(columns) + r" \\"
@@ -134,13 +134,13 @@ def build_stages_over_churn_latex_table(resources_per_nf_per_key: dict[str, dict
 
 
 # Columns of the manual-comparison tables, in the order they are printed.
-COMPARISON_RESOURCES = ["stages", "sram", "vliw", "match_xbar"]
+COMPARISON_RESOURCES = ["stages", "sram", "vliw", "all_resources"]
 
 # One row is either a single design (a plain Resources) or synapse's average over the
 # synthesized solutions (an average/stdev pair, rendered with its deviation).
 ComparisonRow = tuple[str, Resources | tuple[Resources, Resources]]
 
-COMPARISON_HEADER = r"""& \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \begin{tabular}[c]{@{}l@{}}\textbf{Match}\\ \textbf{xbar}\end{tabular} \\
+COMPARISON_HEADER = r"""& \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \textbf{All} \\
 \midrule
 """
 
@@ -228,6 +228,7 @@ if __name__ == "__main__":
             vliw=mean([r.vliw for r in resources_per_nf[nf]]),
             match_xbar=mean([r.match_xbar for r in resources_per_nf[nf]]),
             logical_table_ids=mean([r.logical_table_ids for r in resources_per_nf[nf]]),
+            all_resources=mean([r.all_resources for r in resources_per_nf[nf]]),
         )
 
         stdev_resources = Resources(
@@ -236,6 +237,7 @@ if __name__ == "__main__":
             vliw=stdev([r.vliw for r in resources_per_nf[nf]]),
             match_xbar=stdev([r.match_xbar for r in resources_per_nf[nf]]),
             logical_table_ids=stdev([r.logical_table_ids for r in resources_per_nf[nf]]),
+            all_resources=stdev([r.all_resources for r in resources_per_nf[nf]]),
         )
 
         avg_loc = int(mean(loc_per_nf[nf]))
