@@ -16,7 +16,7 @@ from statistics import mean
 
 from prettytable import PrettyTable
 
-from util.experts import DATA_DIR, EXPERT_NFS, TOFINO_DIR, Expert, ExpertNF
+from util.experts import EXPERT_NFS, Expert, ExpertNF
 from util.solutions import SYNTHESIZED_DIR, TOTAL_FLOWS, build_synapse_nf_name
 from util.tofino_resource_parser import MAX_STAGES, RESOURCES_COLUMNS, parse_tofino_resource_utilization
 from util.tput_eval_data import parse_tput_eval_data_file
@@ -26,9 +26,7 @@ ZIPF_PARAMS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
 
 ALL_RESOURCES = RESOURCES_COLUMNS[1:]
 
-NFS = EXPERT_NFS + [
-    ExpertNF("NB", "netbeacon", [Expert("NetBeacon", DATA_DIR / "tput_netbeacon.csv", TOFINO_DIR / "netbeacon" / "p4" / "netbeacon-resources.txt")]),
-]
+NFS = EXPERT_NFS
 
 
 @dataclass

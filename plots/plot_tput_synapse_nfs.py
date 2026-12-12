@@ -123,6 +123,16 @@ NFS = [
         "barplot_output_file": PLOTS_DIR / "tput_synapse_netbeacon_barplot.pdf",
     },
     {
+        "title": "HorusEye",
+        "data_file": DATA_DIR / "tput_synapse_horuseye.csv",
+        "bps_output_file": PLOTS_DIR / "tput_synapse_horuseye_bps.pdf",
+        "pps_output_file": PLOTS_DIR / "tput_synapse_horuseye_pps.pdf",
+        "bps_scatter_output_file": PLOTS_DIR / "tput_synapse_horuseye_bps_scatter.pdf",
+        "pps_scatter_output_file": PLOTS_DIR / "tput_synapse_horuseye_pps_scatter.pdf",
+        "heatmap_output_file": PLOTS_DIR / "tput_synapse_horuseye_heatmap.pdf",
+        "barplot_output_file": PLOTS_DIR / "tput_synapse_horuseye_barplot.pdf",
+    },
+    {
         "title": "Gallium KVS",
         "data_file": DATA_DIR / "tput_gallium_kvs.csv",
         "bps_output_file": PLOTS_DIR / "tput_gallium_kvs_bps.pdf",
@@ -231,6 +241,16 @@ NFS = [
         "pps_scatter_output_file": PLOTS_DIR / "tput_gallium_netbeacon_pps_scatter.pdf",
         "heatmap_output_file": PLOTS_DIR / "tput_gallium_netbeacon_heatmap.pdf",
         "barplot_output_file": PLOTS_DIR / "tput_gallium_netbeacon_barplot.pdf",
+    },
+    {
+        "title": "Gallium HorusEye",
+        "data_file": DATA_DIR / "tput_gallium_horuseye.csv",
+        "bps_output_file": PLOTS_DIR / "tput_gallium_horuseye_bps.pdf",
+        "pps_output_file": PLOTS_DIR / "tput_gallium_horuseye_pps.pdf",
+        "bps_scatter_output_file": PLOTS_DIR / "tput_gallium_horuseye_bps_scatter.pdf",
+        "pps_scatter_output_file": PLOTS_DIR / "tput_gallium_horuseye_pps_scatter.pdf",
+        "heatmap_output_file": PLOTS_DIR / "tput_gallium_horuseye_heatmap.pdf",
+        "barplot_output_file": PLOTS_DIR / "tput_gallium_horuseye_barplot.pdf",
     },
 ]
 

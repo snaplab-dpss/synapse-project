@@ -34,4 +34,6 @@ EXPERT_NFS = [
     ExpertNF("HLL", "hyperloglog", [Expert("BeauCoup", DATA_DIR / "tput_hyperloglog.csv", TOFINO_DIR / "hyperloglog" / "p4" / "hyperloglog-resources.txt")]),
     ExpertNF("SC", "smartcookie", [Expert("SmartCookie", DATA_DIR / "tput_smartcookie.csv", TOFINO_DIR / "smartcookie" / "p4" / "smartcookie-resources.txt")]),
     ExpertNF("M4", "meta4", [Expert("Meta4", DATA_DIR / "tput_meta4.csv", TOFINO_DIR / "meta4" / "p4" / "meta4-resources.txt")]),
+    ExpertNF("NB", "netbeacon", [Expert("NetBeacon", DATA_DIR / "tput_netbeacon.csv", TOFINO_DIR / "netbeacon" / "p4" / "netbeacon-resources.txt")]),
+    ExpertNF("HE", "horuseye", [Expert("HorusEye", DATA_DIR / "tput_horuseye.csv", TOFINO_DIR / "horuseye" / "p4" / "horuseye-resources.txt")]),
 ]

@@ -64,6 +64,14 @@ class SynapseNF:
     nf_dir: Optional[Path] = None
 
 
+# The TG ports that load one of the DUT's four pipes (its client ports 9-16, at the same positions
+# in the TG's list). A program measured against one that takes two passes per packet is loaded this
+# way: the generator cannot load all four pipes enough to tell them apart
+# (tofino/experiments/resubmit-cost).
+def one_dut_pipe(ports: list[int]) -> list[int]:
+    return ports[6:14]
+
+
 def build_synapse_nf_name(nf: str, churn: int, zipf: float) -> str:
     dist = f"{'unif' if zipf == 0.0 else 'zipf'}{str(int(zipf) if int(zipf) == zipf else zipf).replace('.', '_') if zipf != 0.0 else ''}"
     heuristic = "max-tput"
@@ -226,6 +234,20 @@ NFS = [
         churn=CHURN_FPM,
         zipf=ZIPF_PARAMS,
         nf_dir=Path("dpdk-nfs/netbeacon"),
+    ),
+    SynapseNF(
+        name="gallium-horuseye",
+        description="Gallium HorusEye",
+        data_out=Path("tput_gallium_horuseye.csv"),
+        kvs_mode=False,
+        tcp_syn=False,
+        tofino=Path("synthesized/gallium-horuseye.p4"),
+        controller=Path("synthesized/gallium-horuseye.cpp"),
+        broadcast=one_dut_pipe,
+        symmetric=lambda _: [],
+        route=lambda _: [],
+        churn=CHURN_FPM,
+        zipf=ZIPF_PARAMS,
     ),
     *[
         SynapseNF(
@@ -413,6 +435,23 @@ NFS = [
             churn=[churn],
             zipf=[s],
             nf_dir=Path("dpdk-nfs/netbeacon"),
+        )
+        for churn, s in itertools.product(CHURN_FPM, ZIPF_PARAMS)
+    ],
+    *[
+        SynapseNF(
+            name=build_synapse_nf_name("horuseye", churn, s),
+            description=f"Synapse {build_synapse_nf_name('horuseye', churn, s)}",
+            data_out=Path(f"tput_synapse_horuseye.csv"),
+            kvs_mode=False,
+            tcp_syn=False,
+            tofino=Path(f"synthesized/{build_synapse_nf_name('horuseye', churn, s)}.p4"),
+            controller=Path(f"synthesized/{build_synapse_nf_name('horuseye', churn, s)}.cpp"),
+            broadcast=one_dut_pipe,
+            symmetric=lambda _: [],
+            route=lambda _: [],
+            churn=[churn],
+            zipf=[s],
         )
         for churn, s in itertools.product(CHURN_FPM, ZIPF_PARAMS)
     ],

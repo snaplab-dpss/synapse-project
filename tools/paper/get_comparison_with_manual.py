@@ -87,6 +87,12 @@ def report(label: str, comparison: Comparison) -> None:
 
 def main():
     for expert_nf in EXPERT_NFS:
+        tput_files = [DATA_DIR / f"tput_synapse_{expert_nf.nf}.csv", DATA_DIR / f"tput_gallium_{expert_nf.nf}.csv"] + [e.tput_file for e in expert_nf.experts]
+        missing = [file.name for file in tput_files if not file.exists()]
+        if missing:
+            print(f"Skipping {expert_nf.label}: not measured yet ({', '.join(missing)})\n")
+            continue
+
         report(expert_nf.label, compare(expert_nf))
 
         if expert_nf.nf == "kvs":

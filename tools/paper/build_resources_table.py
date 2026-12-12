@@ -21,11 +21,12 @@ HYPERLOGLOG_DIR = PROJECT_DIR / "tofino" / "hyperloglog" / "p4"
 SMARTCOOKIE_DIR = PROJECT_DIR / "tofino" / "smartcookie" / "p4"
 META4_DIR = PROJECT_DIR / "tofino" / "meta4" / "p4"
 NETBEACON_DIR = PROJECT_DIR / "tofino" / "netbeacon" / "p4"
+HORUSEYE_DIR = PROJECT_DIR / "tofino" / "horuseye" / "p4"
 
-TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon"]
+TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon", "horuseye"]
 
 # Table labels; NFs missing from this map are shown as their upper-cased name.
-NF_LABELS = {"pol": "Pol", "hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "netbeacon": "NB"}
+NF_LABELS = {"pol": "Pol", "hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "netbeacon": "NB", "horuseye": "HE"}
 
 DEFAULT_TOTAL_FLOWS = [40_000]
 DEFAULT_CHURN_FPM = [0, 1_000, 10_000, 100_000, 1_000_000]
@@ -314,6 +315,8 @@ if __name__ == "__main__":
     gallium_meta4_resources_file = SYNTHESIZED_DIR / "gallium-meta4-resources.txt"
     netbeacon_resources_file = NETBEACON_DIR / "netbeacon-resources.txt"
     gallium_netbeacon_resources_file = SYNTHESIZED_DIR / "gallium-netbeacon-resources.txt"
+    horuseye_resources_file = HORUSEYE_DIR / "horuseye-resources.txt"
+    gallium_horuseye_resources_file = SYNTHESIZED_DIR / "gallium-horuseye-resources.txt"
 
     comparison_groups: list[tuple[str, list[ComparisonRow]]] = []
 
@@ -383,6 +386,19 @@ if __name__ == "__main__":
 
         comparison_groups.append((NF_LABELS.get("netbeacon", "netbeacon".upper()), netbeacon_rows))
         print(build_manual_comparison_latex_table(netbeacon_rows))
+
+    if "horuseye" in args.nfs:
+        assert horuseye_resources_file.exists(), f"Synthesized resources file {horuseye_resources_file} does not exist!"
+        assert gallium_horuseye_resources_file.exists(), f"Synthesized resources file {gallium_horuseye_resources_file} does not exist!"
+
+        horuseye_rows: list[ComparisonRow] = [
+            ("HorusEye", parse_tofino_resources_file(horuseye_resources_file)),
+            ("Gallium", parse_tofino_resources_file(gallium_horuseye_resources_file)),
+            ("Tessera", avg_resources_per_nf["horuseye"]),
+        ]
+
+        comparison_groups.append((NF_LABELS.get("horuseye", "horuseye".upper()), horuseye_rows))
+        print(build_manual_comparison_latex_table(horuseye_rows))
 
     if comparison_groups:
         print(build_merged_comparison_latex_table(comparison_groups))

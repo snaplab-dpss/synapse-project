@@ -74,6 +74,16 @@ DATA = [
         "synapse_data_file": DATA_DIR / "tput_synapse_meta4.csv",
         "gallium_data_file": DATA_DIR / "tput_gallium_meta4.csv",
     },
+    {
+        "nf": "NB",
+        "synapse_data_file": DATA_DIR / "tput_synapse_netbeacon.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_netbeacon.csv",
+    },
+    {
+        "nf": "HE",
+        "synapse_data_file": DATA_DIR / "tput_synapse_horuseye.csv",
+        "gallium_data_file": DATA_DIR / "tput_gallium_horuseye.csv",
+    },
 ]
 
 
@@ -167,6 +177,11 @@ def main():
     breakdowns: list[Comparison] = []
 
     for nf_data in DATA:
+        missing = [nf_data[file].name for file in ("synapse_data_file", "gallium_data_file") if not nf_data[file].exists()]
+        if missing:
+            print(f"Skipping {nf_data['nf']}: not measured yet ({', '.join(missing)})")
+            continue
+
         synapse_data = parse_tput_eval_data_file(nf_data["synapse_data_file"])
         gallium_data = parse_tput_eval_data_file(nf_data["gallium_data_file"])
 
