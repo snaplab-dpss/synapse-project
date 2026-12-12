@@ -23,10 +23,10 @@ by probing (one PUT of a fresh key) and asserts accordingly:
     is cached immediately and answered with a HIT; a cached GET returns the value; entries expire.
   - HEAVY-HITTER cache (max-tput: HHTable, sampled admission, count-min threshold 128, counters
     reset every 3 s): an uncached PUT is forwarded to the server; only a hot key is eventually
-    admitted. Admission is probabilistic, so only best-effort behavior is asserted.
+    admitted, once the controller gets to it, so the test sends the key until the cache answers.
 """
 
-from time import sleep
+from time import monotonic, sleep
 
 from util import *
 
@@ -44,7 +44,8 @@ def client_ports() -> list[int]:
 
 EXPIRATION_SEC = 1.0
 CPU_PATH_TIMEOUT = 3.0  # cache admission may run through the controller
-ADMISSION_BURST = 64  # heavy-hitter admission: after a handful of sampled packets, paced for the model
+ADMISSION_BURST = 16
+ADMISSION_DEADLINE_SEC = 30.0
 BURST_PACING_SEC = 0.02
 
 STRICT: list = []  # the C leaves checksums untouched, and so must the switch
@@ -135,25 +136,34 @@ def test_hhtable_cache(ports: Ports, flow: Flow, client: int) -> None:
     ports.send(client, req)
     expect_packet_from_port(ports, server_port(), to_server(req, client), STRICT)
 
-    # Admission is probabilistic (sampled, count-min threshold, periodic counter reset), so only
-    # check that a hot key is eventually admitted and that any reply seen is well formed.
-    step(f"best-effort: a burst of {ADMISSION_BURST} PUTs of one hot key eventually yields cache replies")
-    for _ in range(ADMISSION_BURST):
-        ports.send(client, req)
-        sleep(BURST_PACING_SEC)
-    received = ports.collect(timeout=5.0, settle=1.0)
-    server_side = [r for r in received if r.port == server_port()]
-    replies = [r for r in received if r.port == client]
-    others = [r for r in received if r.port not in (server_port(), client)]
-    print(f"    {len(server_side)} forwarded to the server, {len(replies)} answered from the cache, {len(others)} elsewhere")
-    if others:
-        raise TestFailure(f"burst: unexpected packets on ports {[r.port for r in others]}")
+    # Admission goes through the controller, which cannot serve it while it resets the counters:
+    # on the model a reset takes several seconds. So the key is sent until the cache answers, and
+    # every frame seen on the way must be well formed.
+    step(f"a hot key is eventually admitted: PUTs of one key, in bursts of {ADMISSION_BURST}, until the cache replies")
+    deadline = monotonic() + ADMISSION_DEADLINE_SEC
+    sent = 0
+    server_side: list[Received] = []
+    replies: list[Received] = []
+    while not replies and monotonic() < deadline:
+        for _ in range(ADMISSION_BURST):
+            ports.send(client, req)
+            sleep(BURST_PACING_SEC)
+        sent += ADMISSION_BURST
+        received = ports.collect(timeout=1.0, settle=0.5)
+        others = [r for r in received if r.port not in (server_port(), client)]
+        if others:
+            raise TestFailure(f"burst: unexpected packets on ports {[r.port for r in others]}")
+        server_side += [r for r in received if r.port == server_port()]
+        replies += [r for r in received if r.port == client]
+    print(f"    {sent} sent: {len(server_side)} forwarded to the server, {len(replies)} answered from the cache")
     for r in server_side:
         assert_equal_packets(to_server(req, client), r.pkt, STRICT)
     for r in replies:
         assert_equal_packets(hit_reply(req, value), r.pkt, STRICT)
     if not replies:
-        raise TestFailure(f"burst of {ADMISSION_BURST} PUTs produced no cache reply; the hot key was never admitted")
+        raise TestFailure(f"{sent} PUTs over {ADMISSION_DEADLINE_SEC} s produced no cache reply; the hot key was never admitted")
+    if len(server_side) + len(replies) != sent:
+        raise TestFailure(f"{sent} PUTs sent, {len(server_side) + len(replies)} came back")
 
 
 def test(ports: Ports) -> None:
