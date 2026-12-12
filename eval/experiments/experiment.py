@@ -1,6 +1,6 @@
 from time import monotonic, sleep
 from datetime import datetime
-from typing import Optional
+from typing import Callable, Optional
 from pathlib import Path
 from dataclasses import dataclass
 
@@ -34,6 +34,12 @@ REST_TIME_SEC = 2
 BOGUS_RETRIES = 1
 MAX_WARMUP_RETRIES = 10
 MAX_WINDOW_ATTEMPTS = 3
+MAX_DUT_RESTARTS = 3
+# A DUT that is still warming up loses less with every window; a broken one loses the same share
+# every time. A window counts as no better than the one before when its loss is above this fraction
+# of it, and this many of those in a row is a plateau.
+WARMUP_PLATEAU_RATIO = 0.9
+WARMUP_PLATEAU_WINDOWS = 2
 
 DEFAULT_THROUGHPUT_SEARCH_STEPS = 10
 DEFAULT_EXPERIMENT_ITERATIONS = 5
@@ -192,12 +198,57 @@ class Experiment:
             raise InvalidWindow("; ".join(problems))
         return nb_rx, nb_tx
 
+    def _warm_up_dut(self, tg_controller: TofinoTGController, pktgen: Pktgen, give_up_on_plateau: bool) -> bool:
+        """Offer the warm-up load until the DUT forwards it within the loss budget. False if it
+        never does, or with `give_up_on_plateau` as soon as its loss stops falling; traffic keeps
+        flowing either way."""
+        pktgen.set_churn(0)
+        pktgen.set_rate(WARMUP_RATE)
+        pktgen.activate_warmup_mode()
+        pktgen.start()
+
+        self.log(f"Warming up DUT...")
+        loss = 1
+        previous_loss = None
+        windows_without_progress = 0
+        warmup_retries = -1
+        while loss > MAX_ACCEPTABLE_LOSS:
+            warmup_retries += 1
+            if warmup_retries > MAX_WARMUP_RETRIES:
+                return False
+
+            measured_ports = set(tg_controller.broadcast_ports) | set(tg_controller.symmetric_ports)
+            try:
+                mac_old = tg_controller.get_port_stats_from_meta_table()
+                sleep(WARMUP_TIME_SEC)
+                mac_new = tg_controller.get_port_stats_from_meta_table()
+                nb_rx_pkts, nb_tx_pkts = self._mac_pkt_deltas(mac_old, mac_new, measured_ports)
+            except (InvalidWindow, SnapshotError) as e:
+                self.log(f"[{warmup_retries:02}/{MAX_WARMUP_RETRIES:02}] Discarding warmup window: {e}")
+                continue
+
+            loss = (1 - nb_rx_pkts / nb_tx_pkts) if nb_tx_pkts else 1
+            self.log(f"[{warmup_retries:02}/{MAX_WARMUP_RETRIES:02}] Warmup TX pkts: {nb_tx_pkts:,}, RX pkts: {nb_rx_pkts:,}, loss: {loss*100:.3f}%")
+
+            if previous_loss is not None and loss > WARMUP_PLATEAU_RATIO * previous_loss:
+                windows_without_progress += 1
+            else:
+                windows_without_progress = 0
+            previous_loss = loss
+
+            if give_up_on_plateau and loss > MAX_ACCEPTABLE_LOSS and windows_without_progress == WARMUP_PLATEAU_WINDOWS:
+                self.log(f"The warm-up loss has stopped falling ({WARMUP_PLATEAU_WINDOWS + 1} windows around {loss*100:.3f}%)")
+                return False
+
+        return True
+
     def __find_stable_throughput(
         self,
         tg_controller: TofinoTGController,
         pktgen: Pktgen,
         churn: int,
         search_steps: int,
+        restart_dut: Optional[Callable[[], None]],
     ) -> ThroughputReport:
         self.log("Warming up ports...")
         self.warmup_ports(tg_controller, pktgen)
@@ -220,6 +271,9 @@ class Experiment:
         current_rate = rate_upper
         failed_upper_pps = None  # delivered load of the probe that set rate_upper
 
+        warmup_has_passed = False
+        dut_restarts = 0
+
         # We iteratively refine the bounds until the difference between them is less than the specified precision.
         for i in range(search_steps):
             # There's no point in continuing this search.
@@ -229,32 +283,30 @@ class Experiment:
             self.log()
             self.log(f"[{i+1}/{search_steps}] Trying rate {current_rate:,} Mbps")
 
-            pktgen.set_churn(0)
-            pktgen.set_rate(WARMUP_RATE)
-            pktgen.activate_warmup_mode()
-            pktgen.start()
-
-            self.log(f"Warming up DUT...")
-            loss = 1
-            warmup_retries = -1
-            while loss > MAX_ACCEPTABLE_LOSS:
-                warmup_retries += 1
-                if warmup_retries > MAX_WARMUP_RETRIES:
-                    self.log("Max warmup retries reached! Power through...")
+            while True:
+                can_restart = restart_dut is not None and warmup_has_passed and dut_restarts < MAX_DUT_RESTARTS
+                warmed_up = self._warm_up_dut(tg_controller, pktgen, give_up_on_plateau=can_restart)
+                if warmed_up:
+                    warmup_has_passed = True
                     break
 
-                measured_ports = set(tg_controller.broadcast_ports) | set(tg_controller.symmetric_ports)
-                try:
-                    mac_old = tg_controller.get_port_stats_from_meta_table()
-                    sleep(WARMUP_TIME_SEC)
-                    mac_new = tg_controller.get_port_stats_from_meta_table()
-                    nb_rx_pkts, nb_tx_pkts = self._mac_pkt_deltas(mac_old, mac_new, measured_ports)
-                except (InvalidWindow, SnapshotError) as e:
-                    self.log(f"[{warmup_retries:02}/{MAX_WARMUP_RETRIES:02}] Discarding warmup window: {e}")
-                    continue
+                # The warm-up load is far below any NF's capacity, so a warm-up that passed
+                # earlier in this search and no longer does means the DUT itself is broken, not
+                # slow: overloading a pipe has left ports forwarding nothing until bf_switchd
+                # restarted (tofino/experiments/resubmit-cost). Scoring the steps that follow
+                # would report that damage as the NF's throughput.
+                if not can_restart:
+                    self.log("Max warmup retries reached! Power through...")
+                    break
+                assert restart_dut is not None
 
-                loss = (1 - nb_rx_pkts / nb_tx_pkts) if nb_tx_pkts else 1
-                self.log(f"[{warmup_retries:02}/{MAX_WARMUP_RETRIES:02}] Warmup TX pkts: {nb_tx_pkts:,}, RX pkts: {nb_rx_pkts:,}, loss: {loss*100:.3f}%")
+                dut_restarts += 1
+                self.log(f"The warm-up passed before and no longer does: restarting the DUT ({dut_restarts}/{MAX_DUT_RESTARTS})")
+                pktgen.stop()
+                pktgen.deactivate_warmup_mode()
+                restart_dut()
+                self.warmup_ports(tg_controller, pktgen)
+                sleep(REST_TIME_SEC)
 
             pktgen.deactivate_warmup_mode()
             pktgen.set_rate(current_rate)
@@ -355,12 +407,17 @@ class Experiment:
         pktgen: Pktgen,
         churn: int,
         search_steps: int = DEFAULT_THROUGHPUT_SEARCH_STEPS,
+        restart_dut: Optional[Callable[[], None]] = None,
     ) -> ThroughputReport:
+        """`restart_dut` brings the DUT back to the state it had when the search started (program
+        loaded, configured, ports enabled). With it, a search whose warm-up stops passing restarts
+        the DUT and goes on; without it, it powers through as it always has."""
         report = self.__find_stable_throughput(
             tg_controller=tg_controller,
             pktgen=pktgen,
             churn=churn,
             search_steps=search_steps,
+            restart_dut=restart_dut,
         )
 
         # Not really a great ideia, because (1) we take longer to run experiments,
