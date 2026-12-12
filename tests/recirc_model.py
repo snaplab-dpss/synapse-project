@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Model test for tofino/recirc-model: every packet comes out of its output port, and the switch
+"""Model test for tofino/testbed/recirc-model: every packet comes out of its output port, and the switch
 recirculates exactly the fractions it is told to.
 
 Run as root inside an SDE container: brings the model up, tests, and tears it down.
@@ -16,8 +16,8 @@ import testbed
 from util import Ports, build_packet, step
 
 REPO = Path(__file__).resolve().parent.parent
-P4 = REPO / "tofino" / "recirc-model" / "recirc-model.p4"
-CONTROLLER = REPO / "tofino" / "recirc-model" / "recirc-model.py"
+P4 = REPO / "tofino" / "testbed" / "recirc-model" / "recirc-model.p4"
+CONTROLLER = REPO / "tofino" / "testbed" / "recirc-model" / "recirc-model.py"
 
 FRONT_PANEL_PORTS = list(range(1, 33))
 

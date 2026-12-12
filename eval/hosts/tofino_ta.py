@@ -47,7 +47,7 @@ class TofinoTAController(TofinoTGController):
     def set_acceleration(self, multiplier: int) -> None:
         self.multiplier = multiplier
 
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
         cmd = f"{self.env_vars} ./{self.app_name}.py setup set-multiplier {self.multiplier}"
 
         command = self.host.run_command(cmd, dir=target_dir)

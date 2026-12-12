@@ -15,7 +15,7 @@ TIMEOUT_EXIT_STATUSES = (124, 137)
 
 
 class RecircModelController:
-    """Drives tofino/recirc-model/recirc-model.py on the DUT, against a bf_switchd already running recirc-model.p4."""
+    """Drives tofino/testbed/recirc-model/recirc-model.py on the DUT, against a bf_switchd already running recirc-model.p4."""
 
     def __init__(
         self,
@@ -51,7 +51,7 @@ class RecircModelController:
         for attempt in range(1, CALL_ATTEMPTS + 1):
             cmd = self.host.run_command(
                 f"timeout -k 5 {CALL_TIMEOUT_SEC} env {self.env_vars} ./{APP_NAME}.py {args}",
-                dir=self.repo / "tofino" / APP_NAME,
+                dir=self.repo / "tofino" / "testbed" / APP_NAME,
             )
             output = cmd.watch()
             self.host.log(output)

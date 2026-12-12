@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed-load measurements of tofino/recirc-model, the recirculation performance model's testbed.
+"""Fixed-load measurements of tofino/testbed/recirc-model, the recirculation performance model's testbed.
 
 Unlike the throughput search, every point offers one fixed load and records what comes out,
 loss included: the model predicts the output of a saturated recirculation port, not only where
@@ -24,7 +24,7 @@ from hosts.tofino_tg import SnapshotError
 # Rates are reported at this layer, so a saturated 100G port reads 100G.
 L1_OVERHEAD_BYTES = 20
 
-P4_SRC_IN_REPO = Path("tofino") / APP_NAME / f"{APP_NAME}.p4"
+P4_SRC_IN_REPO = Path("tofino") / "testbed" / APP_NAME / f"{APP_NAME}.p4"
 
 NB_FLOWS = 1_000
 # Traffic keeps flowing from one point to the next: the settle time lets the recirculation queue

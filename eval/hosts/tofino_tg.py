@@ -85,7 +85,7 @@ class TofinoTG(Switch):
         super().__init__(hostname, repo, sde, tofino_version, log_file)
 
     def install(self) -> None:
-        src_in_repo = Path("tofino") / self.app_name / f"{self.app_name}.p4"
+        src_in_repo = Path("tofino") / "testbed" / self.app_name / f"{self.app_name}.p4"
         super().install(src_in_repo)
 
     def launch(self) -> None:
@@ -147,7 +147,7 @@ class TofinoTGController:
         self.symmetric_ports = symmetric
         self.required_ports = required_ports
 
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py setup set"
         if broadcast:
@@ -166,7 +166,7 @@ class TofinoTGController:
             exit(1)
 
     def get_ports_state(self) -> dict[int, PortState]:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py setup get"
 
@@ -208,7 +208,7 @@ class TofinoTGController:
 
     def start_ports_watch(self, duration_s: float):
         """Starts reporting every link state change on the switch. Read the report with finish_ports_watch."""
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
         cmd = f"{self.env_vars} ./{self.app_name}.py setup watch --duration {duration_s}"
         return self.host.run_command(cmd, dir=target_dir)
 
@@ -242,7 +242,7 @@ class TofinoTGController:
             time.sleep(5)
 
     def get_port_stats_from_meta_table(self) -> MetaStats:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py stats get --meta"
 
@@ -287,7 +287,7 @@ class TofinoTGController:
         return stats
 
     def get_port_stats(self) -> dict[int, PortStats]:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py stats get"
 
@@ -315,7 +315,7 @@ class TofinoTGController:
         return stats
 
     def reset_stats(self) -> None:
-        target_dir = self.repo / "tofino" / self.app_name
+        target_dir = self.repo / "tofino" / "testbed" / self.app_name
 
         cmd = f"{self.env_vars} ./{self.app_name}.py stats clear"
 
