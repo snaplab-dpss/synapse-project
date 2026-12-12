@@ -15,6 +15,7 @@ Test scripts call `run(test_fn)`; `test_fn` receives a `Ports` object and raises
 from __future__ import annotations  # keep 3.9+ annotation syntax valid on Python 3.8
 
 import json
+import os
 import sys
 from argparse import ArgumentParser
 from binascii import hexlify
@@ -500,6 +501,26 @@ def step(msg: str) -> None:
     print(f"[*] {msg}", flush=True)
 
 
+ISOLATED_ENV = "SYNAPSE_TEST_ISOLATED"
+
+
+def run_in_own_namespaces() -> None:
+    """Restarts this test inside network, process and mount namespaces of its own, unless it is in
+    them already. The model, bf_switchd and the controller meet on fixed TCP ports and fixed veth
+    names, and the testbed finds its processes by name: with all of that private to one test,
+    tests run side by side, and the controller's link to the model never crosses the host's
+    network stack (where its answers take hundreds of milliseconds instead of tens). The testbed
+    of such a run dies with it, so a testbed that must outlive its test (--keep) is not isolated."""
+    if os.environ.get(ISOLATED_ENV):
+        return
+    if os.geteuid() != 0:
+        return  # The testbed reports it.
+    # /sys shows the interfaces of the namespace it was mounted in: the testbed looks there.
+    inside = 'mount -t sysfs sysfs /sys && ip link set lo up && exec "$@"'
+    unshare = ["unshare", "--net", "--pid", "--fork", "--mount", "--mount-proc", "--kill-child"]
+    os.execvpe(unshare[0], unshare + ["sh", "-c", inside, "isolated", sys.executable] + sys.argv, {**os.environ, ISOLATED_ENV: "1"})
+
+
 def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) -> None:
     """
     Entry point for NF test scripts.
@@ -518,6 +539,8 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     parser.add_argument("--quiet", action="store_true", help="don't print every packet sent/received")
     parser.add_argument("--seed", type=int, help="seed the random flows (default: a fresh one, printed below)")
     args = parser.parse_args()
+    if args.up and not args.keep:
+        run_in_own_namespaces()
     p4 = args.p4.resolve()
     controller = args.controller.resolve()
     nf = p4.stem

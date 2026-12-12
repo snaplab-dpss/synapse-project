@@ -11,8 +11,9 @@ brings the Tofino 2 model and the solution's controller up on the veth interface
 The solutions are expected to be synthesized already (tools/synapse_batcher.py --synthesize); each
 one is built (bf-p4c + controller) by the test harness unless --skip-build is given. The workload
 sweep emits the same program many times over, so only one solution per distinct (P4, controller) is
-tested unless --exhaustive is given. The tests run one after the other: there is one model. Logs go
-under /tmp/synapse-tests/<solution>/.
+tested unless --exhaustive is given. Each test brings up a model of its own, in namespaces of its
+own (tests/util.py), so --max-concurrent-tasks of them run side by side. Logs go under
+/tmp/synapse-tests/<solution>/; the model's, which are large, are kept only for the tests that fail.
 """
 
 from __future__ import annotations  # keep 3.9+ annotation syntax valid on Python 3.8 (tofino2)
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import time
 from argparse import ArgumentParser
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from hashlib import md5
 from itertools import product
@@ -49,6 +51,10 @@ DEFAULT_HEURISTICS = [MAX_TPUT_HEURISTIC, GALLIUM_HEURISTIC]
 
 # A bf-p4c build takes minutes (SmartCookie's about four), the tests themselves seconds to a minute.
 DEFAULT_TIMEOUT_SEC = 40 * 60
+
+# What one bf_switchd takes of the host's 2 MB huge pages for its DMA pools (measured); one that
+# finds too few dies as it starts.
+HUGEPAGES_PER_TEST = 81
 
 
 @dataclass
@@ -121,7 +127,14 @@ def installed_p4_conf(name: str) -> Path:
     return Path(os.environ["SDE_INSTALL"]) / "share" / "p4" / "targets" / "tofino2" / f"{name}.conf"
 
 
-def preflight(solutions: list[Solution], skip_build: bool) -> None:
+def free_hugepages() -> Optional[int]:
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("HugePages_Free:"):
+            return int(line.split()[1])
+    return None
+
+
+def preflight(solutions: list[Solution], skip_build: bool, concurrent_tasks: int) -> None:
     """Everything a run needs, checked before the first model comes up."""
     problems = []
 
@@ -166,12 +179,18 @@ def preflight(solutions: list[Solution], skip_build: bool) -> None:
     if free_gb < 5:
         problems.append(f"only {free_gb:.1f} GB free on {LOG_ROOT}'s filesystem; a bf-p4c build needs a few")
 
+    if concurrent_tasks > 1 and not skip_build:
+        problems.append("tests at once need --skip-build: the builds share one build directory (build first: tools/synapse_nfs_builder.py)")
+
+    hugepages = free_hugepages()
+    if hugepages is not None and hugepages < HUGEPAGES_PER_TEST * concurrent_tasks:
+        problems.append(
+            f"{hugepages} huge pages free, {concurrent_tasks} tests at once need {HUGEPAGES_PER_TEST * concurrent_tasks} "
+            f"({HUGEPAGES_PER_TEST} each): lower --max-concurrent-tasks or raise vm.nr_hugepages on the host"
+        )
+
     if problems:
         panic("cannot run the tests:\n  - " + "\n  - ".join(problems))
-
-    model, controller = testbed.running_model(), testbed.running_controller()
-    if model or controller:
-        print(f"[*] a testbed is running (model: {model}, controller: {controller}); each test restarts it", flush=True)
 
 
 def distinct_by_content(solutions: list[Solution]) -> list[Solution]:
@@ -213,6 +232,9 @@ SWITCHD_RETRY_MSG = "Failed to initialize libbf_switchd"
 SWITCHD_RETRY_DELAY_SEC = 10
 
 
+running_tests: set[subprocess.Popen] = set()
+
+
 def run_one(solution: Solution, skip_build: bool, timeout_sec: int) -> Result:
     result = run_once(solution, skip_build, timeout_sec)
     if result.status == "ERROR" and SWITCHD_RETRY_MSG in result.detail:
@@ -233,19 +255,24 @@ def run_once(solution: Solution, skip_build: bool, timeout_sec: int) -> Result:
     output = logdir / "test.log"
     start = time.monotonic()
     with open(output, "w") as out:
+        test = subprocess.Popen(cmd, cwd=PROJECT_DIR, env=env, stdout=out, stderr=subprocess.STDOUT)
+        running_tests.add(test)
         try:
-            proc = subprocess.run(cmd, cwd=PROJECT_DIR, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=timeout_sec)
-            returncode: Optional[int] = proc.returncode
+            returncode: Optional[int] = test.wait(timeout=timeout_sec)
         except subprocess.TimeoutExpired:
+            test.kill()  # Its namespaces die with it, and the testbed in them.
+            test.wait()
             returncode = None
+        finally:
+            running_tests.discard(test)
     seconds = time.monotonic() - start
-    testbed.down()  # Whatever happened, the next test starts from nothing.
 
     text = output.read_text(errors="replace")
     scenarios = sum(1 for line in text.splitlines() if line.startswith("[*] "))
     if returncode is None:
         return Result(solution, "TIMEOUT", scenarios, seconds, f"after {timeout_sec}s; logs in {logdir}")
     if returncode == 0 and f"{solution.name}: PASSED" in text:
+        shutil.rmtree(logdir / "model", ignore_errors=True)
         return Result(solution, "PASSED", scenarios, seconds)
     if "make install-tofino2 failed" in text or "make controller-debug failed" in text:
         return Result(solution, "BUILD FAILED", scenarios, seconds, f"see {testbed.build_log_file(solution.name)}")
@@ -278,6 +305,7 @@ def main() -> int:
     parser.add_argument("--exhaustive", action="store_true", help="also test the solutions whose P4 and controller are byte-identical to another one")
     parser.add_argument("--skip-build", action="store_true", help="the solutions are built already (tools/synapse_nfs_builder.py)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SEC, help="seconds a build plus test may take")
+    parser.add_argument("--max-concurrent-tasks", type=int, default=1, help="tests to run at once (each needs two cores, 3 GiB and 81 huge pages)")
     parser.add_argument("--report", type=Path, help="write a CSV with one row per solution")
     parser.add_argument("--resume", action="store_true", help="skip the solutions --report already records as PASSED")
     parser.add_argument("--dry-run", action="store_true", help="list the solutions that would be tested")
@@ -296,7 +324,7 @@ def main() -> int:
             print(f"    {s.name}")
         return 0
 
-    preflight(solutions, args.skip_build)
+    preflight(solutions, args.skip_build, args.max_concurrent_tasks)
 
     results: list[Result] = []
     rows_written = args.resume and args.report and args.report.is_file()
@@ -305,20 +333,24 @@ def main() -> int:
     if writer and not rows_written:
         writer.writerow(["nf", "name", "status", "scenarios", "seconds", "detail"])
 
+    executor = ThreadPoolExecutor(max_workers=args.max_concurrent_tasks)
     try:
-        for i, solution in enumerate(solutions, 1):
-            print(f"[{i}/{len(solutions)}] {solution.name} ...", end=" ", flush=True)
-            result = run_one(solution, args.skip_build, args.timeout)
+        pending = {executor.submit(run_one, solution, args.skip_build, args.timeout): solution for solution in solutions}
+        for i, done in enumerate(as_completed(pending), 1):
+            solution, result = pending[done], done.result()
             results.append(result)
             summary = f"{result.status} {result.scenarios} scenarios in {result.seconds / 60:.1f} min"
-            print(summary + (f" ({result.detail})" if result.detail else ""), flush=True)
+            print(f"[{i}/{len(solutions)}] {solution.name} ... " + summary + (f" ({result.detail})" if result.detail else ""), flush=True)
             if writer:
                 writer.writerow([solution.nf.name, solution.name, result.status, result.scenarios, f"{result.seconds:.0f}", result.detail])
                 report_file.flush()
     except KeyboardInterrupt:
-        print("\n[*] interrupted; tearing the testbed down", flush=True)
-        testbed.down()
+        print("\n[*] interrupted; stopping the running tests", flush=True)
+        executor.shutdown(wait=False, cancel_futures=True)
+        for test in list(running_tests):
+            test.kill()  # Its namespaces die with it, and the testbed in them.
     finally:
+        executor.shutdown(wait=True)
         if report_file:
             report_file.close()
 
