@@ -1,0 +1,3 @@
+#it, pkt size (bytes), mode, ports, window (ns), DUT ingress (pkts), DUT egress (pkts), first passes (pkts), second passes (pkts)
+0,64,broadcast-x1,30,5697120585,457216968,13717920015,0,0
+0,64,broadcast-x2,30,5709706874,458531186,25505338940,0,0

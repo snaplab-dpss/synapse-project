@@ -1,0 +1,4 @@
+#it, pkt size (bytes), mode, ports, window (ns), DUT ingress (pkts), DUT egress (pkts), first passes (pkts), second passes (pkts)
+0,64,forward,14,5713983419,8295987901,8295955995,12555015313,0
+0,64,resubmit-data,14,5714970348,8295010757,7702513110,11670439037,11670661274
+0,64,forward,14,5691555531,8262809653,7672595962,11625435737,0
