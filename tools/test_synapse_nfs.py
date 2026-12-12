@@ -74,6 +74,7 @@ NFS = {
     "smartcookie": NF("smartcookie", {"SC_SERVER_PORT": "1", "SC_SERVER_DEV": "0"}),
     "meta4": NF("meta4", {}),
     "netbeacon": NF("netbeacon", {}),
+    "horuseye": NF("horuseye", {}),
 }
 
 
