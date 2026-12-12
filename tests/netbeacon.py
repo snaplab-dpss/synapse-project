@@ -410,8 +410,8 @@ def test(ports: Ports) -> None:
         Shape("tcp, 100 B, 100 ms apart", "tcp", (100,), pace=0.1),
         Shape("tcp, 600 B", "tcp", (600,)),
         Shape("tcp, acks and full segments", "tcp", (0, 1400)),
-        Shape("tcp, six sizes, 40 ms apart", "tcp", (7, 33, 250, 900, 1460, 20), pace=0.04),
-        Shape("tcp, six sizes, 40 ms apart, both directions", "tcp", (7, 33, 250, 900, 1460, 20), pace=0.04, both_ways=True),
+        Shape("tcp, six sizes, 20 ms apart", "tcp", (7, 33, 250, 900, 1460, 20), pace=0.02),
+        Shape("tcp, six sizes, 20 ms apart, both directions", "tcp", (7, 33, 250, 900, 1460, 20), pace=0.02, both_ways=True),
         Shape("udp, 1472 B, 150 ms apart", "udp", (1472,), pace=0.15),
         Shape("udp, 548 B, both directions", "udp", (548,), both_ways=True),
     ]
@@ -429,8 +429,12 @@ def test(ports: Ports) -> None:
         raise TestFailure(f"{late.name}: the scenario was meant to change class after tracking began, got {as_string(classes)}")
 
     step("the gap between packets is one of the statistics")
-    fast = check_flow(ports, port, reference, Shape("tcp, six sizes, 40 ms apart", "tcp", (7, 33, 250, 900, 1460, 20), packets=9, pace=0.04))
-    slow = check_flow(ports, port, reference, Shape("tcp, six sizes, 250 ms apart", "tcp", (7, 33, 250, 900, 1460, 20), packets=9, pace=0.25))
+    # The reference classifies these packets one way with gaps under 128 ms and another above. The
+    # paces leave room on both sides for gaps half or twice as long, and for a switch that takes
+    # tens of milliseconds to answer each packet.
+    sizes = (100, 20, 600)
+    fast = check_flow(ports, port, reference, Shape("tcp, three sizes, 20 ms apart", "tcp", sizes, packets=9, pace=0.02))
+    slow = check_flow(ports, port, reference, Shape("tcp, three sizes, 300 ms apart", "tcp", sizes, packets=9, pace=0.3))
     if fast == slow:
         raise TestFailure("the scenario was meant to give different classes at the two paces")
 
