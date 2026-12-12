@@ -646,6 +646,28 @@ def run_setup_get(ports: Ports):
         )
 
 
+def run_setup_watch(ports: Ports, duration_s, interval_s):
+    """Polls the link state of every front-panel port and reports each change with the time since the watch started."""
+    dev_ports = list(ports.get_dev_ports(FRONT_PANEL_PORTS).values())
+
+    print("====== Port watch report ======")
+    last_up = {}
+    start = time.monotonic()
+    while True:
+        elapsed = time.monotonic() - start
+        state = ports.get_ports_state(dev_ports)
+        for dev_port, port_state in state.items():
+            port_up = bool(port_state["port_up"])
+            if last_up.get(dev_port) != port_up:
+                print("{:.2f}: port={}, port_up={}".format(elapsed, ports.dev_to_front_panel[dev_port], 1 if port_up else 0))
+                last_up[dev_port] = port_up
+        sys.stdout.flush()
+        if elapsed >= duration_s:
+            break
+        time.sleep(interval_s)
+    print("====== Port watch done ======")
+
+
 def run_stats(bfrt_info, ports, op, from_ports_meta_table, flows_stats):
     counters = Counters(bfrt_info)
     flows = FlowsCMS(bfrt_info)
@@ -707,6 +729,10 @@ if __name__ == "__main__":
 
     setup_get_parser = setup_subparsers.add_parser("get")
 
+    setup_watch_parser = setup_subparsers.add_parser("watch")
+    setup_watch_parser.add_argument("--duration", type=float, required=True, help="Seconds to watch the ports for")
+    setup_watch_parser.add_argument("--interval", type=float, default=0.2, help="Seconds between two reads of the port state")
+
     stats_parser = subparsers.add_parser("stats")
     stats_parser.add_argument("op", choices=["get", "clear"])
     stats_parser.add_argument("--meta", action="store_true", default=False)
@@ -754,6 +780,8 @@ if __name__ == "__main__":
             run_setup_set(bfrt_info, ports, config["broadcast"], config["symmetric"], config["route"])
         elif args.setup_operation == "get":
             run_setup_get(ports)
+        elif args.setup_operation == "watch":
+            run_setup_watch(ports, args.duration, args.interval)
     elif args.operation == "stats":
         run_stats(bfrt_info, ports, args.op, args.meta, args.flows)
     else:

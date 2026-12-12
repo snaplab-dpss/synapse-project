@@ -48,6 +48,30 @@ class PortState:
     media_type: str = ""
 
 
+@dataclass
+class PortWatch:
+    """The link state changes of one port during a watch, as (seconds since the watch started, link up)."""
+
+    changes: list[Tuple[float, bool]]
+
+    @property
+    def link_up_s(self) -> Optional[float]:
+        return next((t for t, up in self.changes if up), None)
+
+    @property
+    def drops(self) -> int:
+        went_up = False
+        drops = 0
+        for _, up in self.changes:
+            drops += went_up and not up
+            went_up = went_up or up
+        return drops
+
+    @property
+    def up_at_end(self) -> bool:
+        return bool(self.changes) and self.changes[-1][1]
+
+
 class TofinoTG(Switch):
     def __init__(
         self,
@@ -181,6 +205,31 @@ class TofinoTGController:
             state[port] = port_state
 
         return state
+
+    def start_ports_watch(self, duration_s: float):
+        """Starts reporting every link state change on the switch. Read the report with finish_ports_watch."""
+        target_dir = self.repo / "tofino" / self.app_name
+        cmd = f"{self.env_vars} ./{self.app_name}.py setup watch --duration {duration_s}"
+        return self.host.run_command(cmd, dir=target_dir)
+
+    def finish_ports_watch(self, command) -> dict[int, PortWatch]:
+        output = command.watch()
+        self.host.log(output)
+        code = command.recv_exit_status()
+
+        if code != 0:
+            self.host.crash(f"{self.app_name} controller exited with code != 0.")
+            exit(1)
+
+        watch: dict[int, PortWatch] = {}
+        for line in output.splitlines():
+            result = re.search(r"^([\d.]+): port=(\d+), port_up=(\d)", line)
+            if not result:
+                continue
+            port = int(result.group(2))
+            watch.setdefault(port, PortWatch([])).changes.append((float(result.group(1)), bool(int(result.group(3)))))
+
+        return watch
 
     def are_all_ports_ready(self) -> bool:
         port_state = self.get_ports_state()

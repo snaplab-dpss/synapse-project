@@ -6,14 +6,15 @@ experiment is launched, so failures show up here instead of halfway through a
 run. It checks the OS-level requirements set up by tools/remote_machines/setup_*.sh
 (hugepages, DPDK bindings, loaded Barefoot drivers, BMC management interfaces),
 and then brings up the traffic generator to report whether the required switch
-ports are enabled, linked, and running at the expected speed.
+ports are enabled, linked, and running at the expected speed. While the ports
+come up it watches every link, so a port that links much later than the others or
+that drops after linking (both signs of a damaged cable) fails the check.
 
 Exit code is 0 only if every (non-skipped) check passes.
 """
 
 import argparse
 import re
-import time
 import tomli
 
 from dataclasses import dataclass, field
@@ -24,12 +25,20 @@ from rich.console import Console
 from rich.table import Table
 
 from hosts.remote import RemoteHost
-from hosts.tofino_tg import TofinoTG, TofinoTGController, PortState
+from hosts.tofino_tg import TofinoTG, TofinoTGController, PortState, PortWatch
 from hosts.kvs_server import KVSServer
+from hosts.pktgen import Pktgen
 from utils.constants import EVAL_DIR
 
-# How long to give the switch ports to negotiate a link after switchd is up.
-DEFAULT_PORT_TIMEOUT_S = 30
+# How long to watch the switch ports after they are enabled. Every port must link and stay up.
+DEFAULT_WATCH_S = 60
+
+# A port fails when it links this long after the first port of its switch.
+DEFAULT_SLOW_LINK_S = 10
+
+# What the pktgen prints once it drives its NIC and waits for the link, and how long it may take to get there.
+PKTGEN_WAITING_FOR_LINK = "Waiting for port"
+PKTGEN_START_TIMEOUT_S = 120
 
 # Barefoot kernel modules that must be loaded for switchd to reach the ASIC.
 # These are SDE-specific rather than testbed-specific, so they stay here.
@@ -169,8 +178,19 @@ def is_cabled(media_type: str) -> bool:
     return bool(media_type) and "UNKNOWN" not in media_type
 
 
-def port_verdict(st: Optional[PortState], expected_gbps: Optional[int]) -> tuple[bool, str]:
-    """Return (ok, detail) for a single port's state.
+def first_link_up_s(watch: dict[int, PortWatch], ports: list[int]) -> Optional[float]:
+    """When the first of these ports linked, in seconds since the watch started."""
+    return min((watch[p].link_up_s for p in ports if p in watch and watch[p].link_up_s is not None), default=None)
+
+
+def port_verdict(
+    st: Optional[PortState],
+    expected_gbps: Optional[int],
+    watch: Optional[PortWatch],
+    first_up_s: Optional[float],
+    slow_link_s: float,
+) -> tuple[bool, str]:
+    """Return (ok, detail) for a single port's state and its link history during the watch.
 
     Uses $MEDIA_TYPE to distinguish "no cable/transceiver" from "cabled but the
     far end is down" -- the key hint for what to fix physically.
@@ -184,12 +204,20 @@ def port_verdict(st: Optional[PortState], expected_gbps: Optional[int]) -> tuple
     gbps = speed_to_gbps(st.speed)
     if expected_gbps and gbps != expected_gbps:
         return False, f"speed {gbps}G, expected {expected_gbps}G"
-    return True, (f"{gbps}G" if gbps is not None else "up")
+    if watch is None or watch.link_up_s is None or first_up_s is None:
+        return False, "up now, but never seen up during the watch"
+    if watch.drops > 0:
+        return False, f"UNSTABLE: link dropped {watch.drops}x during the watch"
+    delay_s = watch.link_up_s - first_up_s
+    if delay_s > slow_link_s:
+        return False, f"SLOW: linked {delay_s:.1f}s after the first port"
+    return True, f"{gbps}G, linked +{delay_s:.1f}s" if gbps is not None else f"linked +{delay_s:.1f}s"
 
 
 def check_switch_ports(
     config: dict,
-    port_timeout_s: int,
+    watch_s: float,
+    slow_link_s: float,
     expected_gbps: Optional[int],
     log_dir: str,
 ) -> list[CheckResult]:
@@ -197,14 +225,19 @@ def check_switch_ports(
 
     A link only comes up when *both* ends are driving it, so we bring up every
     endpoint of each link: the traffic generator on BOTH switches (it builds for
-    Tofino 1 and 2 and its `setup set` enables all front-panel ports) and the
-    server's DPDK app (so the DUT<->server link can come up). Port state is then
+    Tofino 1 and 2 and its `setup set` enables all front-panel ports), and the
+    DPDK apps of the server and of the pktgen (so their links can come up). Port state is then
     read from each switch over bfrt (traffic-generator.py), including $MEDIA_TYPE
     -- letting us tell "no cable/transceiver" apart from "cabled but far end down".
 
+    Each switch reports every link state change for watch_s seconds, starting right
+    after its own ports are enabled. The TG watch therefore starts before the DUT
+    enables its ports, and each port's link time is compared with the first port of
+    the same switch rather than with the start of the watch.
+
     The three groups, all derived from the config:
       (1) TG <-> DUT      : switch_tg.dut_ports  <-> switch_dut.client_ports
-      (2) pktgen <-> TG   : switch_tg.pktgen_port
+      (2) pktgen <-> TG   : switch_tg.pktgen_port  (pktgen launched)
       (3) DUT <-> server  : switch_dut.server_port  (server DPDK app launched)
     """
     results: list[CheckResult] = []
@@ -226,6 +259,8 @@ def check_switch_ports(
     dut_switch: Optional[TofinoTG] = None
     server: Optional[KVSServer] = None
     server_error: Optional[str] = None
+    pktgen: Optional[Pktgen] = None
+    pktgen_error: Optional[str] = None
     try:
         tg_switch = TofinoTG(hosts["switch_tg"], repos["switch_tg"], tg["sde"], tg["tofino_version"], log_file=f"{log_dir}/preflight_tg_switch.log")
         tg_controller = TofinoTGController(hosts["switch_tg"], repos["switch_tg"], tg["sde"], log_file=f"{log_dir}/preflight_tg_ctrl.log")
@@ -240,14 +275,10 @@ def check_switch_ports(
         tg_switch.wait_ready()
         dut_switch.wait_ready()
 
-        # `setup set` enables every front-panel port on each switch (the broadcast
-        # list only configures routing/multicast, which we do not care about here).
-        tg_controller.setup(broadcast=tg_dut_ports, symmetric=[], route=[])
-        dut_controller.setup(broadcast=client_ports, symmetric=[], route=[])
-
-        # The DUT<->server link only comes up once the server's DPDK app drives its
-        # NIC, so launch the server too -- otherwise the server port is a false DOWN.
-        # A server-side failure must not mask groups (1)/(2), so isolate it.
+        # A link to a host only comes up once the host's DPDK app drives its NIC, so
+        # launch the server and the pktgen before enabling the switch ports -- otherwise
+        # their ports are a false DOWN, or link late and look like a slow cable.
+        # A host-side failure must not mask group (1), so isolate each.
         try:
             server = KVSServer(hosts["server"], repos["server"], config["devices"]["server"]["dev"], log_file=f"{log_dir}/preflight_server.log")
             server.launch(delay_ns=0)
@@ -257,41 +288,76 @@ def check_switch_ports(
         except Exception as e:
             server_error = f"{type(e).__name__}: {e}"
 
-        deadline = time.time() + port_timeout_s
-        tg_state: dict[int, PortState] = {}
-        dut_state: dict[int, PortState] = {}
-        while True:
-            tg_state = tg_controller.get_ports_state()
-            dut_state = dut_controller.get_ports_state()
-            tg_ok = all(p in tg_state and tg_state[p].up for p in tg_required)
-            dut_ok = all(p in dut_state and dut_state[p].up for p in dut_required)
-            if (tg_ok and dut_ok) or time.time() >= deadline:
-                break
-            time.sleep(3)
+        try:
+            pktgen_dev = config["devices"]["pktgen"]
+            pktgen = Pktgen(
+                hosts["pktgen"],
+                repos["pktgen"],
+                pktgen_dev["rx_dev"],
+                pktgen_dev["tx_dev"],
+                pktgen_dev["nb_tx_cores"],
+                log_file=f"{log_dir}/preflight_pktgen.log",
+            )
+            pktgen.launch()
+            # The pktgen only gives its prompt once its link is up, which needs the TG port
+            # enabled below. Wait just until it starts driving its NIC.
+            pktgen.pktgen.watch(stop_pattern=PKTGEN_WAITING_FOR_LINK, timeout=PKTGEN_START_TIMEOUT_S)
+            if pktgen.pktgen.exit_status_ready():
+                raise RuntimeError(f"pktgen exited at startup (see {log_dir}/preflight_pktgen.log)")
+        except SystemExit:
+            pktgen_error = f"could not start pktgen (see {log_dir}/preflight_pktgen.log)"
+        except Exception as e:
+            pktgen_error = f"{type(e).__name__}: {e}"
+
+        # `setup set` enables every front-panel port on each switch (the broadcast
+        # list only configures routing/multicast, which we do not care about here).
+        tg_controller.setup(broadcast=tg_dut_ports, symmetric=[], route=[])
+        tg_watch_cmd = tg_controller.start_ports_watch(watch_s)
+        dut_controller.setup(broadcast=client_ports, symmetric=[], route=[])
+        dut_watch_cmd = dut_controller.start_ports_watch(watch_s)
+
+        tg_watch = tg_controller.finish_ports_watch(tg_watch_cmd)
+        dut_watch = dut_controller.finish_ports_watch(dut_watch_cmd)
+        tg_state = tg_controller.get_ports_state()
+        dut_state = dut_controller.get_ports_state()
+
+        tg_first_up_s = first_link_up_s(tg_watch, tg_required)
+        dut_first_up_s = first_link_up_s(dut_watch, dut_required)
+
+        def tg_verdict(port: int) -> tuple[bool, str]:
+            return port_verdict(tg_state.get(port), expected_gbps, tg_watch.get(port), tg_first_up_s, slow_link_s)
+
+        def dut_verdict(port: int) -> tuple[bool, str]:
+            return port_verdict(dut_state.get(port), expected_gbps, dut_watch.get(port), dut_first_up_s, slow_link_s)
 
         # (1) TG <-> DUT: each TG dut_port pairs (index-aligned) with a DUT client_port.
         ready = 0
         pair_failures: list[CheckResult] = []
         for tg_port, dut_port in zip(tg_dut_ports, client_ports):
-            tg_ok, tg_detail = port_verdict(tg_state.get(tg_port), expected_gbps)
-            dut_ok, dut_detail = port_verdict(dut_state.get(dut_port), expected_gbps)
+            tg_ok, tg_detail = tg_verdict(tg_port)
+            dut_ok, dut_detail = dut_verdict(dut_port)
             if tg_ok and dut_ok:
                 ready += 1
             else:
                 pair_failures.append(CheckResult(f"TG {tg_port} <-> DUT {dut_port}", False, f"TG: {tg_detail}; DUT: {dut_detail}"))
         total = len(tg_dut_ports)
-        results.append(CheckResult(f"(1) TG<->DUT links ({ready}/{total})", ready == total, "all up" if ready == total else "see failures below"))
+        link_up_s = [dut_watch[p].link_up_s - dut_first_up_s for p in client_ports if p in dut_watch and dut_watch[p].link_up_s is not None]
+        spread = f"all up and stable for {watch_s:.0f}s, last one linked +{max(link_up_s):.1f}s after the first" if link_up_s else "all up"
+        results.append(CheckResult(f"(1) TG<->DUT links ({ready}/{total})", ready == total, spread if ready == total else "see failures below"))
         results.extend(pair_failures)
 
         # (2) pktgen <-> TG.
-        ok, detail = port_verdict(tg_state.get(pktgen_port), expected_gbps)
-        results.append(CheckResult(f"(2) pktgen<->TG (TG port {pktgen_port})", ok, detail))
+        if pktgen_error:
+            results.append(CheckResult(f"(2) pktgen<->TG (TG port {pktgen_port})", False, pktgen_error))
+        else:
+            ok, detail = tg_verdict(pktgen_port)
+            results.append(CheckResult(f"(2) pktgen<->TG (TG port {pktgen_port})", ok, detail))
 
-        # (3) DUT <-> server (the server's DPDK app was launched above).
+        # (3) DUT <-> server.
         if server_error:
             results.append(CheckResult(f"(3) DUT<->server (DUT port {server_port})", False, server_error))
         else:
-            ok, detail = port_verdict(dut_state.get(server_port), expected_gbps)
+            ok, detail = dut_verdict(server_port)
             results.append(CheckResult(f"(3) DUT<->server (DUT port {server_port})", ok, detail))
     except SystemExit:
         # The host helpers call crash()->exit(1) on error; treat as a failed check.
@@ -299,10 +365,15 @@ def check_switch_ports(
     except Exception as e:
         results.append(CheckResult("switch bring-up", False, f"{type(e).__name__}: {e}"))
     finally:
-        # Tear down the server app and both switches' bf_switchd.
+        # Tear down the server and pktgen apps and both switches' bf_switchd.
         if server is not None:
             try:
                 server.kill_server()
+            except Exception:
+                pass
+        if pktgen is not None:
+            try:
+                pktgen.kill_pktgen()
             except Exception:
                 pass
         for switch in (tg_switch, dut_switch):
@@ -391,7 +462,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-c", "--config-file", type=Path, default=EVAL_DIR / "experiment_config.toml", help="Path to config file")
     parser.add_argument("--skip-ports", action="store_true", help="Skip the (heavier) switch port capability check")
-    parser.add_argument("--port-timeout", type=int, default=DEFAULT_PORT_TIMEOUT_S, help="Seconds to wait for switch ports to link")
+    parser.add_argument("--watch", type=float, default=DEFAULT_WATCH_S, help="Seconds to watch the switch ports, which must all link and stay up")
+    parser.add_argument("--slow-link", type=float, default=DEFAULT_SLOW_LINK_S, help="Fail a port that links this many seconds after the first port of its switch")
     args = parser.parse_args()
 
     with open(args.config_file, "rb") as f:
@@ -429,7 +501,7 @@ def main():
         expected_gbps = devices["switch_tg"].get("port_speed") or None
         log_dir = str(EVAL_DIR / "logs")
         console.print("[dim]Bringing up both switches to probe port link state (this can take a few minutes)...[/]\n")
-        port_report.results = check_switch_ports(config, args.port_timeout, expected_gbps, log_dir)
+        port_report.results = check_switch_ports(config, args.watch, args.slow_link, expected_gbps, log_dir)
 
     overall_ok &= render(console, port_report)
 
