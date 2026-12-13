@@ -3,7 +3,6 @@
 import os
 
 from dataclasses import dataclass
-from typing import Optional
 from pathlib import Path
 
 from utils.parser import parse_heatmap_data_file
@@ -22,7 +21,7 @@ HORUSEYE_OUTPUT_FILE = PLOTS_DIR / "tput_horuseye_experts.pdf"
 
 TPUT_MPPS_MAX = 2500
 # HorusEye is measured on a single DUT pipe (8 ports) and shown multiplied by the DUT's four pipes, as if every pipe
-# received the same load. The generator supplies one pipe at most 863 Mpps, so 3,452 Mpps for four.
+# received the same load. The generator supplies one pipe at most 937 Mpps, so 3,748 Mpps for four.
 HORUSEYE_PIPES = 4
 HORUSEYE_TPUT_MPPS_MAX = 4000
 
@@ -30,32 +29,20 @@ SYSTEM_NAME = "Tessera"
 
 CHOSEN_WORKLOADS = [Key(s=1.2, churn_fpm=c) for c in [0, 1_000, 10_000, 100_000, 1_000_000]]
 
-
-# MOCK: these NFs have no throughput sweep yet. Until they do, their panels carry a "MOCK DATA" watermark. Remove an NF
-# from here, and give its solutions their data files, when its sweep lands.
-#  - HorusEye shows the one-pipe stand-in measurements of notes/horuseye-single-pass.md: 863 Mpps for one pass (the
-#    system's), 745 Mpps for two (the expert's); Gallium's solution sends every packet to the controller.
-MOCK_MPPS = {
-    "HE": {"Gallium": 0, SYSTEM_NAME: 863, "HorusEye": 745},
-}
-
 NUM_COLUMNS = 5
 
 
 @dataclass
 class Solution:
     name: str
-    data_file: Optional[Path]
-
-    def is_mock(self) -> bool:
-        return self.data_file is None
+    data_file: Path
 
 
 @dataclass
 class NF:
     name: str
-    gallium: Optional[Path]
-    system: Optional[Path]
+    gallium: Path
+    system: Path
     experts: list[Solution]
 
     def solutions(self) -> list[Solution]:
@@ -76,17 +63,14 @@ NFS = [
 ]
 
 # HorusEye gets a figure of its own: it is measured on one DUT pipe instead of the whole testbed.
-HORUSEYE = NF("HE", None, None, [Solution("HorusEye", None)])
+HORUSEYE = NF("HE", DATA_DIR / "tput_gallium_horuseye.csv", DATA_DIR / "tput_synapse_horuseye.csv", [Solution("HorusEye", DATA_DIR / "tput_horuseye.csv")])
 
 NUM_AUTOMATIC_SOLUTIONS = 2
 
 LEGEND_STYLE = dict(columnspacing=0.6, handlelength=1.2, handletextpad=0.4)
 
 
-def parse_mpps(nf: NF, solution: Solution) -> tuple[list[float], list[float]]:
-    if solution.is_mock():
-        return [MOCK_MPPS[nf.name].get(solution.name, 0)] * len(CHOSEN_WORKLOADS), [0] * len(CHOSEN_WORKLOADS)
-
+def parse_mpps(solution: Solution) -> tuple[list[float], list[float]]:
     data = parse_heatmap_data_file(solution.data_file).filter(CHOSEN_WORKLOADS)
     avg_mpps = [x.dut_egress_pps / 1e6 for x in data.get_avg_values().values()]
     stdev_mpps = [x.dut_egress_pps / 1e6 for x in data.get_stdev_values().values()]
@@ -111,7 +95,7 @@ def plot(nfs: list[NF], num_columns: int, tput_mpps_max: int, fig_width: float, 
 
         bars = []
         for i, (solution, hatch, color) in enumerate(zip(solutions, hatch_list, paper_colors)):
-            avg_mpps, stdev_mpps = parse_mpps(nf, solution)
+            avg_mpps, stdev_mpps = parse_mpps(solution)
             avg_mpps = [x * scale for x in avg_mpps]
             stdev_mpps = [x * scale for x in stdev_mpps]
             pos = ind - group_width / 2 + bar_width * (i + 0.5)
@@ -119,9 +103,6 @@ def plot(nfs: list[NF], num_columns: int, tput_mpps_max: int, fig_width: float, 
 
         if not automatic_solutions_bars:
             automatic_solutions_bars = bars[:NUM_AUTOMATIC_SOLUTIONS]
-
-        if any(solution.is_mock() for solution in solutions):
-            ax.text(0.5, 0.5, "MOCK DATA", transform=ax.transAxes, ha="center", va="center", rotation=25, fontsize=12, fontweight="bold", color="red", bbox=dict(facecolor="white", edgecolor="red", pad=1.5))
 
         ax.set_ylim(ymin=0, ymax=tput_mpps_max)
         ax.set_yticks(np.arange(0, tput_mpps_max + 1, tput_mpps_max / 5))
