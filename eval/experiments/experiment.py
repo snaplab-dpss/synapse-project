@@ -25,6 +25,8 @@ MAX_ACCEPTABLE_LOSS = 0.001  # 0.1%
 # when it failed was the same experiment: the traffic generator saturated, and the rates in between
 # can only re-toss the loss criterion's coin. The search stops there.
 SATURATION_TOLERANCE = 0.02
+# A search given a start rate tries next a rate this far from it, then twice as far, and so on.
+START_RATE_FIRST_STEP = 0.0025
 PORT_SETUP_PRECISION = 0.1  # 10%
 PORT_SETUP_TIME_SEC = 5
 PORT_SETUP_RATE = 1  # 1 Mbps
@@ -249,6 +251,7 @@ class Experiment:
         churn: int,
         search_steps: int,
         restart_dut: Optional[Callable[[], None]],
+        start_rate: Optional[int],
     ) -> ThroughputReport:
         self.log("Warming up ports...")
         self.warmup_ports(tg_controller, pktgen)
@@ -268,8 +271,9 @@ class Experiment:
             loss=1,
         )
 
-        current_rate = rate_upper
+        current_rate = rate_upper if start_rate is None else min(start_rate, rate_upper)
         failed_upper_pps = None  # delivered load of the probe that set rate_upper
+        start_step = START_RATE_FIRST_STEP  # with a start rate: how far the next rate is from this one
 
         warmup_has_passed = False
         dut_restarts = 0
@@ -378,8 +382,20 @@ class Experiment:
                     self.log("Lower bound reached, stopping search.")
                     break
 
-                # Initial phase, let's quickly find the correct order of magnitude
+                if start_rate is not None and winner_report.dut_ingress_pps >= (1 - SATURATION_TOLERANCE) * failed_upper_pps:
+                    self.log(
+                        f"A rate that passed delivered {winner_report.dut_ingress_pps / 1e6:.1f} Mpps, this one failed at "
+                        f"{failed_upper_pps / 1e6:.1f} Mpps: the rates in between are the same experiment, stopping search."
+                    )
+                    break
+
                 if rate_lower == MIN_THROUGHPUT:
+                    if start_rate is not None:
+                        # Nothing has passed yet: go down from the start rate, a step twice as long each time.
+                        current_rate = max(MIN_THROUGHPUT, int(current_rate * (1 - start_step)))
+                        start_step *= 2
+                        continue
+                    # Initial phase, let's quickly find the correct order of magnitude
                     current_rate = int(current_rate / 10)
                     continue
             else:
@@ -393,8 +409,18 @@ class Experiment:
                         f"{failed_upper_pps / 1e6:.1f} Mpps at {rate_upper:,} Mbps; higher requested rates are the same experiment, stopping search."
                     )
                     break
+                if start_rate is not None and failed_upper_pps is None:
+                    # No rate has failed yet: go up from the start rate, a step twice as long each time.
+                    current_rate = min(rate_upper, int(current_rate * (1 + start_step)) + 1)
+                    start_step *= 2
+                    continue
 
             current_rate = int((rate_upper + rate_lower) / 2)
+
+        never_failed = failed_upper_pps is None and winner_report.requested_bps < MAX_THROUGHPUT * 1_000_000
+        if start_rate is not None and never_failed:
+            self.log(f"No rate failed within {search_steps} steps of {start_rate:,} Mbps: searching from the maximum rate instead")
+            return self.__find_stable_throughput(tg_controller, pktgen, churn, search_steps, restart_dut, start_rate=None)
 
         self.log()
         self.log(f"Winner {winner_report.dut_egress_pps / 1e6:12.5f} Mpps {winner_report.dut_egress_bps / 1e9:12.5f} Gbps")
@@ -408,16 +434,25 @@ class Experiment:
         churn: int,
         search_steps: int = DEFAULT_THROUGHPUT_SEARCH_STEPS,
         restart_dut: Optional[Callable[[], None]] = None,
+        start_rate: Optional[int] = None,
     ) -> ThroughputReport:
         """`restart_dut` brings the DUT back to the state it had when the search started (program
         loaded, configured, ports enabled). With it, a search whose warm-up stops passing restarts
-        the DUT and goes on; without it, it powers through as it always has."""
+        the DUT and goes on; without it, it powers through as it always has.
+
+        The search stops at a rate that passes while delivering within SATURATION_TOLERANCE of the
+        load of one that failed. It starts at the maximum rate and halves its way there; given
+        `start_rate` (Mbps, for instance where a neighbouring workload stopped) it starts there and
+        moves away in steps that double, up while rates pass or down while they fail, then halves
+        what is left. Same stopping rule, fewer rates far above what the DUT carries: for a program
+        that such a load breaks until it restarts."""
         report = self.__find_stable_throughput(
             tg_controller=tg_controller,
             pktgen=pktgen,
             churn=churn,
             search_steps=search_steps,
             restart_dut=restart_dut,
+            start_rate=start_rate,
         )
 
         # Not really a great ideia, because (1) we take longer to run experiments,

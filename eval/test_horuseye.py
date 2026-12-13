@@ -65,6 +65,14 @@ class HorusEyeThroughput(Experiment):
         self.zipf_param = zipf_param
         self.churn_fpm = churn_fpm
 
+    # A pipe asked for more passes than it carries leaves a port forwarding nothing until
+    # bf_switchd restarts (tofino/experiments/resubmit-cost).
+    def _restart_dut(self) -> None:
+        self.horuseye.kill_switchd()
+        self.horuseye.launch()
+        self.horuseye.wait_ready()
+        self.horuseye_controller.setup()
+
     def run(self) -> None:
         self.log("Installing Tofino TG")
         self.tg_hosts.tg_switch.install()
@@ -109,6 +117,7 @@ class HorusEyeThroughput(Experiment):
             tg_controller=self.tg_hosts.tg_controller,
             pktgen=self.tg_hosts.pktgen,
             churn=self.churn_fpm,
+            restart_dut=self._restart_dut,
         )
 
         print(report)

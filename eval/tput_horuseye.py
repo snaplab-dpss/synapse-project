@@ -17,7 +17,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Experiment, ExperimentTracker, ThroughputReport
 from hosts.horuseye import HorusEye, HorusEyeController
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -35,6 +35,8 @@ CHURN_FPM = [0, 1_000, 10_000, 100_000, 1_000_000]
 ZIPF_PARAMS = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2]
 
 ITERATIONS = 5
+
+STUCK_PORT_ATTEMPTS = 3
 
 # CHURN_FPM = [1_000_000]
 # ZIPF_PARAMS = [1.0]
@@ -85,6 +87,8 @@ class HorusEyeThroughput(Experiment):
 
         self.console = console
 
+        self.last_stable_rate_mbps: Optional[int] = None
+
         self._sync()
 
     def _sync(self):
@@ -105,9 +109,41 @@ class HorusEyeThroughput(Experiment):
                     s = float(cols[1])
                     churn_fpm = int(cols[2])
                     self.experiment_tracker.add((i, s, churn_fpm))
+                    # A run that goes on from earlier results starts its first search where the last one stopped.
+                    self.last_stable_rate_mbps = int(cols[3]) // 1_000_000
         else:
             with open(self.save_name, "w") as f:
                 f.write(header)
+
+    def _restart_dut(self) -> None:
+        self.horuseye.kill_switchd()
+        self.horuseye.launch()
+        self.horuseye.wait_ready()
+        self.horuseye_controller.setup()
+
+    # HorusEye takes two passes per packet, and a pipe asked for more passes than it carries leaves
+    # a port forwarding nothing until bf_switchd restarts (tofino/experiments/resubmit-cost). The
+    # search restarts the DUT when that happens under it. A port left stuck by the last step of
+    # one search is only seen by the next, which then finds nothing: that is not a measurement,
+    # so the DUT is restarted and the point measured again. Each search starts at the rate the
+    # last one stopped at instead of the maximum, which asks the pipe for far more than it carries
+    # and costs a restart every time.
+    def _measure(self, churn_fpm: int) -> Optional[ThroughputReport]:
+        for attempt in range(STUCK_PORT_ATTEMPTS):
+            report = self.find_stable_throughput(
+                tg_controller=self.tg_hosts.tg_controller,
+                pktgen=self.tg_hosts.pktgen,
+                churn=churn_fpm,
+                restart_dut=self._restart_dut,
+                start_rate=self.last_stable_rate_mbps,
+            )
+            if report.dut_egress_pps > 0:
+                self.last_stable_rate_mbps = report.requested_bps // 1_000_000
+                return report
+            self.log(f"The search found no throughput at all ({attempt + 1}/{STUCK_PORT_ATTEMPTS}): restarting the DUT")
+            self.tg_hosts.pktgen.stop()
+            self._restart_dut()
+        return None
 
     def run(
         self,
@@ -191,11 +227,11 @@ class HorusEyeThroughput(Experiment):
                 self.tg_hosts.pktgen.wait_launch()
                 launched_s = s
 
-            report = self.find_stable_throughput(
-                tg_controller=self.tg_hosts.tg_controller,
-                pktgen=self.tg_hosts.pktgen,
-                churn=churn_fpm,
-            )
+            report = self._measure(churn_fpm)
+            if report is None:
+                self.log(f"No measurement for s={s} churn={churn_fpm:,}fpm: left out of the results, a later run will try it again")
+                step_progress.update(task_id, description=description, advance=1)
+                continue
 
             with open(self.save_name, "a") as f:
                 f.write(f"{current_iter}")
