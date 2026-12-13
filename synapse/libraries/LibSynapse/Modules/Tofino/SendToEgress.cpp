@@ -199,9 +199,8 @@ std::vector<impl_t> SendToEgressFactory::process_node(const EP *ep, const BDDNod
 
   const Symbols symbols = get_relevant_dataplane_state(ep, node);
 
-  // From here the computation is charged to the egress, which has a budget of its own. That is
-  // what the crossing buys, and why it is worth a header's width of state: a recirculation does
-  // not do it, since one gress is laid out as a whole.
+  // From here the computation is placed in the egress, a second pipeline's worth of stages. That
+  // is what the crossing buys, and why it is worth a header's width of state.
   new_ep->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>()->get_mutable_tna().pipeline.cross_to_egress();
 
   Module *module  = new SendToEgress(node, symbols, dst_device);

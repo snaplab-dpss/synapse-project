@@ -1159,7 +1159,6 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
                                      .in_hash = move_kind(from) == ComputeOpKind::Hash};
           ComputeAction *action = new ComputeAction("select_" + to_string(to), node->get_id(), {move_op});
           ctx->place(node->get_id(), action, {});
-          pipeline.charge_compute_op();
           ctx->add_compute_move(compute_move_t{action->id, move_id, from, to, anchor});
         };
         for (const auto &[theirs, ours] : match->aliased) {
@@ -1203,16 +1202,6 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     }
   }
 
-  // A gress only takes so much of a long computation before bf-p4c can no longer lay it out --
-  // measured, not a PHV capacity limit, which is barely touched when it gives up. Refusing here
-  // sends the compute-run ladder to its next option: the egress, which is a second budget, and
-  // only then another lap, which is not.
-  if (!new_gress && !pipeline.compute_op_fits()) {
-    why = "the " + std::string(to_string(pipeline.get_gress())) + " compute budget is used up (" + std::to_string(pipeline.get_used_compute_ops()) +
-          " ops)";
-    return {};
-  }
-
   std::vector<DS_ID> candidates(actions.rbegin(), actions.rend());
   candidates.insert(candidates.end(), run.begin(), run.end());
   std::erase_if(candidates, [&](const DS_ID &candidate) { return !ctx->takes_loop_op(candidate, loop_place ? &loop_place->key : nullptr); });
@@ -1230,7 +1219,6 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
       ctx->register_loop_op(loop_place->key, canonical, plan->action_id);
       ctx->mark_loop_action(plan->action_id, loop_place->key);
     }
-    pipeline.charge_compute_op();
     push_unique(actions, plan->action_id);
     placed_ops.insert({op.id, plan->action_id});
     if (!full_placer) {
@@ -1262,7 +1250,6 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     ctx->register_loop_op(loop_place->key, canonical, new_action_id);
     ctx->mark_loop_action(new_action_id, loop_place->key);
   }
-  pipeline.charge_compute_op();
   actions.push_back(new_action_id);
   placed_ops.insert({op.id, new_action_id});
   if (!full_placer) {
@@ -1488,8 +1475,7 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
     Context new_ctx           = speculations.ctx;
     TofinoContext *tofino_ctx = new_ctx.get_mutable_target_ctx<TofinoContext>();
 
-    // The egress is a second pipeline with a budget of its own; a recirculation is not, since
-    // bf-p4c lays out the one gress as a whole. Crossing moves the charge, it does not clear it.
+    // The egress is a second pipeline's worth of stages on the same pass.
     if (new_gress) {
       tofino_ctx->get_mutable_tna().pipeline.cross_to_egress();
     } else if (new_pass) {
@@ -1506,7 +1492,6 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
                                .run          = new_pass ? std::vector<DS_ID>{} : get_compute_run_actions(ep, node, speculations),
                                .full_placer  = false,
                                .new_pass     = new_pass,
-                               .new_gress    = new_gress,
                                .actions      = {},
                                .placed_ops   = {},
                                .path_actions = path_compute_actions(ep, &speculations),
@@ -1616,7 +1601,6 @@ TofinoModuleFactory::implement_compute_step(const EP *ep, const BDDNode *node, c
                              .run          = get_compute_run_actions(ep),
                              .full_placer  = true,
                              .new_pass     = false,
-                             .new_gress    = false,
                              .actions      = {},
                              .placed_ops   = {},
                              .path_actions = path_compute_actions(ep, nullptr),
@@ -1667,8 +1651,7 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
     Context new_ctx           = speculations.ctx;
     TofinoContext *tofino_ctx = new_ctx.get_mutable_target_ctx<TofinoContext>();
 
-    // The egress is a second pipeline with a budget of its own; a recirculation is not, since
-    // bf-p4c lays out the one gress as a whole. Crossing moves the charge, it does not clear it.
+    // The egress is a second pipeline's worth of stages on the same pass.
     if (new_gress) {
       tofino_ctx->get_mutable_tna().pipeline.cross_to_egress();
     } else if (new_pass) {
@@ -1685,7 +1668,6 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
                                .run          = new_pass ? std::vector<DS_ID>{} : get_compute_run_actions(ep, node, speculations),
                                .full_placer  = false,
                                .new_pass     = new_pass,
-                               .new_gress    = new_gress,
                                .actions      = {},
                                .placed_ops   = {},
                                .path_actions = path_compute_actions(ep, &speculations),

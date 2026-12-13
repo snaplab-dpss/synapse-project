@@ -48,4 +48,6 @@ is the live-state cost term `tofino/experiments/compute/GROUND-TRUTH.md` ends on
 See `../rebalance` for that idea applied by hand to a finished plan, which is the cheaper way to
 check it before building it into the search.
 
-The three configs are kept so the measurement can be repeated; none of them is meant to be used.
+The setting and the code behind it were removed from synapse afterwards: it was never enabled, and its
+figure came from one program rather than from the hardware. The three configs went with it; the
+commit before the removal has them, for repeating the measurement.

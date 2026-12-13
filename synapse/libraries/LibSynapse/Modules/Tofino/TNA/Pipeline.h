@@ -105,14 +105,6 @@ struct PipelineResources {
   std::vector<Stage> stages;
   u8 used_digests;
 
-  // Computations placed in each gress, for the whole program. Neither is ever reset: bf-p4c lays
-  // a gress out as a whole, so what a recirculated packet computes on its later laps still has to
-  // sit alongside the first lap's work, and the same holds for the egress across passes. Crossing
-  // moves the charge to the other gress rather than clearing anything, so the two budgets
-  // together are all a solution ever gets. (Two earlier attempts reset per pass and per crossing;
-  // both modelled a constraint the hardware does not have.)
-  int used_compute_ops_ingress;
-  int used_compute_ops_egress;
   Gress gress;
 
   PipelineResources(const tna_properties_t &properties);
@@ -169,14 +161,6 @@ struct Pipeline {
 
   u8 get_used_digests() const { return resources->used_digests; }
 
-  int get_used_compute_ops() const {
-    return resources->gress == Gress::Egress ? resources->used_compute_ops_egress : resources->used_compute_ops_ingress;
-  }
-  bool compute_op_fits() const { return get_used_compute_ops() < properties.max_compute_ops_per_gress; }
-  void charge_compute_op() {
-    PipelineResources &r = resources.mutate();
-    (r.gress == Gress::Egress ? r.used_compute_ops_egress : r.used_compute_ops_ingress)++;
-  }
   void cross_to_egress() { resources.mutate().gress = Gress::Egress; }
   void set_gress(Gress gress) {
     if (resources->gress != gress) {

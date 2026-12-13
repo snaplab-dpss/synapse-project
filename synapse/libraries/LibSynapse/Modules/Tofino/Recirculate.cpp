@@ -57,8 +57,7 @@ std::vector<impl_t> RecirculateFactory::process_node(const EP *ep, const BDDNode
   const hit_rate_t hr = new_ep->get_ctx().get_profiler().get_hr(ep->get_active_leaf().node);
   new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_recirculated_traffic(ep->get_node_egress(hr, ep->get_active_leaf().node));
 
-  // The packet comes back through the ingress, so what it computes on the next lap is charged
-  // there -- and to the same budget as the first lap, since bf-p4c lays the gress out as a whole.
+  // The packet comes back through the ingress, so what it computes on the next lap is placed there.
   new_ep->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>()->get_mutable_tna().pipeline.back_to_ingress();
   const u32 code_path = node->get_id();
 
