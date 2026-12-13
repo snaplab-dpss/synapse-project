@@ -8,19 +8,26 @@ namespace Tofino {
 class SendToController : public TofinoModule {
 private:
   Symbols symbols;
+  // A cached structure's punt gate keeps most packets waiting on the same install from the
+  // controller. Such a packet leaves through this device when that is what the rest of the NF
+  // does with it whatever the controller computes. Null when its fate needs the controller: it is
+  // then dropped.
+  klee::ref<klee::Expr> gated_dst_device;
 
 public:
-  SendToController(const BDDNode *_node, Symbols _symbols)
-      : TofinoModule(ModuleType::Tofino_SendToController, TargetType::Controller, "SendToController", _node), symbols(_symbols) {}
+  SendToController(const BDDNode *_node, Symbols _symbols, klee::ref<klee::Expr> _gated_dst_device)
+      : TofinoModule(ModuleType::Tofino_SendToController, TargetType::Controller, "SendToController", _node), symbols(_symbols),
+        gated_dst_device(_gated_dst_device) {}
 
   virtual EPVisitor::Action visit(EPVisitor &visitor, const EP *ep, const EPNode *ep_node) const override { return visitor.visit(ep, ep_node, this); }
 
   virtual Module *clone() const {
-    SendToController *cloned = new SendToController(node, symbols);
+    SendToController *cloned = new SendToController(node, symbols, gated_dst_device);
     return cloned;
   }
 
   const Symbols &get_symbols() const { return symbols; }
+  klee::ref<klee::Expr> get_gated_dst_device() const { return gated_dst_device; }
 
   // Dummy BDD node function to force a SendToController module creation.
   static std::string force_send_to_controller_bdd_node_function_name() { return "tofino_force_send_to_controller"; }

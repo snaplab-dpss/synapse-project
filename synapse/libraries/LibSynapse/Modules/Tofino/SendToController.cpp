@@ -39,6 +39,7 @@
 #include <LibSynapse/Modules/Tofino/FCFSCachedSetReadInsert.h>
 #include <LibSynapse/Modules/Tofino/HHTableRead.h>
 #include <LibSynapse/Modules/Tofino/MeterUpdate.h>
+#include <LibSynapse/Modules/Tofino/ModifyHeader.h>
 #include <LibSynapse/Modules/Tofino/LPMLookup.h>
 #include <LibSynapse/Modules/Tofino/CacheTableLookup.h>
 #include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
@@ -94,6 +95,37 @@ std::unique_ptr<BDD> replicate_hdr_parsing_ops(const EP *ep, const BDDNode *node
   }
 
   return new_bdd;
+}
+
+// The device the NF forwards the packet to from `rest` on, when the data plane can do so without
+// the controller: every path forwards it there, the device comes from what the data plane holds at
+// the hand-off, and every header goes back as it was borrowed. Null otherwise.
+klee::ref<klee::Expr> forwarding_without_controller(const EP *ep, const BDDNode *rest, const Symbols &dataplane_symbols) {
+  klee::ref<klee::Expr> dst_device = rest->get_common_forwarding_device();
+  if (dst_device.isNull()) {
+    return nullptr;
+  }
+
+  for (const symbol_t &symbol : ep->get_bdd()->get_symbol_manager()->get_symbols_from_expr(dst_device).get()) {
+    if (symbol.name != "packet_chunks" && !dataplane_symbols.has(symbol.name)) {
+      return nullptr;
+    }
+  }
+
+  bool headers_unchanged = true;
+  rest->visit_nodes([&headers_unchanged](const BDDNode *future_node) {
+    if (future_node->get_type() != BDDNodeType::Call) {
+      return BDDNodeVisitAction::Continue;
+    }
+    const Call *call_node = dynamic_cast<const Call *>(future_node);
+    if (call_node->get_call().function_name == "packet_return_chunk" && !ModifyHeaderFactory::returns_chunk_unchanged(future_node)) {
+      headers_unchanged = false;
+      return BDDNodeVisitAction::Stop;
+    }
+    return BDDNodeVisitAction::Continue;
+  });
+
+  return headers_unchanged ? dst_device : nullptr;
 }
 } // namespace
 
@@ -843,7 +875,15 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
     }
   }
 
-  Module *module   = new SendToController(node, symbols);
+  // Only a forced hand-off sits under a punt gate.
+  klee::ref<klee::Expr> gated_dst_device;
+  if (force_send_to_controller_bdd_node) {
+    Symbols dataplane_symbols = symbols;
+    dataplane_symbols.add(ep->get_bdd()->get_device());
+    gated_dst_device = forwarding_without_controller(ep, node->get_next(), dataplane_symbols);
+  }
+
+  Module *module   = new SendToController(node, symbols, gated_dst_device);
   EPNode *s2c_node = new EPNode(module);
 
   EPNode *ep_node_leaf = s2c_node;

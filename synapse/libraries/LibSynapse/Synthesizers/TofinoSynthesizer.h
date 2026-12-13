@@ -587,6 +587,7 @@ private:
   bool punt_gate_declared = false;
   std::unordered_map<u64, code_t> punt_gate_vars;
   void transpile_punt_gate_decl(const Register *reg, const code_t &claim_action);
+  void transpile_forward(coder_t &ingress, klee::ref<klee::Expr> dst_device);
   code_t declare_punt_gate_var(coder_t &ingress_apply, const EPNode *ep_node);
   void transpile_punt_gate_claim(const code_t &claim_action, const code_t &hash_value, const code_t &punt_var, const EPNode *ep_node);
 

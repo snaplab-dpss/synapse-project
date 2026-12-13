@@ -802,6 +802,28 @@ std::vector<const Route *> BDDNode::get_future_routing_decisions() const {
   return routes;
 }
 
+klee::ref<klee::Expr> BDDNode::get_common_forwarding_device() const {
+  klee::ref<klee::Expr> dst_device;
+
+  for (const Route *route : get_future_routing_decisions()) {
+    switch (route->get_operation()) {
+    case RouteOp::Forward:
+      break;
+    case RouteOp::Drop:
+    case RouteOp::Broadcast:
+      return nullptr;
+    }
+
+    if (dst_device.isNull()) {
+      dst_device = route->get_dst_device();
+    } else if (!solver_toolbox.are_exprs_always_equal(dst_device, route->get_dst_device())) {
+      return nullptr;
+    }
+  }
+
+  return dst_device;
+}
+
 const Route *BDDNode::get_latest_routing_decision() const {
   const BDDNode *node = this;
   while (node) {

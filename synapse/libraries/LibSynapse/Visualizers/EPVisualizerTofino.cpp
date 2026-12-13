@@ -45,7 +45,6 @@ EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino
 VISIT_BRANCH(Tofino::ParserCondition)
 
 SHOW_MODULE_NAME(Tofino::ParserReject)
-SHOW_MODULE_NAME(Tofino::SendToController)
 SHOW_MODULE_NAME(Tofino::LPMLookup)
 SHOW_MODULE_NAME(Tofino::CacheTableLookup)
 SHOW_MODULE_NAME(Tofino::CacheTablePut)
@@ -102,6 +101,22 @@ EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino
   label_builder << "Recirculate";
 
   function_call(ep_node, bdd_node, target, label_builder.str());
+
+  return EPVisitor::Action::doChildren;
+}
+
+EPVisitor::Action EPViz::visit(const EP *ep, const EPNode *ep_node, const Tofino::SendToController *node) {
+  std::stringstream label_builder;
+
+  label_builder << node->get_name();
+  if (!node->get_gated_dst_device().isNull()) {
+    label_builder << "\\n";
+    label_builder << "gated: Forward (";
+    label_builder << pretty_print_expr(node->get_gated_dst_device(), false);
+    label_builder << ")";
+  }
+
+  function_call(ep_node, node->get_node(), node->get_target(), label_builder.str());
 
   return EPVisitor::Action::doChildren;
 }

@@ -5445,8 +5445,12 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     ingress_apply.indent();
     ingress_apply << "} else {\n";
     ingress_apply.inc();
-    ingress_apply.indent();
-    ingress_apply << "fwd_op = fwd_op_t.DROP;\n";
+    if (node->get_gated_dst_device().isNull()) {
+      ingress_apply.indent();
+      ingress_apply << "fwd_op = fwd_op_t.DROP;\n";
+    } else {
+      transpile_forward(ingress_apply, node->get_gated_dst_device());
+    }
     ingress_apply.dec();
     ingress_apply.indent();
     ingress_apply << "}\n";
@@ -6187,28 +6191,10 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::Forward *node) {
   flag_pending_checksum();
 
-  klee::ref<klee::Expr> dst_device = node->get_dst_device();
   // Past a crossing the port still has to be written in ingress. The crossing only happened where
   // this device was computable there, so the expression resolves.
   coder_t &ingress = (in_egress && ingress_coder_at_cut) ? *ingress_coder_at_cut : get(MARKER_INGRESS_CONTROL_APPLY);
-
-  code_t dst_device_code = transpiler.transpile(dst_device);
-
-  // Kind of a hack, and I'm not sure it will work all the time. But for now it does the trick.
-  const std::optional<var_t> dst_device_var = ingress_vars.get(dst_device);
-  if (dst_device_var.has_value() && dst_device_var->is_header_field) {
-    dst_device_code = transpiler.swap_endianness(dst_device_code, dst_device->getWidth());
-  }
-
-  // A device taken from a packet word next to a hash chain goes through the hash unit: an ALU op
-  // reading the word would tie it to the chain's sliced cluster.
-  const bool via_hash = !state_slots_used.empty() && dst_device_code.find("hdr.hdr") != code_t::npos;
-  ingress.indent();
-  if (via_hash) {
-    ingress << "@in_hash { nf_dev[15:0] = " << dst_device_code << "; }\n";
-  } else {
-    ingress << "nf_dev[15:0] = " << dst_device_code << ";\n";
-  }
+  transpile_forward(ingress, node->get_dst_device());
 
   if (in_egress) {
     // The packet leaves from here, so the headers carrying data-plane state must not be
@@ -6226,6 +6212,26 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   return EPVisitor::Action::doChildren;
+}
+
+void TofinoSynthesizer::transpile_forward(coder_t &ingress, klee::ref<klee::Expr> dst_device) {
+  code_t dst_device_code = transpiler.transpile(dst_device);
+
+  // Kind of a hack, and I'm not sure it will work all the time. But for now it does the trick.
+  const std::optional<var_t> dst_device_var = ingress_vars.get(dst_device);
+  if (dst_device_var.has_value() && dst_device_var->is_header_field) {
+    dst_device_code = transpiler.swap_endianness(dst_device_code, dst_device->getWidth());
+  }
+
+  // A device taken from a packet word next to a hash chain goes through the hash unit: an ALU op
+  // reading the word would tie it to the chain's sliced cluster.
+  const bool via_hash = !state_slots_used.empty() && dst_device_code.find("hdr.hdr") != code_t::npos;
+  ingress.indent();
+  if (via_hash) {
+    ingress << "@in_hash { nf_dev[15:0] = " << dst_device_code << "; }\n";
+  } else {
+    ingress << "nf_dev[15:0] = " << dst_device_code << ";\n";
+  }
 }
 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::Drop *node) {
