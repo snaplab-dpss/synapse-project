@@ -1131,28 +1131,6 @@ port_ingress_t EP::get_speculative_node_egress(hit_rate_t hr, const BDDNode *nod
   return egress;
 }
 
-u8 EP::count_speculative_past_recirculations(const BDDNode *node, const speculations_t &speculations) const {
-  u8 past_recirculations = 0;
-
-  const EPNode *leaf           = get_leaf_ep_node_from_bdd_node(node);
-  const BDDNode *last_ancestor = nullptr;
-  if (leaf && leaf->get_module()) {
-    last_ancestor = leaf->get_module()->get_node();
-    past_recirculations += leaf->count_past_recirculations();
-  }
-
-  while (node && node != last_ancestor) {
-    auto found_it = std::find_if(speculations.speculations_per_node.begin(), speculations.speculations_per_node.end(),
-                                 [node](const spec_impl_lite_t &spec) { return spec.decision.node == node->get_id(); });
-    if (found_it != speculations.speculations_per_node.end() && found_it->recirculated) {
-      past_recirculations++;
-    }
-    node = node->get_prev();
-  }
-
-  return past_recirculations;
-}
-
 void EP::clear_caches() const {
   cached_speculations.reset();
   cached_tput_estimation.reset();

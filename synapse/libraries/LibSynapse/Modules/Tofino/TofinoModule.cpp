@@ -1564,11 +1564,6 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
   if (!result) {
     // The pipeline is used up: the packet goes around once more, and the run waits for nothing
     // placed in the previous pass.
-    if (ep->count_speculative_past_recirculations(node, speculations) > MAX_PAST_RECIRCULATIONS) {
-      GlobalStats::num_spec_compute_cap_declined++;
-      return {};
-    }
-
     result = attempt(true);
     if (!result) {
       return {};
@@ -1693,11 +1688,6 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
   if (!result) {
     // The pipeline is used up: the packet goes around once more, and the step waits for
     // nothing placed in the previous pass.
-    if (ep->count_speculative_past_recirculations(node, speculations) > MAX_PAST_RECIRCULATIONS) {
-      GlobalStats::num_spec_compute_cap_declined++;
-      return {};
-    }
-
     result = attempt(true);
     if (!result) {
       return {};

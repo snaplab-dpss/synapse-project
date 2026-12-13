@@ -37,7 +37,6 @@ extern u64 num_profiler_cache_clears;
 extern u64 num_spec_compute_appended;
 extern u64 num_spec_compute_new_action;
 extern u64 num_spec_compute_recirculated;
-extern u64 num_spec_compute_cap_declined;
 // Compute ops that reused an action placed on another path instead of placing their own
 // (TofinoContext, compute_reuse_state_t), by either route, in the search and in speculation alike.
 extern u64 num_compute_ops_reused;

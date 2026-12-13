@@ -23,10 +23,6 @@ std::vector<impl_t> RecirculateFactory::process_node(const EP *ep, const BDDNode
     return decline("a forwarding decision was already made on this pass");
   }
 
-  if (active_leaf.node->count_past_recirculations() > MAX_PAST_RECIRCULATIONS) {
-    return decline("already recirculated " + std::to_string(active_leaf.node->count_past_recirculations()) + " times");
-  }
-
   if (active_leaf.node->get_module()->get_type() == ModuleType::Tofino_Recirculate) {
     // Don't recirculate twice in a row.
     return decline("the previous module already recirculates");

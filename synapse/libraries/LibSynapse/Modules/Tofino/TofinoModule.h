@@ -135,9 +135,6 @@ public:
   static void speculate_sending_to_controller(const EP *ep, const BDDNode *node, Context &ctx, const speculations_t &speculations,
                                               hit_rate_t relative_hr_sent_to_controller, bool local_recirculation_decision);
 
-  // A packet is recirculated at most this many times (search and speculation alike).
-  static constexpr u8 MAX_PAST_RECIRCULATIONS = 4;
-
   // ======================================================================
   //  Stateless compute steps (op_*, rotate_left)
   // ======================================================================
@@ -277,8 +274,8 @@ public:
   std::optional<spec_impl_t> speculate_compute_run(const EP *ep, const BDDNode *node, const speculations_t &speculations) const;
 
   // Speculative counterpart: places the step in the speculation's pipeline, and when it does
-  // not fit speculates a recirculation first (charged to the recirculation ports, up to
-  // MAX_PAST_RECIRCULATIONS). Declines if it can't be placed even then.
+  // not fit speculates a recirculation first (charged to the recirculation ports). Declines if it
+  // can't be placed even then.
   std::optional<spec_impl_t> speculate_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build,
                                                     const speculations_t &speculations) const;
 
