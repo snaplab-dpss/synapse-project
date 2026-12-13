@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::HHTable
 
 Search Metadata:
-  Elapsed time:       14 seconds
+  Elapsed time:       7 seconds
   Steps:              49
   Backtracks:         0
   Search space size:  171
@@ -135,25 +135,25 @@ Objs: [hh_table_1249835474944_cached_counters,hh_table_1249835474944_packet_samp
 -------------------------------------
 -------------------------------------
 Stage 2
-SRAM: 327'680/1'310'720 B (25%)
+SRAM: 262'148/1'310'720 B (20.0003%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 327'680/786'432 B (41.6667%)
+MapRAM: 262'148/786'432 B (33.3338%)
 Logical IDs: 8/16
 Hash Dist Units: 0/6
 Stateful ALUs: 4/4
-Exact Match Crossbar: 24/128 B (18.75%)
-Objs: [hh_table_1249835474944_cms_row_0,hh_table_1249835474944_cms_row_1,hh_table_1249835474944_cms_row_2,hh_table_1249835474944_cms_row_3,hh_table_1249835474944_digest,hh_table_1249835474944_hash_calc_0,hh_table_1249835474944_hash_calc_1,hh_table_1249835474944_hash_calc_2,hh_table_1249835474944_hash_calc_3]
+Exact Match Crossbar: 23/128 B (17.9688%)
+Objs: [hh_table_1249835474944_cms_row_0,hh_table_1249835474944_cms_row_1,hh_table_1249835474944_cms_row_2,hh_table_1249835474944_digest,hh_table_1249835474944_hash_calc_0,hh_table_1249835474944_hash_calc_1,hh_table_1249835474944_hash_calc_2,hh_table_1249835474944_hash_calc_3,hh_table_1249835474944_threshold]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 16'388/1'310'720 B (1.25031%)
+SRAM: 81'920/1'310'720 B (6.25%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 16'388/786'432 B (2.08384%)
+MapRAM: 81'920/786'432 B (10.4167%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 1/128 B (0.78125%)
-Objs: [hh_table_1249835474944_threshold]
+Exact Match Crossbar: 2/128 B (1.5625%)
+Objs: [hh_table_1249835474944_cms_row_3]
 -------------------------------------
 -------------------------------------
 Stage 4
