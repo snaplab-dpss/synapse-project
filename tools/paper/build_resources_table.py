@@ -10,6 +10,7 @@ from prettytable import PrettyTable
 
 from util.tofino_resource_parser import calculate_lines_of_p4_code, parse_tofino_resources_file, Resources
 from util.tput_eval_data import EvalDataKey
+from util.nfs import NF_ORDER
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
@@ -23,7 +24,7 @@ META4_DIR = PROJECT_DIR / "tofino" / "experts" / "meta4" / "p4"
 NETBEACON_DIR = PROJECT_DIR / "tofino" / "experts" / "netbeacon" / "p4"
 HORUSEYE_DIR = PROJECT_DIR / "tofino" / "experts" / "horuseye" / "p4"
 
-TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon", "horuseye"]
+TARGET_NFS = NF_ORDER
 
 # Table labels; NFs missing from this map are shown as their upper-cased name.
 NF_LABELS = {"pol": "Pol", "hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "netbeacon": "NB", "horuseye": "HE"}
@@ -54,11 +55,11 @@ def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) ->
 
 def build_resources_latex_table(avg_resources_per_nf: dict[str, tuple[Resources, Resources]], avg_loc_per_nf: dict[str, tuple[float, float]]) -> str:
     prefix = r"""
-\begin{tabular}{lccccc}
+\begin{tabular}{l*{5}{r@{\,}l}}
 \toprule
-& \textbf{P4} & \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \textbf{All} \\
-\cmidrule(r){2-2} \cmidrule(r){3-6}
-& {\scriptsize \textit{(LoC)}} & \multicolumn{4}{c@{}}{\footnotesize \textit{(\%)}} \\
+& \multicolumn{2}{c}{\textbf{P4}} & \multicolumn{2}{c}{\textbf{Stages}} & \multicolumn{2}{c}{\textbf{SRAM}} & \multicolumn{2}{c}{\textbf{VLIW}} & \multicolumn{2}{c}{\textbf{All}} \\
+\cmidrule(r){2-3} \cmidrule(r){4-11}
+& \multicolumn{2}{c}{\scriptsize \textit{(LoC)}} & \multicolumn{8}{c@{}}{\scriptsize \textit{(\%)}} \\
 \midrule
 """
 
@@ -71,11 +72,11 @@ def build_resources_latex_table(avg_resources_per_nf: dict[str, tuple[Resources,
 
         columns = [
             NF_LABELS.get(nf, nf.upper()),
-            f"\\evalue{{{avg_loc}}}{{{stdev_loc}}}",
-            f"\\evalue{{{100*avg_resources.stages:.1f}}}{{{100*stdev_resources.stages:.1f}}}",
-            f"\\evalue{{{100*avg_resources.sram:.1f}}}{{{100*stdev_resources.sram:.1f}}}",
-            f"\\evalue{{{100*avg_resources.vliw:.1f}}}{{{100*stdev_resources.vliw:.1f}}}",
-            f"\\evalue{{{100*avg_resources.all_resources:.1f}}}{{{100*stdev_resources.all_resources:.1f}}}",
+            f"\\tvalue{{{avg_loc}}}{{{stdev_loc}}}",
+            f"\\tvalue{{{100*avg_resources.stages:.1f}}}{{{100*stdev_resources.stages:.1f}}}",
+            f"\\tvalue{{{100*avg_resources.sram:.1f}}}{{{100*stdev_resources.sram:.1f}}}",
+            f"\\tvalue{{{100*avg_resources.vliw:.1f}}}{{{100*stdev_resources.vliw:.1f}}}",
+            f"\\tvalue{{{100*avg_resources.all_resources:.1f}}}{{{100*stdev_resources.all_resources:.1f}}}",
         ]
 
         row = " & ".join(columns) + r" \\"
@@ -140,7 +141,7 @@ COMPARISON_RESOURCES = ["stages", "sram", "vliw", "all_resources"]
 # synthesized solutions (an average/stdev pair, rendered with its deviation).
 ComparisonRow = tuple[str, Resources | tuple[Resources, Resources]]
 
-COMPARISON_HEADER = r"""& \textbf{Stages} & \textbf{SRAM} & \textbf{VLIW} & \textbf{All} \\
+COMPARISON_HEADER = r"""& \multicolumn{2}{c}{\textbf{Stages}} & \multicolumn{2}{c}{\textbf{SRAM}} & \multicolumn{2}{c}{\textbf{VLIW}} & \multicolumn{2}{c}{\textbf{All}} \\
 \midrule
 """
 
@@ -153,12 +154,12 @@ COMPARISON_SUFFIX = r"""
 def build_comparison_columns(resources: Resources | tuple[Resources, Resources]) -> list[str]:
     if isinstance(resources, tuple):
         avg_resources, stdev_resources = resources
-        return [f"\\evalue{{{100*getattr(avg_resources, r):.1f}\\%}}{{{100*getattr(stdev_resources, r):.1f}}}" for r in COMPARISON_RESOURCES]
-    return [f"{100*getattr(resources, r):.1f}\\%" for r in COMPARISON_RESOURCES]
+        return [f"\\tvalue{{{100*getattr(avg_resources, r):.1f}\\%}}{{{100*getattr(stdev_resources, r):.1f}}}" for r in COMPARISON_RESOURCES]
+    return [f"\\tsingle{{{100*getattr(resources, r):.1f}\\%}}" for r in COMPARISON_RESOURCES]
 
 
 def build_manual_comparison_latex_table(rows: list[ComparisonRow]) -> str:
-    prefix = "\n" + r"\begin{tabular}{lcccc}" + "\n" + r"\toprule" + "\n" + COMPARISON_HEADER
+    prefix = "\n" + r"\begin{tabular}{l*{4}{r@{\,}l}}" + "\n" + r"\toprule" + "\n" + COMPARISON_HEADER
 
     latex_rows = [" & ".join([label] + build_comparison_columns(resources)) + r" \\" for label, resources in rows]
 
@@ -166,7 +167,7 @@ def build_manual_comparison_latex_table(rows: list[ComparisonRow]) -> str:
 
 
 def build_merged_comparison_latex_table(groups: list[tuple[str, list[ComparisonRow]]]) -> str:
-    prefix = "\n" + r"\begin{tabular}{llcccc}" + "\n" + r"\toprule" + "\n" + r"\textbf{NF} & \textbf{System} " + COMPARISON_HEADER
+    prefix = "\n" + r"\begin{tabular}{@{}ll*{4}{r@{\,}l}@{}}" + "\n" + r"\toprule" + "\n" + r"\textbf{NF} & \textbf{System} " + COMPARISON_HEADER
 
     latex_groups = []
 

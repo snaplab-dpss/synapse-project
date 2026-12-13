@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 from util.tput_eval_data import parse_tput_eval_data_file, EvalDataKey, EvalDataValues
+from util.nfs import NF_ORDER, NF_LABELS
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
@@ -85,6 +86,7 @@ DATA = [
         "gallium_data_file": DATA_DIR / "tput_gallium_horuseye.csv",
     },
 ]
+DATA.sort(key=lambda entry: [NF_LABELS[nf] for nf in NF_ORDER].index(entry["nf"]))
 
 
 def get_avg_pps(values: EvalDataValues) -> float:

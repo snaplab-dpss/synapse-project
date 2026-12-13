@@ -63,12 +63,13 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from prettytable import PrettyTable
+from util.nfs import NF_ORDER
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
 
-NFS = ["cl", "fw", "nat", "kvs", "psd", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon", "horuseye"]
+NFS = NF_ORDER
 
 
 class Solution:

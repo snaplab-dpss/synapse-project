@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import re
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,12 +11,13 @@ from statistics import mean, stdev, median, quantiles
 from prettytable import PrettyTable
 
 from util.synapse_compilation_report import parse_synapse_compilation_report
+from util.nfs import NF_ORDER
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
 
 SYNTHESIZED_DIR = PROJECT_DIR / "synthesized"
-TARGET_NFS = ["kvs", "fw", "nat", "psd", "cl", "pol", "hhh", "hyperloglog", "smartcookie", "meta4", "netbeacon", "horuseye"]
+TARGET_NFS = NF_ORDER
 
 # Table labels; NFs missing from this map are shown as their upper-cased name.
 NF_LABELS = {"pol": "Pol", "hyperloglog": "HLL", "smartcookie": "SC", "meta4": "M4", "netbeacon": "NB", "horuseye": "HE"}
@@ -27,6 +29,8 @@ DEFAULT_ZIPF_PARAMS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
 
 @dataclass
 class Microbench:
+    log10_design_space: tuple[int, int] = (0, 0)
+    steps: tuple[float, float] = (0, 0)
     compilation_times: tuple[int, int] = (0, 0)
     backtracks: tuple[int, int] = (0, 0)
     speculated: tuple[int, int] = (0, 0)
@@ -45,43 +49,99 @@ def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) ->
 
 def multiline_latex_cell(lines: list[str]) -> str:
     content = r"\\ ".join(lines)
-    return r"\begin{tabular}[c]{@{}l@{}}" + content + r"\end{tabular}"
+    return r"\begin{tabular}[c]{@{}c@{}}" + content + r"\end{tabular}"
 
 
-def thousands_label(n: float) -> str:
-    if n < 1000:
-        return f"{n:.0f}"
-    return f"{round(n / 1000):,}k"
+THOUSANDS = r"$\times10^3$"
+
+
+# A count in thousands, as the columns whose unit is THOUSANDS print it: whole thousands from ten
+# thousand up, one decimal below, so that small means and deviations keep a digit.
+def in_thousands(n: float) -> str:
+    k = n / 1000
+    return f"{k:,.0f}" if k >= 10 else f"{k:.1f}"
+
+
+# The nodes of the NF's BDD as synapse receives it (bdds/<nf>.bdd), one line each in its Nodes
+# section. Not the search's own BDD, which it reorders and changes as it goes.
+def bdd_nodes(nf: str) -> int:
+    text = (PROJECT_DIR / "bdds" / f"{nf}.bdd").read_text()
+    nodes = text.split(";; -- Nodes --", 1)[1].split("\n;;", 1)[0]
+    return sum(1 for line in nodes.splitlines() if re.match(r"\d+:\(", line))
+
+
+def right_aligned(numbers: list[str]) -> list[str]:
+    width = max(len(n) for n in numbers)
+    return [(r"\phantom{" + "0" * (width - len(n)) + "}" if len(n) < width else "") + n for n in numbers]
+
+
+def unit_header(unit: str, columns: int = 2) -> str:
+    return rf"\multicolumn{{{columns}}}{{c}}{{\scriptsize \textit{{(" + unit + ")}}"
+
+
+def two_column_header(lines: list[str]) -> str:
+    return r"\multicolumn{2}{c}{" + multiline_latex_cell(lines) + "}"
 
 
 def build_latex_table(microbench_per_nf: dict[str, Microbench]) -> str:
-    prefix = r"\begin{tabular}{lccccccc}" + "\n"
+    # Stretched to the page: the space between metrics grows to fill \textwidth, while each value
+    # stays a thin space away from its spread (r@{\,}l pairs, with no stretch inside them).
+    fill = r"@{\extracolsep{\fill}}"
+    pair = r"r@{\extracolsep{0pt}\,}l" + fill
+    spec = fill + "l" + fill + "c" + fill + "c" + fill + pair * 9 + "c"
+    prefix = r"\begin{tabular*}{\textwidth}{" + spec + "}" + "\n"
     prefix += r"\toprule" + "\n"
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Total}", r"\textbf{Time}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Spec.}", r"\textbf{S.S.}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Comm.}", r"\textbf{S.S.}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Local}", r"\textbf{Spec.}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Recur.}", r"\textbf{Spec.}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Time per}", r"\textbf{Spec.}"])
-    prefix += r"& " + multiline_latex_cell([r"\textbf{Time per}", r"\textbf{Commit}"])
+    headers = [
+        (1, [r"\textbf{BDD}", r"\textbf{Nodes}"]),
+        (1, [r"\textbf{Reach.}", r"\textbf{S.S.}"]),
+        (2, [r"\textbf{Search}", r"\textbf{Steps}"]),
+        (2, [r"\textbf{Back-}", r"\textbf{tracks}"]),
+        (2, [r"\textbf{Total}", r"\textbf{Time}"]),
+        (2, [r"\textbf{Spec.}", r"\textbf{S.S.}"]),
+        (2, [r"\textbf{Comm.}", r"\textbf{S.S.}"]),
+        (2, [r"\textbf{Local}", r"\textbf{Spec.}"]),
+        (2, [r"\textbf{Recur.}", r"\textbf{Spec.}"]),
+        (2, [r"\textbf{Spec.}", r"\textbf{Time}"]),
+        (1, [r"\textbf{Commit}", r"\textbf{Time}"]),
+    ]
+    for columns, lines in headers:
+        prefix += r"& " + (two_column_header(lines) if columns == 2 else r"\multicolumn{1}{c}{" + multiline_latex_cell(lines) + "}")
     prefix += r"\\" + "\n"
+    prefix += r"\cmidrule(r){3-3} \cmidrule(r){8-9} \cmidrule(r){10-11} \cmidrule(r){14-15} \cmidrule(r){18-19} \cmidrule(r){20-20}" + "\n"
+    prefix += (
+        r"& & " + unit_header(r"log$_{10}$", 1) + r" & \multicolumn{4}{c}{} & " + unit_header("s") + r" & " + unit_header(THOUSANDS)
+        + r" & \multicolumn{2}{c}{} & " + unit_header(THOUSANDS) + r" & \multicolumn{2}{c}{} & " + unit_header(r"\textmu{}s") + r" & " + unit_header("ms", 1) + r" \\" + "\n"
+    )
     prefix += r"\midrule" + "\n"
+
+    # A centred column holding a single number: pad each number to the widest one's digits, so that
+    # the block is centred and the numbers within it align on the right.
+    bdd_column = right_aligned([f"{bdd_nodes(nf):,}" for nf in microbench_per_nf])
+    design_space_column = right_aligned([f"{mb.log10_design_space[0]}" for mb in microbench_per_nf.values()])
 
     rows = []
 
-    for nf, mb in microbench_per_nf.items():
+    for row_index, (nf, mb) in enumerate(microbench_per_nf.items()):
         time_per_spec_us = mb.time_per_speculation_us
         time_per_commit_ms = (mb.time_per_instantiation_us[0] / 1000, (mb.time_per_instantiation_us[1][0] / 1000, mb.time_per_instantiation_us[1][1] / 1000))
 
         columns = [
             NF_LABELS.get(nf, nf.upper()),
-            f"\\evalue{{{mb.compilation_times[0]:.0f}s}}{{{mb.compilation_times[1]:.0f}}}",
-            f"\\evalue{{{thousands_label(mb.speculated[0])}}}{{{thousands_label(mb.speculated[1])}}}",
-            f"\\evalue{{{mb.instantiated[0]:,.0f}}}{{{mb.instantiated[1]:,.0f}}}",
-            f"\\evalue{{{thousands_label(mb.phase1_speculations[0])}}}{{{thousands_label(mb.phase1_speculations[1])}}}",
-            f"\\evalue{{{mb.phase2_speculations[0]:,.0f}}}{{{mb.phase2_speculations[1]:,.0f}}}",
-            f"\\evalued{{{time_per_spec_us[0]:,.0f}\\textmu{{}}s}}{{{time_per_spec_us[1][0]:,.0f}}}{{{time_per_spec_us[1][1]:,.0f}}}",
-            f"\\evalued{{{time_per_commit_ms[0]:,.1f}ms}}{{{time_per_commit_ms[1][0]:,.1f}}}{{{time_per_commit_ms[1][1]:,.1f}}}",
+            bdd_column[row_index],
+            # The smallest over the NF's workloads: each search estimates its own space from the
+            # choices it was offered, so the smallest is the one every search saw at least.
+            design_space_column[row_index],
+            f"\\tvalue{{{mb.steps[0]:,.0f}}}{{{mb.steps[1]:,.0f}}}",
+            f"\\tvalue{{{mb.backtracks[0]:.1f}}}{{{mb.backtracks[1]:.1f}}}",
+            f"\\tvalue{{{mb.compilation_times[0]:.0f}}}{{{mb.compilation_times[1]:.0f}}}",
+            f"\\tvalue{{{in_thousands(mb.speculated[0])}}}{{{in_thousands(mb.speculated[1])}}}",
+            f"\\tvalue{{{mb.instantiated[0]:,.0f}}}{{{mb.instantiated[1]:,.0f}}}",
+            f"\\tvalue{{{in_thousands(mb.phase1_speculations[0])}}}{{{in_thousands(mb.phase1_speculations[1])}}}",
+            f"\\tvalue{{{mb.phase2_speculations[0]:,.0f}}}{{{mb.phase2_speculations[1]:,.0f}}}",
+            f"\\tvalued{{{time_per_spec_us[0]:,.0f}}}{{{time_per_spec_us[1][0]:,.0f}}}{{{time_per_spec_us[1][1]:,.0f}}}",
+            # Every median here is one digit and a decimal, so one centred column aligns them; split in
+            # two, the header's extra width would all go to the deviations and push the medians left.
+            f"\\evalued{{{time_per_commit_ms[0]:,.1f}}}{{{time_per_commit_ms[1][0]:,.1f}}}{{{time_per_commit_ms[1][1]:,.1f}}}",
         ]
 
         row = " & ".join(columns) + r" \\"
@@ -91,11 +151,10 @@ def build_latex_table(microbench_per_nf: dict[str, Microbench]) -> str:
 
     suffix = r"""
 \bottomrule
-\end{tabular}
+\end{tabular*}
 """
 
     return prefix + content + suffix
-
 
 def get_p5_p95(data: list[float | int]) -> tuple[float, float]:
     q = quantiles(data, n=100)
@@ -119,6 +178,8 @@ if __name__ == "__main__":
 
     Path.mkdir(SYNTHESIZED_DIR, exist_ok=True)
 
+    log10_design_space_per_nf = {nf: [] for nf in args.nfs}
+    steps_per_nf = {nf: [] for nf in args.nfs}
     compilation_times_per_nf = {nf: [] for nf in args.nfs}
     backtracks_per_nf = {nf: [] for nf in args.nfs}
     speculated_per_nf = {nf: [] for nf in args.nfs}
@@ -138,6 +199,8 @@ if __name__ == "__main__":
             assert synapse_compilation_report_file.exists(), f"Synthesized synapse compilation report file {synapse_compilation_report_file} does not exist!"
 
             report = parse_synapse_compilation_report(synapse_compilation_report_file)
+            log10_design_space_per_nf[nf].append(report.search_meta.log10_design_space)
+            steps_per_nf[nf].append(report.search_meta.steps)
             compilation_times_per_nf[nf].append(report.search_meta.elapsed_time_seconds)
             backtracks_per_nf[nf].append(report.search_meta.backtracks)
             speculated_per_nf[nf].append(report.global_stats.num_speculated_modules)
@@ -150,6 +213,8 @@ if __name__ == "__main__":
     data = {nf: Microbench() for nf in args.nfs}
 
     for nf in args.nfs:
+        data[nf].log10_design_space = (min(log10_design_space_per_nf[nf]), max(log10_design_space_per_nf[nf]))
+        data[nf].steps = (mean(steps_per_nf[nf]), stdev(steps_per_nf[nf]))
         data[nf].compilation_times = (mean(compilation_times_per_nf[nf]), stdev(compilation_times_per_nf[nf]))
         data[nf].backtracks = (mean(backtracks_per_nf[nf]), stdev(backtracks_per_nf[nf]))
         data[nf].speculated = (mean(speculated_per_nf[nf]), stdev(speculated_per_nf[nf]))
