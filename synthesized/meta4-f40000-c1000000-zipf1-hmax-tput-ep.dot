@@ -106,7 +106,7 @@ digraph G {
 	"475"[label="[EPNode=475,BDDNode=51]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"474"[label="[EPNode=474,BDDNode=51]\nThen",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"11020"[label="[EPNode=11020,BDDNode=109]\nForward (DEVICE)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"11204"[label="[EPNode=11204,BDDNode=291]\nSendToController",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
+	"11204"[label="[EPNode=11204,BDDNode=291]\nSendToController\ngated: Forward (DEVICE)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"11173"[label="[EPNode=11173,BDDNode=291]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"11174"[label="[EPNode=11174,BDDNode=291]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"11187"[label="[EPNode=11187,BDDNode=291]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];

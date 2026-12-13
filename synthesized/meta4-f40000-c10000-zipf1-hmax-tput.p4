@@ -1706,7 +1706,7 @@ control Ingress(
                                       hdr.cpu.dns_address = meta.dns_address;
                                       hdr.cpu.dev = meta.dev;
                                     } else {
-                                      fwd_op = fwd_op_t.DROP;
+                                      nf_dev[15:0] = meta.dev[15:0];
                                     }
                                   }
                                 }

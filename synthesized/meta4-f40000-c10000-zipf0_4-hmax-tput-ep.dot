@@ -105,7 +105,7 @@ digraph G {
 	"13"[label="[EPNode=13,BDDNode=45] ParserCondition",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"7093"[label="[EPNode=7093,BDDNode=89]\nElse",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"5030"[label="[EPNode=5030,BDDNode=79] \n!lpm_lookup_match__78",shape=ellipse,style="filled,",fillcolor="cornflowerblue",border=0,];
-	"9446"[label="[EPNode=9446,BDDNode=291]\nSendToController",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
+	"9446"[label="[EPNode=9446,BDDNode=291]\nSendToController\ngated: Forward (DEVICE)",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"23601"[label="[EPNode=23601,BDDNode=275]\nThen",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
 	"5031"[label="[EPNode=5031,BDDNode=79]\nThen",shape=box,style="filled,",fillcolor="cornflowerblue",border=0,];
 	"9414"[label="[EPNode=9414,BDDNode=291]\nParseHeader",shape=box,style="filled,",fillcolor="lightcoral",border=0,];
