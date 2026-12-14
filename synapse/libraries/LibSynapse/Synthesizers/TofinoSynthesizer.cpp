@@ -8434,19 +8434,21 @@ void TofinoSynthesizer::emit_paired_conditional_update(const EPNode *ep_node, co
   const code_t action_name = build_register_action_name(reg, RegisterActionType::ReadConditionalWrite, ep_node);
 
   ingress.indent();
+  // With the entry handed back too, the predicate is the last output: as the first, the model aborts
+  // on the first packet (tofino/experiments/predicate-output-position).
   if (pair.cell_read_beyond_tests) {
-    ingress << "RegisterAction3<" << pair_type << ", bit<32>, bit<4>, " << field_type << ", " << field_type << ">(" << reg->id << ") " << action_name
+    ingress << "RegisterAction3<" << pair_type << ", bit<32>, " << field_type << ", " << field_type << ", bit<4>>(" << reg->id << ") " << action_name
             << " = {\n";
   } else {
     ingress << "RegisterAction<" << pair_type << ", bit<32>, bit<4>>(" << reg->id << ") " << action_name << " = {\n";
   }
   ingress.inc();
   ingress.indent();
-  ingress << "void apply(inout " << pair_type << " value, out bit<4> tests";
+  ingress << "void apply(inout " << pair_type << " value, ";
   if (pair.cell_read_beyond_tests) {
-    ingress << ", out " << field_type << " lo, out " << field_type << " hi";
+    ingress << "out " << field_type << " lo, out " << field_type << " hi, ";
   }
-  ingress << ") {\n";
+  ingress << "out bit<4> tests) {\n";
   ingress.inc();
   for (size_t i = 0; i < pair.tests.size(); i++) {
     std::map<klee::ref<klee::Expr>, code_t> test_names = names;
@@ -8536,7 +8538,11 @@ void TofinoSynthesizer::emit_paired_conditional_update(const EPNode *ep_node, co
   ingress.indent();
   ingress << "}\n";
 
-  emit_register_execute(tests_var.name, action_name, index, transpile_number(index), ep_node, entry_outs);
+  if (entry_outs.empty()) {
+    emit_register_execute(tests_var.name, action_name, index, transpile_number(index), ep_node);
+  } else {
+    emit_register_execute(entry_outs[0], action_name, index, transpile_number(index), ep_node, {entry_outs[1], tests_var.name});
+  }
 
   ingress_apply.indent();
   ingress_apply << decode << ".apply();\n";
