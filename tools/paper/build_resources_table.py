@@ -11,6 +11,7 @@ from prettytable import PrettyTable
 from util.tofino_resource_parser import calculate_lines_of_p4_code, parse_tofino_resources_file, Resources
 from util.tput_eval_data import EvalDataKey
 from util.nfs import NF_ORDER
+from util.experts import EXPERT_NFS
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
 PROJECT_DIR = (CURRENT_DIR / ".." / "..").resolve()
@@ -51,45 +52,6 @@ def build_synapse_nf_name(nf: str, total_flows: int, churn: int, zipf: float) ->
     dist = f"{'unif' if zipf == 0.0 else 'zipf'}{str(int(zipf) if int(zipf) == zipf else zipf).replace('.', '_') if zipf != 0.0 else ''}"
     heuristic = "max-tput"
     return f"{nf}-f{total_flows}-c{churn}-{dist}-h{heuristic}"
-
-
-def build_resources_latex_table(avg_resources_per_nf: dict[str, tuple[Resources, Resources]], avg_loc_per_nf: dict[str, tuple[float, float]]) -> str:
-    prefix = r"""
-\begin{tabular}{l*{5}{r@{\,}l}}
-\toprule
-& \multicolumn{2}{c}{\textbf{P4}} & \multicolumn{2}{c}{\textbf{Stages}} & \multicolumn{2}{c}{\textbf{SRAM}} & \multicolumn{2}{c}{\textbf{VLIW}} & \multicolumn{2}{c}{\textbf{All}} \\
-\cmidrule(r){2-3} \cmidrule(r){4-11}
-& \multicolumn{2}{c}{\scriptsize \textit{(LoC)}} & \multicolumn{8}{c@{}}{\scriptsize \textit{(\%)}} \\
-\midrule
-"""
-
-    rows = []
-
-    for nf in avg_resources_per_nf.keys():
-        assert nf in avg_loc_per_nf, f"NF {nf} missing in loc data!"
-        avg_resources, stdev_resources = avg_resources_per_nf[nf]
-        avg_loc, stdev_loc = avg_loc_per_nf[nf]
-
-        columns = [
-            NF_LABELS.get(nf, nf.upper()),
-            f"\\tvalue{{{avg_loc}}}{{{stdev_loc}}}",
-            f"\\tvalue{{{100*avg_resources.stages:.1f}}}{{{100*stdev_resources.stages:.1f}}}",
-            f"\\tvalue{{{100*avg_resources.sram:.1f}}}{{{100*stdev_resources.sram:.1f}}}",
-            f"\\tvalue{{{100*avg_resources.vliw:.1f}}}{{{100*stdev_resources.vliw:.1f}}}",
-            f"\\tvalue{{{100*avg_resources.all_resources:.1f}}}{{{100*stdev_resources.all_resources:.1f}}}",
-        ]
-
-        row = " & ".join(columns) + r" \\"
-        rows.append(row)
-
-    content = "\n".join(rows)
-
-    suffix = r"""
-\bottomrule
-\end{tabular}
-"""
-
-    return prefix + content + suffix
 
 
 def build_stages_over_churn_latex_table(resources_per_nf_per_key: dict[str, dict[EvalDataKey, Resources]]) -> str:
@@ -154,8 +116,8 @@ COMPARISON_SUFFIX = r"""
 def build_comparison_columns(resources: Resources | tuple[Resources, Resources]) -> list[str]:
     if isinstance(resources, tuple):
         avg_resources, stdev_resources = resources
-        return [f"\\tvalue{{{100*getattr(avg_resources, r):.1f}\\%}}{{{100*getattr(stdev_resources, r):.1f}}}" for r in COMPARISON_RESOURCES]
-    return [f"\\tsingle{{{100*getattr(resources, r):.1f}\\%}}" for r in COMPARISON_RESOURCES]
+        return [f"\\tvalue{{{100*getattr(avg_resources, r):.1f}}}{{{100*getattr(stdev_resources, r):.1f}}}" for r in COMPARISON_RESOURCES]
+    return [f"\\tsingle{{{100*getattr(resources, r):.1f}}}" for r in COMPARISON_RESOURCES]
 
 
 def build_manual_comparison_latex_table(rows: list[ComparisonRow]) -> str:
@@ -301,8 +263,26 @@ if __name__ == "__main__":
         table3.add_row([NF_LABELS.get(nf, nf)] + row)
     print(table3)
 
-    latex_table = build_resources_latex_table(avg_resources_per_nf, avg_loc_per_nf)
-    print(latex_table)
+    # The NFs with expert solutions are compared in the merged comparison table below.
+    expert_nfs = {expert_nf.nf for expert_nf in EXPERT_NFS}
+    gallium_groups: list[tuple[str, list[ComparisonRow]]] = []
+
+    for nf in args.nfs:
+        if nf in expert_nfs:
+            continue
+
+        gallium_resources_file = SYNTHESIZED_DIR / f"gallium-{nf}-resources.txt"
+        assert gallium_resources_file.exists(), f"Synthesized resources file {gallium_resources_file} does not exist!"
+
+        gallium_rows: list[ComparisonRow] = [
+            ("Gallium", parse_tofino_resources_file(gallium_resources_file)),
+            ("Tessera", avg_resources_per_nf[nf]),
+        ]
+
+        gallium_groups.append((NF_LABELS.get(nf, nf.upper()), gallium_rows))
+
+    if gallium_groups:
+        print(build_merged_comparison_latex_table(gallium_groups))
 
     latex_table2 = build_stages_over_churn_latex_table(resources_per_nf_per_key)
     print(latex_table2)
