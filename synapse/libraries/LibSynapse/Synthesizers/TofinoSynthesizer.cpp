@@ -5856,6 +5856,12 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 void TofinoSynthesizer::transpile_if_condition(const If::condition_t &condition) {
   coder_t &ingress = get(MARKER_INGRESS_CONTROL_APPLY);
 
+  const auto sign_condition = [&](klee::ref<klee::Expr> minuend, klee::ref<klee::Expr> subtrahend, int sign) {
+    const code_t sign_bit = transpile_difference_sign_32b(minuend, subtrahend);
+    ingress.indent();
+    ingress << "if (" << sign_bit << " == " << sign << ")";
+  };
+
   switch (condition.phv_limitation_workaround.action_helper) {
   case If::ConditionActionHelper::None:
     // Materialize arithmetic operands the gateway can't evaluate (e.g. `count + 1`)
@@ -5878,51 +5884,19 @@ void TofinoSynthesizer::transpile_if_condition(const If::condition_t &condition)
     break;
   case If::ConditionActionHelper::CheckSignBitForLessThan32b:
     // a < b <=> (a - b)[31:31] == 1
-    ingress.indent();
-    ingress << "calculate_diff_32b(";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.lhs);
-    ingress << ", ";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.rhs);
-    ingress << ");\n";
-
-    ingress.indent();
-    ingress << "if (diff_sign_bit == 1)";
+    sign_condition(condition.phv_limitation_workaround.lhs, condition.phv_limitation_workaround.rhs, 1);
     break;
   case If::ConditionActionHelper::CheckSignBitForLessThanOrEqual32b:
     // a <= b <=> (b - a)[31:31] == 0
-    ingress.indent();
-    ingress << "calculate_diff_32b(";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.rhs);
-    ingress << ", ";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.lhs);
-    ingress << ");\n";
-
-    ingress.indent();
-    ingress << "if (diff_sign_bit == 0)";
+    sign_condition(condition.phv_limitation_workaround.rhs, condition.phv_limitation_workaround.lhs, 0);
     break;
   case If::ConditionActionHelper::CheckSignBitForGreaterThan32b:
     // a > b <=> (b - a)[31:31] == 1
-    ingress.indent();
-    ingress << "calculate_diff_32b(";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.rhs);
-    ingress << ", ";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.lhs);
-    ingress << ");\n";
-
-    ingress.indent();
-    ingress << "if (diff_sign_bit == 1)";
+    sign_condition(condition.phv_limitation_workaround.rhs, condition.phv_limitation_workaround.lhs, 1);
     break;
   case If::ConditionActionHelper::CheckSignBitForGreaterThanOrEqual32b:
     // a >= b <=> (a - b)[31:31] == 0
-    ingress.indent();
-    ingress << "calculate_diff_32b(";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.lhs);
-    ingress << ", ";
-    ingress << transpiler.transpile(condition.phv_limitation_workaround.rhs);
-    ingress << ");\n";
-
-    ingress.indent();
-    ingress << "if (diff_sign_bit == 0)";
+    sign_condition(condition.phv_limitation_workaround.lhs, condition.phv_limitation_workaround.rhs, 0);
     break;
   case If::ConditionActionHelper::CheckTopBitsForUnsignedLessThan32b: {
     // a < b, unsigned. The helper emits the difference's action before the gateway.
@@ -5942,28 +5916,11 @@ void TofinoSynthesizer::transpile_if_condition(const If::condition_t &condition)
 // Unsigned `a < b` on 32 bits as a gateway condition. A gateway cannot range-compare 32-bit
 // values, but it can match single bits: when the operands' top bits differ, the one with the
 // top bit clear is the smaller; when they are equal, the difference cannot wrap and its sign bit
-// is exact. The difference is computed by calculate_diff_32b ahead of the gateway; a constant
-// operand's top bit is folded here, so the gateway reads one bit per variable operand plus the
-// sign bit.
+// is exact. The difference is computed ahead of the gateway (transpile_difference_sign_32b); a
+// constant operand's top bit is folded here, so the gateway reads one bit per variable operand plus
+// the sign bit.
 code_t TofinoSynthesizer::transpile_unsigned_less_than_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b) {
-  coder_t &ingress = get(MARKER_INGRESS_CONTROL_APPLY);
-
-  // An operand that is itself computed gets a field first, in an action of its own: the gateway
-  // reads its top bit, and takes fields only ("condition expression too complex").
-  for (const klee::ref<klee::Expr> &operand : {a, b}) {
-    const code_t code = transpiler.transpile(operand);
-    if (LibCore::is_constant(operand) || std::regex_match(code, std::regex("[A-Za-z_][A-Za-z0-9_.]*(\\[[0-9]+:[0-9]+\\])?"))) {
-      continue;
-    }
-    const var_t field = alloc_var("compared", operand, IS_INGRESS_METADATA);
-    declare_var_in_ingress_metadata(field);
-    transpile_action_decl(field.get_stem() + "_compute", {field.name + " = " + code + ";"});
-    ingress.indent();
-    ingress << field.get_stem() << "_compute();\n";
-  }
-
-  ingress.indent();
-  ingress << "calculate_diff_32b(" << transpiler.transpile(a) << ", " << transpiler.transpile(b) << ");\n";
+  const code_t sign = transpile_difference_sign_32b(a, b);
 
   auto top_bit = [&](klee::ref<klee::Expr> operand) -> std::optional<bool> {
     if (LibCore::is_constant(operand)) {
@@ -5977,18 +5934,48 @@ code_t TofinoSynthesizer::transpile_unsigned_less_than_32b(klee::ref<klee::Expr>
   const code_t a_top_code = "(" + transpiler.transpile(a) + ")[31:31]";
   const code_t b_top_code = "(" + transpiler.transpile(b) + ")[31:31]";
 
-  // a < b <=> (a_top == 0 && b_top == 1) || (a_top == b_top && diff_sign_bit == 1)
+  // a < b <=> (a_top == 0 && b_top == 1) || (a_top == b_top && sign == 1)
   if (a_top && b_top) {
-    return (*a_top == *b_top) ? "diff_sign_bit == 1" : (!*a_top ? "true" : "false");
+    return (*a_top == *b_top) ? sign + " == 1" : (!*a_top ? "true" : "false");
   }
   if (b_top) {
-    return *b_top ? "(" + a_top_code + " == 0 || diff_sign_bit == 1)" : "(" + a_top_code + " == 0 && diff_sign_bit == 1)";
+    return *b_top ? "(" + a_top_code + " == 0 || " + sign + " == 1)" : "(" + a_top_code + " == 0 && " + sign + " == 1)";
   }
   if (a_top) {
-    return *a_top ? "(" + b_top_code + " == 1 && diff_sign_bit == 1)" : "(" + b_top_code + " == 1 || diff_sign_bit == 1)";
+    return *a_top ? "(" + b_top_code + " == 1 && " + sign + " == 1)" : "(" + b_top_code + " == 1 || " + sign + " == 1)";
   }
-  return "((" + a_top_code + " == 0 && " + b_top_code + " == 1) || (" + a_top_code + " == 0 && " + b_top_code + " == 0 && diff_sign_bit == 1) || (" +
-         a_top_code + " == 1 && " + b_top_code + " == 1 && diff_sign_bit == 1))";
+  return "((" + a_top_code + " == 0 && " + b_top_code + " == 1) || (" + a_top_code + " == 0 && " + b_top_code + " == 0 && " + sign + " == 1) || (" +
+         a_top_code + " == 1 && " + b_top_code + " == 1 && " + sign + " == 1))";
+}
+
+// The sign bit of a - b on 32 bits, for a gateway to read. The difference goes into a 32-bit field
+// of its own, in an action: written straight into a 1-bit field, `(a - b)[31:31]` comes out wrong
+// when b is a constant (tofino/experiments/diff-sign-bit).
+code_t TofinoSynthesizer::transpile_difference_sign_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b) {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL_APPLY);
+
+  // An operand that is itself computed gets a field first, in an action of its own: the gateway
+  // reads the operands' top bits, and takes fields only ("condition expression too complex").
+  for (const klee::ref<klee::Expr> &operand : {a, b}) {
+    const code_t code = transpiler.transpile(operand);
+    if (LibCore::is_constant(operand) || std::regex_match(code, std::regex("[A-Za-z_][A-Za-z0-9_.]*(\\[[0-9]+:[0-9]+\\])?"))) {
+      continue;
+    }
+    const var_t field = alloc_var("compared", operand, IS_INGRESS_METADATA);
+    declare_var_in_ingress_metadata(field);
+    transpile_action_decl(field.get_stem() + "_compute", {field.name + " = " + code + ";"});
+    ingress.indent();
+    ingress << field.get_stem() << "_compute();\n";
+  }
+
+  const var_t difference = alloc_var("difference", 32, IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(difference);
+  transpile_action_decl(difference.get_stem() + "_compute",
+                        {difference.name + " = " + transpiler.transpile(a) + " - " + transpiler.transpile(b) + ";"});
+  ingress.indent();
+  ingress << difference.get_stem() << "_compute();\n";
+
+  return difference.name + "[31:31]";
 }
 
 EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, const Tofino::If *node) {

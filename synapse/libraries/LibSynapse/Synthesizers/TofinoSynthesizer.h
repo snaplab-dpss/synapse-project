@@ -760,6 +760,7 @@ private:
   std::optional<code_t> transpile_fine_clock(klee::ref<klee::Expr> expr) const;
   static bool bdd_reads_fine_clock(const BDD *bdd);
   code_t transpile_unsigned_less_than_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b);
+  code_t transpile_difference_sign_32b(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b);
   void transpile_digest(const Digest &digest, const std::vector<code_t> &fields);
 
   void declare_var_in_ingress_metadata(const var_t &var);
