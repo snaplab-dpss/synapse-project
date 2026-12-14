@@ -325,6 +325,18 @@ parser IngressParser(
 }
 
 
+@pa_container_size("ingress", "meta.hash_164_in0", 32)
+@pa_container_size("ingress", "meta.carried_count0", 32)
+@pa_container_size("ingress", "meta.carried_key0", 32)
+@pa_container_size("ingress", "meta.carried_count1", 32)
+@pa_container_size("ingress", "meta.carried_key1", 32)
+@pa_container_size("ingress", "meta.carried_count2", 32)
+@pa_container_size("ingress", "meta.carried_key2", 32)
+@pa_container_size("ingress", "meta.carried_count3", 32)
+@pa_container_size("ingress", "meta.carried_key3", 32)
+@pa_container_size("ingress", "meta.carried_count4", 32)
+@pa_container_size("ingress", "meta.carried_key4", 32)
+@pa_container_size("ingress", "meta.carried_count5", 32)
 @pa_solitary("ingress", "meta.pc_145")
 @pa_solitary("ingress", "meta.pc_147")
 

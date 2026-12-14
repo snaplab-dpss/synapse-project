@@ -907,6 +907,13 @@ void TofinoSynthesizer::declare_pragma(const code_t &pragma, const var_t &var) {
   pragmas << "@" << pragma << "(\"" << (in_egress ? "egress" : "ingress") << "\", \"" << var.name << "\")\n";
 }
 
+void TofinoSynthesizer::declare_container_size(const code_t &field, bits_t bits) {
+  if (sized_containers.insert(field).second) {
+    coder_t &pragmas = code_template.get(MARKER_INGRESS_PRAGMAS);
+    pragmas << "@pa_container_size(\"" << (in_egress ? "egress" : "ingress") << "\", \"" << field << "\", " << bits << ")\n";
+  }
+}
+
 // A table's hit flag, as metadata. Not @pa_solitary: bf-p4c 9.13.4 then fails the PHV allocation
 // of the cached-table programs ("Container H4 contains fields which overlap"), and the
 // placement trouble the pragma once solved (a register gated by one table's hit and
@@ -10580,6 +10587,14 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   const var_t key_in   = carried_in("carried_key", key_in_expr, transpile_bytes(key_in_expr), HOLDS_BYTES);
   const var_t count_in = carried_in("carried_count", count_in_expr, transpiler.transpile(count_in_expr), 0);
 
+  // The stateful ALU reads the two inputs through its two slots on the search bus, each input whole
+  // in one container: split across smaller ones it fits neither slot, and the hash bus, the
+  // fallback, is too narrow for both (bf-p4c mau/tofino/input_xbar.cpp, setup_stateful_search_bus).
+  // The PHV allocation splits them as other fields move ("could not fit within the input crossbar").
+  const bits_t input_bits = reg->get_entry_size() / 2;
+  declare_container_size(key_in.name, input_bits);
+  declare_container_size(count_in.name, input_bits);
+
   const code_t action_name = build_register_action_name(reg, RegisterActionType::IncOrSwap, ep_node);
   transpile_inc_or_swap_action_decl(reg, action_name, key_in.name, count_in.name, evict);
 
@@ -11183,11 +11198,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   // container is compared with whatever the rest of the container holds
   // (tofino/experiments/min-max-model). So below 32 bits an operand is metadata in a container of
   // exactly its width.
-  const auto sized_container = [&](const code_t &field) {
-    if (sized_containers.insert(field).second) {
-      code_template.get(MARKER_INGRESS_PRAGMAS) << "@pa_container_size(\"ingress\", \"" << field << "\", " << bits << ")\n";
-    }
-  };
+  const auto sized_container = [&](const code_t &field) { declare_container_size(field, bits); };
   std::vector<code_t> loads;
   const auto operand = [&](klee::ref<klee::Expr> value, const code_t &suffix) -> code_t {
     if (narrowed) {

@@ -615,6 +615,7 @@ private:
   void note_register_gress(const DS_ID &id);
   std::unordered_map<DS_ID, bool> register_gress; // in the egress?
   void declare_pragma(const code_t &pragma, const var_t &var);
+  void declare_container_size(const code_t &field, bits_t bits);
   void assign_hit(const var_t &hit_var, coder_t &coder, const code_t &value);
   std::unordered_map<DS_ID, std::vector<var_t>> lpm_keys_vars;
 
@@ -675,7 +676,7 @@ private:
     bits_t code_bits  = 0;
   };
   std::vector<decision_tree_field_t> decision_tree_fields;
-  std::unordered_set<code_t> sized_containers; // Fields given @pa_container_size (MinMax operands).
+  std::unordered_set<code_t> sized_containers; // Fields given @pa_container_size.
 
   struct register_site_t {
     DS_ID reg;
