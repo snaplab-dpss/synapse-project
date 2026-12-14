@@ -9,8 +9,16 @@ if [[ -z "${SDE_INSTALL}" ]]; then
 	exit 1
 fi
 
+# --name NAME compiles every program under that name instead of its file's: bf-p4c names the tables
+# it generates after the file, so identical programs compiled under one name get identical reports.
+name=""
+if [ $# -ge 2 ] && [ "$1" == "--name" ]; then
+	name=$2
+	shift 2
+fi
+
 if [ $# -lt 1 ]; then
-	echo "Usage: $0 <p4 program>"
+	echo "Usage: $0 [--name NAME] <p4 program>..."
 	exit 1
 fi
 
@@ -29,7 +37,9 @@ run() {
 	
 		echo "$program => $report"
 		mkdir -p build
-		$P4C --target tofino2 --arch t2na $P4_DEBUG_FLAGS -o build $program
+		compiled="${name:-$(basename ${program%.*})}.p4"
+		cp $program $compiled
+		$P4C --target tofino2 --arch t2na $P4_DEBUG_FLAGS -o build $compiled
 	popd
 
 	mv $TEMP_DIR/build/pipe/logs/mau.resources.log $report

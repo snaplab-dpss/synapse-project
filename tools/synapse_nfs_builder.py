@@ -5,6 +5,8 @@ from __future__ import annotations  # allow 3.9+ annotation syntax (dict[...], l
 import os
 import rich
 
+from hashlib import md5
+
 from dataclasses import dataclass
 from argparse import ArgumentParser
 from pathlib import Path
@@ -133,6 +135,7 @@ def build_synthesized_synapse_nf_by_name(
 
 def extract_synapse_nf_tofino2_resources_by_name(
     name: str,
+    nf: NF,
     skip_execution: bool = False,
     show_cmds_output: bool = False,
     show_cmds: bool = False,
@@ -149,7 +152,7 @@ def extract_synapse_nf_tofino2_resources_by_name(
         OUT_DIR / tof2_resources_file,
     ]
 
-    build_synapse_nf_cmd = f"{TOFINO_TOOLS_DIR / 'get_resources_tofino2.sh'} {p4_file}"
+    build_synapse_nf_cmd = f"{TOFINO_TOOLS_DIR / 'get_resources_tofino2.sh'} --name {nf.name} {p4_file}"
 
     return Task(
         f"extract_synapse_nf_tofino2_resources_{name}",
@@ -163,6 +166,41 @@ def extract_synapse_nf_tofino2_resources_by_name(
         show_cmds=show_cmds,
         silence=silence,
     )
+
+
+def copy_synapse_nf_tofino2_resources_by_name(
+    name: str,
+    compiled: str,
+    skip_execution: bool = False,
+    show_cmds_output: bool = False,
+    show_cmds: bool = False,
+    silence: bool = False,
+) -> Task:
+    """The report of a program identical to one already compiled: the same report (the compile does
+    not see the file's name)."""
+    return Task(
+        f"copy_synapse_nf_tofino2_resources_{name}",
+        f"cp {compiled}-resources.txt {name}-resources.txt",
+        cwd=SYNTHESIZED_DIR,
+        files_consumed=[OUT_DIR / f"{name}.p4", OUT_DIR / f"{compiled}-resources.txt"],
+        files_produced=[OUT_DIR / f"{name}-resources.txt"],
+        skip_execution=skip_execution,
+        show_cmds_output=show_cmds_output,
+        show_cmds=show_cmds,
+        silence=silence,
+    )
+
+
+def first_with_same_program(solutions: list[tuple[NF, str]]) -> dict[str, str]:
+    first_by_content: dict[tuple[str, bytes], str] = {}
+    first: dict[str, str] = {}
+    for nf, name in solutions:
+        p4 = OUT_DIR / f"{name}.p4"
+        if not p4.is_file():
+            first[name] = name
+            continue
+        first[name] = first_by_content.setdefault((nf.name, md5(p4.read_bytes()).digest()), name)
+    return first
 
 
 if __name__ == "__main__":
@@ -199,14 +237,15 @@ if __name__ == "__main__":
     nfs = [NFs[nf_name] for nf_name in args.nfs]
     sweep_heuristics = [h for h in args.heuristics if h != GALLIUM_HEURISTIC]
     combinations = list(product(args.total_flows, args.zipf_params, args.churns, sweep_heuristics))
-    solution_names = [get_solution_name(nf, total_flows, zipf_param, churn, heuristic) for nf in nfs for total_flows, zipf_param, churn, heuristic in combinations]
+    solutions = [(nf, get_solution_name(nf, total_flows, zipf_param, churn, heuristic)) for nf in nfs for total_flows, zipf_param, churn, heuristic in combinations]
     if GALLIUM_HEURISTIC in args.heuristics:
-        solution_names += [get_solution_name(nf, 0, 0.0, 0, GALLIUM_HEURISTIC) for nf in nfs]
-    total_combinations = len(solution_names)
+        solutions += [(nf, get_solution_name(nf, 0, 0.0, 0, GALLIUM_HEURISTIC)) for nf in nfs]
+    total_combinations = len(solutions)
 
     orchestrator = Orchestrator()
+    first = first_with_same_program(solutions)
 
-    for name in solution_names:
+    for nf, name in solutions:
         orchestrator.add_task(
             build_synthesized_synapse_nf_by_name(
                 name,
@@ -217,15 +256,28 @@ if __name__ == "__main__":
             )
         )
 
-        orchestrator.add_task(
-            extract_synapse_nf_tofino2_resources_by_name(
-                name,
-                skip_execution=args.dry_run,
-                show_cmds_output=args.show_cmds_output,
-                show_cmds=args.show_cmds,
-                silence=args.silence,
+        if first[name] == name:
+            orchestrator.add_task(
+                extract_synapse_nf_tofino2_resources_by_name(
+                    name,
+                    nf,
+                    skip_execution=args.dry_run,
+                    show_cmds_output=args.show_cmds_output,
+                    show_cmds=args.show_cmds,
+                    silence=args.silence,
+                )
             )
-        )
+        else:
+            orchestrator.add_task(
+                copy_synapse_nf_tofino2_resources_by_name(
+                    name,
+                    first[name],
+                    skip_execution=args.dry_run,
+                    show_cmds_output=args.show_cmds_output,
+                    show_cmds=args.show_cmds,
+                    silence=args.silence,
+                )
+            )
 
     rich.print("============ Requested Configuration ============")
     rich.print(f"Target NFs:    {args.nfs}")
@@ -236,6 +288,7 @@ if __name__ == "__main__":
     rich.print("-------------------------------------------------")
     rich.print(f"Total combinations: {total_combinations}")
     rich.print(f"Total tasks:        {orchestrator.size()}")
+    rich.print(f"Distinct programs:  {len(set(first.values()))}")
     rich.print("=================================================")
 
     if args.show_execution_plan:
