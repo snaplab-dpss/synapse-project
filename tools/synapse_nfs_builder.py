@@ -210,6 +210,7 @@ if __name__ == "__main__":
         orchestrator.add_task(
             build_synthesized_synapse_nf_by_name(
                 name,
+                skip_execution=args.dry_run,
                 show_cmds_output=args.show_cmds_output,
                 show_cmds=args.show_cmds,
                 silence=args.silence,
@@ -219,6 +220,7 @@ if __name__ == "__main__":
         orchestrator.add_task(
             extract_synapse_nf_tofino2_resources_by_name(
                 name,
+                skip_execution=args.dry_run,
                 show_cmds_output=args.show_cmds_output,
                 show_cmds=args.show_cmds,
                 silence=args.silence,
