@@ -15,20 +15,13 @@ DATA_DIR = CURRENT_DIR / ".." / "eval" / "data"
 # SYSTEM_NAME = "Synapse"
 SYSTEM_NAME = "Tessera"
 
-# One row of the figure per line of NFs, each NF as Gallium's solution beside the system's.
-NFS = [
-    ["fw", "nat", "pol"],
-    ["cl", "psd", "hhh"],
-]
+# One column per NF, and one row per system: Gallium's solutions above the system's.
+NFS = ["fw", "nat", "pol", "cl", "psd", "hhh"]
+SYSTEMS = [("Gallium", "gallium"), (SYSTEM_NAME, "synapse")]
 
-NUM_COLUMNS = 6
+NUM_COLUMNS = len(NFS)
 
-WORKLOADS = [
-    (f"{system} {nf.upper() if nf != 'pol' else 'Pol'}", DATA_DIR / f"tput_{prefix}_{nf}.csv")
-    for row in NFS
-    for nf in row
-    for system, prefix in (("Gallium", "gallium"), (SYSTEM_NAME, "synapse"))
-]
+WORKLOADS = [(system, nf.upper() if nf != "pol" else "Pol", DATA_DIR / f"tput_{prefix}_{nf}.csv") for system, prefix in SYSTEMS for nf in NFS]
 
 
 OUTPUT_FILE = PLOTS_DIR / "tput_synapse_gallium_paper_eval.pdf"
@@ -38,16 +31,16 @@ ERROR_FONT_SCALE = 0.7
 KEY_FILTER = lambda key: key.s in [0, 0.4, 0.8, 1.2]
 
 
-def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_errors: bool = True):
+def plot(data: list[tuple[str, str, HeatmapData]], file: Path, cmap="Blues", show_errors: bool = True):
     num_rows = len(data) // NUM_COLUMNS
     fig, axes = plt.subplots(num_rows, NUM_COLUMNS, constrained_layout=True, sharex=True, sharey=True)
 
-    keys = list(set([k for _, d in data for k in d.get_avg_values().keys() if KEY_FILTER(k)]))
+    keys = list(set([k for _, _, d in data for k in d.get_avg_values().keys() if KEY_FILTER(k)]))
     all_s = sorted(set([key.s for key in keys]))
     all_churn = sorted(set([key.churn_fpm for key in keys]), reverse=True)
     matrix = np.zeros((len(all_churn), len(all_s)))
 
-    for i, (ax, (nf, nf_data)) in enumerate(zip(axes.flat, data)):
+    for i, (ax, (system, nf, nf_data)) in enumerate(zip(axes.flat, data)):
         avg_data = nf_data.get_avg_values()
         stdev_data = nf_data.get_stdev_values()
 
@@ -59,7 +52,14 @@ def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_err
         s_labels = [f"{s:.1f}" for s in all_s]
         churn_labels = [f"{whole_number_to_label(c)}" for c in all_churn]
 
-        ax.set_title(nf)
+        if i < NUM_COLUMNS:
+            ax.set_title(nf)
+
+        # The last column names its row's system on its right.
+        if i % NUM_COLUMNS == NUM_COLUMNS - 1:
+            ax.yaxis.set_label_position("right")
+            ax.set_ylabel(system, rotation=270, labelpad=10, fontweight="bold")
+
         ax.imshow(matrix, vmin=0, vmax=TPUT_MPPS_MAX, cmap=cmap, aspect="auto")
 
         ax.set_xticks(range(len(all_s)), labels=s_labels)
@@ -119,7 +119,7 @@ def plot(data: list[tuple[str, HeatmapData]], file: Path, cmap="Blues", show_err
 
 
 def main():
-    data_workloads = [(nf, parse_heatmap_data_file(file)) for nf, file in WORKLOADS]
+    data_workloads = [(system, nf, parse_heatmap_data_file(file)) for system, nf, file in WORKLOADS]
     plot(data_workloads, OUTPUT_FILE)
 
 
