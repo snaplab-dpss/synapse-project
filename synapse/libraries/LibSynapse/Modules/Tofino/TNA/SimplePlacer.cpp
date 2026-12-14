@@ -181,7 +181,11 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *ds, const st
   for (const std::unordered_set<const DS *> &independent_data_structures : ds->get_internal_primitive()) {
     std::unordered_set<DS_ID> new_deps;
 
-    for (const DS *independent_ds : independent_data_structures) {
+    // In id order: the first-fit packing depends on the order, and a set of pointers would give a different one every run.
+    std::vector<const DS *> in_order(independent_data_structures.begin(), independent_data_structures.end());
+    std::sort(in_order.begin(), in_order.end(), [](const DS *a, const DS *b) { return a->id < b->id; });
+
+    for (const DS *independent_ds : in_order) {
       const PlacementResult result = find_placements(snapshot, independent_ds, current_deps);
       if (result.status != PlacementStatus::Success) {
         return result;

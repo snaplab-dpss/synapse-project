@@ -2,6 +2,8 @@
 
 #include <z3++.h>
 
+#include <set>
+
 #ifdef USE_GUROBI_SOLVER
 #include <gurobi_c++.h>
 #endif
@@ -17,8 +19,14 @@ struct ConcretizedPlacementRequest {
   std::unordered_set<DS_ID> deps;
 };
 
+// In id order: the solver's variables and constraints are created in this order, and a set of
+// pointers would give a different one, and so possibly a different placement, every run.
+struct by_id_t {
+  bool operator()(const DS *a, const DS *b) const { return a->id < b->id; }
+};
+
 struct ds_relationships_t {
-  std::unordered_set<const DS *> primitive_data_structures;
+  std::set<const DS *, by_id_t> primitive_data_structures;
   std::vector<std::pair<DS_ID, DS_ID>> happens_before;
 };
 
