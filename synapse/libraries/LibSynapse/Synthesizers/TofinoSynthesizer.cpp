@@ -2646,6 +2646,16 @@ std::optional<TofinoSynthesizer::var_t> TofinoSynthesizer::Stacks::get_hdr(klee:
   return {};
 }
 
+std::optional<TofinoSynthesizer::var_t> TofinoSynthesizer::Stacks::get_exact_hdr(klee::ref<klee::Expr> expr) const {
+  for (auto stack_it = stacks.rbegin(); stack_it != stacks.rend(); stack_it++) {
+    if (std::optional<var_t> var = stack_it->get_exact_hdr(expr)) {
+      return var;
+    }
+  }
+
+  return {};
+}
+
 void TofinoSynthesizer::Stacks::clear() { stacks.clear(); }
 
 std::vector<TofinoSynthesizer::Stack> TofinoSynthesizer::Stacks::get_all() const { return stacks; }
@@ -10898,9 +10908,10 @@ std::optional<code_t> TofinoSynthesizer::transpile_fine_clock(klee::ref<klee::Ex
 // `expr` as the number the NF computes, what every register index is: the low bytes of a field,
 // masked, are the field's top bytes on the wire, and the number they make reads them upwards from
 // the top (`addr & 0xffff` is `hdr.addr[23:16] ++ hdr.addr[31:24]`), at the expression's width
-// like any other rendering. Anything else transpiles as it
-// is, a whole field included: its value is the NF's byte-swapped, a bijection the NFs that index
-// with one live with.
+// like any other rendering. Only the field as the NF reads it, in memory order: a read the NF
+// byte-swaps into network order (`ntohl(addr) & 0xffff`) is the field as it is on the wire, its low
+// bytes the field's low bits. Anything else transpiles as it is, a whole field included: its value
+// is the NF's byte-swapped, a bijection the NFs that index with one live with.
 code_t TofinoSynthesizer::transpile_number(klee::ref<klee::Expr> expr) {
   if (expr->getKind() != klee::Expr::And) {
     return transpiler.transpile(expr);
@@ -10910,8 +10921,8 @@ code_t TofinoSynthesizer::transpile_number(klee::ref<klee::Expr> expr) {
   if (is_constant(field)) {
     std::swap(field, mask);
   }
-  const std::optional<var_t> var = ingress_vars.get(field);
-  if (!is_constant(mask) || !var || !var->is_header_field) {
+  const std::optional<var_t> var = ingress_vars.get_exact_hdr(field);
+  if (!is_constant(mask) || !var) {
     return transpiler.transpile(expr);
   }
   const bits_t width   = field->getWidth();
