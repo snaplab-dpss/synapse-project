@@ -846,10 +846,23 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
   std::unordered_set<DS_ID> own_actions = path_actions;
   own_actions.insert(actions.begin(), actions.end());
   own_actions.insert(run.begin(), run.end());
+
+  // An action a node of this path created stays this path's own once another path calls it too:
+  // the path still computes the value with it, and the other path only calls it.
+  const auto created_on_this_path = [&](const DS_ID &action_id) {
+    const ComputeAction *action = dynamic_cast<const ComputeAction *>(ctx->get_data_structures().get_ds_from_id(action_id));
+    for (const BDDNode *ancestor = node; action && ancestor; ancestor = ancestor->get_prev()) {
+      if (ancestor->get_id() == action->obj) {
+        return true;
+      }
+    }
+    return false;
+  };
+  
   // On this very path the value is computed already, wherever that was; from another path it
   // has to sit where this path's producers allow.
   const auto same_path_of = [&](const compute_reuse_t &original) {
-    return own_actions.contains(original.action) && !ctx->is_shared_compute_action(original.action);
+    return own_actions.contains(original.action) && (!ctx->is_shared_compute_action(original.action) || created_on_this_path(original.action));
   };
   // On this very path the op names a value computed already, in whichever gress that was (a rotate
   // past a cut holding the op before the cut inline); from another path it has to sit where this
