@@ -89,6 +89,9 @@ ProfilerNode *build_profiler_tree(const BDD *bdd, const BDDNode *node, const bdd
       u16 most_used_fwd_port       = 0;
       u64 most_used_fwd_port_count = 0;
       for (const auto &[device, dev_counter] : fwd_stats.ports) {
+        // Traffic to a device with no port would be forwarded nowhere, and the throughput estimate would lose it without a word.
+        assert_or_panic(dev_counter == 0 || available_devs.contains(device),
+                        "BDD node %lu forwards traffic to device %u, which the configuration maps to no front-panel port", node->get_id(), device);
         prof_node->forwarding_stats->ports[device] = hit_rate_t(dev_counter, max_count);
         if (dev_counter > most_used_fwd_port_count) {
           most_used_fwd_port       = device;
