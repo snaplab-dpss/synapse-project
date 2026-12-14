@@ -4810,7 +4810,6 @@ void TofinoSynthesizer::synthesize() {
     target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().pipeline.dump_placements(std::cerr);
   }
 
-  check_state_word_budget();
   emit_decision_tree_tables();
 
   std::vector<std::regex> folded_calls;
@@ -4820,10 +4819,13 @@ void TofinoSynthesizer::synthesize() {
     }
   }
 
-  std::ofstream ofs(out_file);
-  std::stringstream program(split_registers_into_parts(one_table_per_register(
+  const code_t final_program = split_registers_into_parts(one_table_per_register(
       group_assignments_ahead_of_register_executes(copy_fields_read_in_pieces_through_hash(write_tree_values_into_recirculation_header(
-          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump()))))))))));
+          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump())))))))));
+  check_state_word_budget(final_program);
+
+  std::ofstream ofs(out_file);
+  std::stringstream program(final_program);
   for (code_t line; std::getline(program, line);) {
     if (std::none_of(folded_calls.begin(), folded_calls.end(), [&](const std::regex &call) { return std::regex_match(line, call); })) {
       ofs << line << "\n";
@@ -12355,72 +12357,100 @@ bool TofinoSynthesizer::overwrites_loop_state(const DS_ID &action) const {
   return std::any_of(compute_action->ops.begin(), compute_action->ops.end(), [&](const compute_op_t &op) { return loop_step_ops->contains(op.id); });
 }
 
-void TofinoSynthesizer::check_state_word_budget() const {
-  // The words of a chain sliced by its rotates are one supercluster, and bf-p4c allocates a
-  // supercluster inside one container group: on Tofino 2, twelve normal 32-bit containers and four
-  // mocha ones (tofino/experiments/compute/README.md, "What a gress's chain may hold"). A state word is
-  // written by the ALU or the hash unit and needs a normal container. A packet word an ALU
-  // statement reads next to a state word joins the cluster with every 32-bit field of its header,
-  // unless each such read shifts or slices it, which leaves the field alone in its slice list; it
-  // is only parsed, so it takes a mocha container, and a normal one once the four are gone. What
-  // the hash unit reads ties nothing.
+void TofinoSynthesizer::check_state_word_budget(const code_t &program) const {
+  // The words of a chain sliced by its rotates are one rotational cluster, which bf-p4c allocates
+  // inside one container group: on Tofino 2, twelve normal 32-bit containers and four mocha ones
+  // (tofino/experiments/compute/README.md, "What a gress's chain may hold"). The cluster holds the
+  // state words and the 32-bit packet words an ALU statement or a swap moves to or from one of its
+  // words; what the hash unit reads ties nothing. A word the gress writes other than by a whole-word
+  // move needs a normal container, a state word whatever writes it; the rest take the mocha ones
+  // first. Read off the program as written, the very text bf-p4c gets.
   constexpr size_t NORMAL_CONTAINERS = 12;
   constexpr size_t MOCHA_CONTAINERS  = 4;
   static const std::regex state_word(R"(hdr\.s[tc]\.s32_\d+)");
-  for (const bool egress : {false, true}) {
+  static const std::regex word(R"(hdr\.[\w.]+)");
+  static const std::regex assignment(R"(^\s*(@in_hash \{ )?(hdr\.[\w.]+)(\[\d+:\d+\])? = (.*?);)");
+  static const std::regex plain_value(R"([A-Za-z_][\w.]*)");
+
+  std::unordered_set<code_t> packet_words;
+  for (const auto &[chunk, fields] : hdr_fields_by_hdr) {
+    for (const hdr_field_t &field : fields) {
+      if (field.width == 32) {
+        packet_words.insert(field.name);
+      }
+    }
+  }
+  const auto is_chain_state_word = [&](const code_t &name) { return std::regex_match(name, state_word); };
+
+  struct statement_t {
+    bool in_hash;
     std::set<code_t> words;
-    std::set<code_t> whole, alone;
-    for (const auto &[action, statements] : action_statements) {
-      const auto gress_it = action_in_egress.find(action);
-      if (gress_it == action_in_egress.end() || gress_it->second != egress) {
+  };
+  for (const auto &[gress, start, end] :
+       {std::tuple{"ingress", "control Ingress(", "control IngressDeparser("}, std::tuple{"egress", "control Egress(", "control EgressDeparser("}}) {
+    const size_t from = program.find(start);
+    const size_t to   = from == code_t::npos ? code_t::npos : program.find(end, from);
+    if (to == code_t::npos) {
+      continue;
+    }
+    std::vector<statement_t> statements;
+    std::set<code_t> written;
+    std::stringstream body(program.substr(from, to - from));
+    for (code_t line; std::getline(body, line);) {
+      std::smatch m;
+      const bool assigns = std::regex_search(line, m, assignment);
+      if (!assigns && line.find("swap32(") == code_t::npos) {
         continue;
       }
-      for (const auto &[op_id, held] : statements) {
-        const code_t &s = held.statement;
-        if (!std::regex_search(s, state_word)) {
-          continue;
+      statement_t statement{assigns && m[1].matched, {}};
+      for (std::sregex_iterator it(line.begin(), line.end(), word), done; it != done; ++it) {
+        if (is_chain_state_word(it->str()) || packet_words.contains(it->str())) {
+          statement.words.insert(it->str());
         }
-        for (std::sregex_iterator it(s.begin(), s.end(), state_word), end; it != end; ++it) {
-          words.insert(it->str());
+      }
+      if (assigns) {
+        const code_t dst = m[2].str();
+        const bool moved = !m[1].matched && !m[3].matched && std::regex_match(m[4].str(), plain_value);
+        if (is_chain_state_word(dst) || !moved) {
+          written.insert(dst);
         }
-        if (held.in_hash) {
-          continue;
-        }
-        for (const auto &[chunk, fields] : hdr_fields_by_hdr) {
-          for (const hdr_field_t &field : fields) {
-            if (field.width != 32) {
-              continue;
-            }
-            for (size_t at = s.find(field.name); at != code_t::npos; at = s.find(field.name, at + field.name.size())) {
-              const size_t after = at + field.name.size();
-              if (after < s.size() && (std::isalnum(s[after]) || s[after] == '_')) {
-                continue; // A longer name.
-              }
-              const bool shifted_or_sliced = s.compare(after, 4, " >> ") == 0 || s.compare(after, 4, " << ") == 0 || s.compare(after, 1, "[") == 0;
-              (shifted_or_sliced ? alone : whole).insert(field.name);
-            }
-          }
+      }
+      statements.push_back(statement);
+    }
+
+    std::set<code_t> chain;
+    for (const statement_t &statement : statements) {
+      for (const code_t &name : statement.words) {
+        if (is_chain_state_word(name)) {
+          chain.insert(name);
         }
       }
     }
-    std::set<code_t> inputs = alone;
-    for (const auto &[chunk, fields] : hdr_fields_by_hdr) {
-      const bool joined = std::any_of(fields.begin(), fields.end(), [&](const hdr_field_t &field) { return whole.contains(field.name); });
-      for (const hdr_field_t &field : fields) {
-        if (joined && field.width == 32) {
-          inputs.insert(field.name);
+    const size_t state_words = chain.size();
+    for (bool grew = true; grew;) {
+      grew = false;
+      for (const statement_t &statement : statements) {
+        if (statement.in_hash ||
+            std::none_of(statement.words.begin(), statement.words.end(), [&](const code_t &name) { return chain.contains(name); })) {
+          continue;
+        }
+        for (const code_t &name : statement.words) {
+          grew |= chain.insert(name).second;
         }
       }
     }
-    const size_t normal = words.size() + (inputs.size() > MOCHA_CONTAINERS ? inputs.size() - MOCHA_CONTAINERS : 0);
-    if (Walk::enabled() && !words.empty()) {
-      std::cerr << "[homes] " << (egress ? "egress" : "ingress") << " chain: " << words.size() << " state words, " << inputs.size()
-                << " packet words tied to them, " << normal << " of " << NORMAL_CONTAINERS << " normal containers\n";
+    const size_t normal_words = std::count_if(chain.begin(), chain.end(), [&](const code_t &name) { return written.contains(name); });
+    const size_t other_words  = chain.size() - normal_words;
+    const size_t normal       = normal_words + (other_words > MOCHA_CONTAINERS ? other_words - MOCHA_CONTAINERS : 0);
+    if (Walk::enabled() && state_words > 0) {
+      std::cerr << "[homes] " << gress << " chain: " << state_words << " state words, " << chain.size() - state_words << " packet words, " << normal
+                << " of " << NORMAL_CONTAINERS << " normal containers\n";
     }
     if (normal > NORMAL_CONTAINERS) {
-      panic("The %s hash chain does not fit one PHV container group: %zu state words and %zu packet words read next to them need %zu normal "
-            "32-bit containers, and a group has %zu (bf-p4c would fail PHV allocation).",
-            egress ? "egress" : "ingress", words.size(), inputs.size(), normal, NORMAL_CONTAINERS);
+      panic("The %s hash chain does not fit one PHV container group: of its %zu words (%zu state, %zu packet), %zu are written other than by a "
+            "move and %zu more spill out of the mocha containers, %zu normal 32-bit containers where a group has %zu (bf-p4c would fail PHV "
+            "allocation).",
+            gress, chain.size(), state_words, chain.size() - state_words, normal_words, normal - normal_words, normal, NORMAL_CONTAINERS);
     }
   }
 }

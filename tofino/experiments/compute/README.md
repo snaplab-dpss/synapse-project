@@ -490,7 +490,7 @@ over an operand that dies at it; the regenerated program then touches 12 words i
 10 in the egress; with the pairs right but 14 egress words (regen 19 of the walk) bf-p4c's
 failure had already narrowed from both gresses to the egress alone.
 
-## What a gress's chain may hold (`scw-11.p4`, `scw-i12.p4`, `scw-e12.p4`, `scy-b1-onefree-hash.p4`, `scy-b1-onefree-ctrl.p4`)
+## What a gress's chain may hold (`scw-11.p4`, `scw-i12.p4`, `scw-e12*.p4`, `sci-12-5*.p4`, `scy-b1-onefree-hash.p4`, `scy-b1-onefree-ctrl.p4`)
 
 Question: a synthesized SmartCookie with 12 state words per gress, the budget above, fails PHV
 allocation, and the same program with 11 compiles. Which count is wrong? And is the
@@ -503,21 +503,34 @@ not the 9.13.4 binary, so what it says is a hypothesis until a toy agrees -- and
 | `scw-11` | the program with 11 state words in both gresses | compiles |
 | `scw-i12` | 12 in the ingress, 11 in the egress | compiles |
 | `scw-e12` | 11 in the ingress, 12 in the egress | fails PHV allocation |
+| `scw-e12-nock` | `scw-e12` without its two deparser checksums | fails PHV allocation |
+| `scw-e12-noswap` | `scw-e12` without the egress port swap, the rotate that writes `hdr2.data0` | compiles |
+| `sci-12-5` | a synthesized SmartCookie (random profile, seed 3) whose ingress chain reads `hdr1.data5`, `hdr1.data6` and `hdr2.data0` next to 12 state words | compiles |
+| `sci-12-5-x5` | `sci-12-5` with the ingress writing `hdr1.data5 ^ 1` into `hdr1.data5` | fails PHV allocation |
+| `sci-12-5-c5` | `sci-12-5` with the ingress copying `hdr1.data6` into `hdr1.data5` | compiles |
+| `sci-12-5-s56` | `sci-12-5` with the ingress swapping `hdr1.data5` and `hdr1.data6` | compiles |
 | `scy-b1-onefree-hash` | `scy-b1-onefree` (seven pairs at two rotations, fails) with the byte rotates of those pairs through the hash unit | compiles |
 | `scy-b1-onefree-ctrl` | the same actions and calls, those rotates back on the ALU | fails |
 
-Takeaways: a supercluster goes into one container group (`SuperCluster`, `phv/utils/utils.h`;
+Takeaways: a rotational cluster goes into one container group (`SuperCluster`, `phv/utils/utils.h`;
 `tryAllocSlicing`, `phv/allocate_phv.cpp`), and a Tofino 2 group of 32-bit containers is twelve
 normal, four mocha and four dark (`specs/phv_spec.cpp`). bf-p4c's cluster dump
-(`-Xp4c=-Tmake_clusters:4`) shows what the chain's cluster holds besides the state words: a packet
-word an ALU statement reads next to a state word, with every 32-bit field of its header (the
-header is one slice list: `hdr1.data5` and `data6` bring `data0` and `data1`), unless the reads
-shift or slice it, which makes it solitary and leaves it alone (`hdr2.data0`, read as `>> 16` and
-`[15:0]`). A state word is written by the ALU or the hash unit and needs a normal container; a
-packet word is only parsed and takes a mocha one, then a normal one once the four are gone. So a
-gress fits when `state words + max(0, packet words - 4) <= 12`: the ingress of `scw-i12` holds
-12 + 4, the egress of `scw-e12` 12 + 5. The rule agrees with every synthesized SmartCookie whose
-outcome is known (five that compile, three that do not). What the hash unit reads ties nothing:
+(`-Xp4c=-Tmake_clusters:4`) shows what the chain's rotational cluster holds besides the state
+words: the 32-bit packet words an ALU statement reads next to one of them, sliced or shifted or
+whole (`hdr1.data5`, `hdr1.data6`, `hdr2.data0`), and the words a move or a swap ties to those
+(`scw-e12`'s egress swaps `hdr1.data5` with `hdr1.data6`). The rest of a packet word's header
+does not join: `sci-12-5` keeps `hdr1.data0` and `data1` out of the group, even when its ingress
+writes them, and the checksums play no part (`scw-e12-nock`). What decides a word's container is
+how the gress writes it: a mocha container takes whole-container moves only, so a word written
+by an ALU op, a slice or concatenation, or the hash unit needs a normal one (`sci-12-5-x5`, and
+`scw-e12`'s port swap, a rotate of `hdr2.data0`), while a word only read or moved whole takes a
+mocha one first (`sci-12-5-c5`, `sci-12-5-s56`). A state word a gress only reads sits in mocha
+too (`sci-12-5`'s egress keeps `st.s32_1` and `sc.s32_2` there); synapse still counts every
+written state word as normal. So a gress fits when `written + max(0, others - 4) <= 12`:
+`sci-12-5`'s ingress holds 12 written state words and 3 read packet words, `scw-e12`'s egress 12
+state words and the rotated `hdr2.data0`, 13 written. Every toy above agrees, and the check that
+synapse runs on the program it writes (`check_state_word_budget`) accepts all 432 synthesized
+solutions. What the hash unit reads ties nothing:
 its operands are no PHV sources (`ConstraintTracker::add_action`, `phv/action_phv_constraints.cpp`),
 which is also why the pair rule is the ALU's alone -- a destination written from a source at two
 rotations is refused only when both writes are ALU statements, the source is still unplaced and

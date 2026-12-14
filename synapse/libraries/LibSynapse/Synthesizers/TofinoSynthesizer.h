@@ -527,9 +527,9 @@ private:
   // it can still read that word in the step's own stage -- the hardware hands both the old value --
   // but P4 statements run in order, so the step's call goes after the stage's other calls.
   bool overwrites_loop_state(const DS_ID &action) const;
-  // Whether each gress's hash chain fits one PHV container group, from the statements written:
+  // Whether each gress's hash chain fits one PHV container group, from the program as written:
   // panics when it does not, as bf-p4c would only fail PHV allocation with no reason given.
-  void check_state_word_budget() const;
+  void check_state_word_budget(const code_t &program) const;
   // The carried words a second time, from the program as written: the state words a pass reads
   // before it writes them are the ones the pass before it left, and no other travels. Moves the
   // rest to the scratch header, in the text and in the hand-off layout (see carried_slots).
