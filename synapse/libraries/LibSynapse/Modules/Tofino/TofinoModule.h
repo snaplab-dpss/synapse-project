@@ -92,6 +92,9 @@ struct vector_register_data_t {
   klee::ref<klee::Expr> write_value;
   std::unordered_set<RegisterActionType> actions;
   bool paired = false;
+  // The cell is one value, and its register entry keeps a second one beside it: the value a swap
+  // displaced, which the register action returns.
+  bool shadowed = false;
 };
 
 class TofinoModuleFactory : public ModuleFactory {

@@ -112,6 +112,8 @@ VectorRegister *build_pair_vector_register(const EP *ep, const BDDNode *node, co
       new VectorRegister(properties, TofinoModuleFactory::build_vector_register_id(data.obj), data.capacity, data.index->getWidth(), {data.key_size});
   assert(vector_register->regs.size() == 1);
   vector_register->regs[0].actions = {RegisterActionType::IncOrSwap};
+  // The entry keeps the swapped-out key beside the counter.
+  vector_register->keep_shadow();
 
   if (!tofino_ctx->can_place(ep, node, vector_register)) {
     delete vector_register;

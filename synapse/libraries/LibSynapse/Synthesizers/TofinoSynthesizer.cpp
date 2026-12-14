@@ -1352,16 +1352,6 @@ void TofinoSynthesizer::transpile_lpm_decl(const LPM *lpm, const std::vector<kle
   ingress << "}\n";
 }
 
-// A max/min swap that returns the displaced value can't be a single-value register
-// action (the return would source from the register value in one branch and from an
-// external input in the other -- illegal on one stateful ALU).
-// Such a register is a PAIR {lo = kept max, hi = returned shadow}, and the action
-// always returns `hi` (a single register source). See the ReadConditionalWriteReturnOther
-// case in transpile_register_action_decl.
-static bool register_is_shadow_pair(const Register *reg) {
-  return reg->actions.count(RegisterActionType::ReadConditionalWriteReturnOther) > 0 || reg->actions.count(RegisterActionType::IncOrSwap) > 0;
-}
-
 static code_t register_pair_type(const Register *reg) { return reg->id + "_pair_t"; }
 
 // Bits needed to address a register of the given capacity (ceil(log2(capacity))). A
@@ -1415,20 +1405,6 @@ void TofinoSynthesizer::transpile_register_decl(const Register *reg) {
     return;
   }
 
-  if (register_is_shadow_pair(reg)) {
-    // Emit the pair struct at top level, then a paired register (no scalar init).
-    const code_t value_type = TofinoSynthesizer::Transpiler::type_from_size(reg->value_size);
-    coder_t &headers        = get(MARKER_CUSTOM_HEADERS);
-    headers << "struct " << register_pair_type(reg) << " {\n";
-    headers << "  " << value_type << " lo;\n";
-    headers << "  " << value_type << " hi;\n";
-    headers << "}\n\n";
-
-    ingress.indent();
-    ingress << "Register<" << register_pair_type(reg) << ",_>(" << reg->capacity << ") " << reg->id << ";\n";
-    return;
-  }
-
   const u64 init_value = 0;
 
   ingress.indent();
@@ -1462,13 +1438,14 @@ void TofinoSynthesizer::transpile_register_action_decl(const Register *reg, cons
           ? TofinoSynthesizer::Transpiler::type_from_register_out_value(register_action_types_with_out_value.at(action_type), reg->value_size)
           : "void";
 
-  // Paired shadow-swap registers store a {lo, hi} pair; the action's value operand is
-  // that pair, while the returned value stays a single field (out_value_type). Their
-  // index is also narrowed to the register's addressing width (see register_index_bits).
-  const code_t stored_type      = register_is_shadow_pair(reg) ? register_pair_type(reg) : value_type;
-  const code_t index_type_final = register_is_shadow_pair(reg) ? TofinoSynthesizer::Transpiler::type_from_size(register_index_bits(reg->capacity))
-                                  : index_bits                 ? TofinoSynthesizer::Transpiler::type_from_size(*index_bits)
-                                                               : index_type;
+  // A swap that returns the displaced value keeps it beside the stored one, so the action's value
+  // operand is the {lo, hi} pair while the returned value stays a single field (out_value_type).
+  // Its index is narrowed to the register's addressing width (see register_index_bits).
+  const bool returns_displaced  = action_type == RegisterActionType::ReadConditionalWriteReturnOther || action_type == RegisterActionType::IncOrSwap;
+  const code_t stored_type      = reg->paired ? register_pair_type(reg) : value_type;
+  const code_t index_type_final = returns_displaced ? TofinoSynthesizer::Transpiler::type_from_size(register_index_bits(reg->capacity))
+                                  : index_bits      ? TofinoSynthesizer::Transpiler::type_from_size(*index_bits)
+                                                    : index_type;
 
   ingress.indent();
   ingress << "RegisterAction<";

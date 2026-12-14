@@ -45,6 +45,11 @@ void VectorRegister::pair_up() {
   regs.front().paired = true;
 }
 
+void VectorRegister::keep_shadow() {
+  assert(regs.size() == 1 && "A shadow sits beside a single value");
+  regs.front().paired = true;
+}
+
 void VectorRegister::set_sites(u32 sites) {
   for (Register &reg : regs) {
     reg.sites = sites;

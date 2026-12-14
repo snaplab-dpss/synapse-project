@@ -423,16 +423,6 @@ std::vector<impl_t> VectorRegisterReadConditionalUpdateSingleActionFactory::proc
 
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
-  VectorRegister *vector_register = build_or_reuse_vector_register(new_ep.get(), vector_borrow, vector_register_data);
-  if (!vector_register) {
-    return {};
-  }
-
-  const EPNode *ep_node_leaf = ep->get_active_leaf().node;
-  if (ep_node_leaf && was_ds_already_used(ep_node_leaf, vector_register->id)) {
-    return {};
-  }
-
   const BDDNode *new_next_node;
   std::unique_ptr<BDD> new_bdd = rebuild_bdd(new_ep.get(), node, get_future_vector_returns(*vector_conditional_write_result), new_next_node);
 
@@ -469,6 +459,21 @@ std::vector<impl_t> VectorRegisterReadConditionalUpdateSingleActionFactory::proc
       }
       returns_shadow = true;
     }
+  }
+
+  // Returning the shadow keeps it in the register entry, beside the value: the register is sized
+  // for both before it is placed.
+  vector_register_data_t register_data = vector_register_data;
+  register_data.shadowed               = returns_shadow;
+
+  VectorRegister *vector_register = build_or_reuse_vector_register(new_ep.get(), vector_borrow, register_data);
+  if (!vector_register) {
+    return {};
+  }
+
+  const EPNode *ep_node_leaf = ep->get_active_leaf().node;
+  if (ep_node_leaf && was_ds_already_used(ep_node_leaf, vector_register->id)) {
+    return {};
   }
 
   vector_register->add_register_action(returns_shadow ? RegisterActionType::ReadConditionalWriteReturnOther

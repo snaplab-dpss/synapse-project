@@ -33,7 +33,7 @@
         "name": "Stages"
       },
       {
-        "description": "1068096 bits",
+        "description": "1072192 bits",
         "name": "Memory Usage"
       }
     ],
@@ -42,7 +42,7 @@
       2250000000,
       41,
       -12,
-      -1068096,
+      -1072192,
       0
     ]
   },

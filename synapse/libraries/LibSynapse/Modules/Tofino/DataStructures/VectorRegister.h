@@ -26,6 +26,7 @@ struct VectorRegister : public DS {
   void add_register_action(RegisterActionType action_type);
 
   void pair_up();
+  void keep_shadow();
   bool is_paired() const { return regs.size() == 1 && regs.front().paired; }
 
   DS *clone() const override;

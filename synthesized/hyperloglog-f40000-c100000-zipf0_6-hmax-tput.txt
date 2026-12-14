@@ -14,13 +14,13 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,2'250'000'000,41,-12,-1'068'096,0>
+  Score: <0,2'250'000'000,41,-12,-1'072'192,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 41 / 41
   Stages: 12
-  Memory Usage: 1068096 bits
+  Memory Usage: 1072192 bits
 
 Stateful Implementations:
   1251982962688: Tofino::VectorRegister
@@ -155,9 +155,9 @@ Objs: [find_first_set_bit_9063044a_0]
 -------------------------------------
 -------------------------------------
 Stage 2
-SRAM: 16'640/1'310'720 B (1.26953%)
+SRAM: 16'896/1'310'720 B (1.28906%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 16'640/786'432 B (2.11589%)
+MapRAM: 16'896/786'432 B (2.14844%)
 Logical IDs: 3/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
