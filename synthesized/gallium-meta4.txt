@@ -30,7 +30,7 @@ Stateful Implementations:
   1247687991296: Tofino::GuardedMapTable
 
 Search Metadata:
-  Elapsed time:       241 seconds
+  Elapsed time:       143 seconds
   Steps:              117
   Backtracks:         0
   Search space size:  374
@@ -187,7 +187,7 @@ Logical IDs: 3/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 81/128 B (63.2812%)
-Objs: [guarded_map_table_1247687991296_136,guarded_map_table_1247687991296_89,lpm_1240977113088]
+Objs: [guarded_map_table_1247687991296_50,guarded_map_table_1247687991296_89,lpm_1240977113088]
 -------------------------------------
 -------------------------------------
 Stage 2

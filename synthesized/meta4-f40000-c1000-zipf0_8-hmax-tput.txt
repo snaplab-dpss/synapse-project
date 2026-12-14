@@ -34,7 +34,7 @@ Stateful Implementations:
   1247687991296: Tofino::MapTable
 
 Search Metadata:
-  Elapsed time:       108 seconds
+  Elapsed time:       128 seconds
   Steps:              109
   Backtracks:         0
   Search space size:  350
@@ -180,22 +180,22 @@ Stage 1
 SRAM: 1'310'720/1'310'720 B (100%)
 TCAM: 67'584/67'584 B (100%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 4/16
+Logical IDs: 3/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 81/128 B (63.2812%)
-Objs: [compute_forward_66,lpm_1240977113088,map_table_1247687991296_136,map_table_1247687991296_89]
+Objs: [lpm_1240977113088,map_table_1247687991296_50,map_table_1247687991296_89]
 -------------------------------------
 -------------------------------------
 Stage 2
 SRAM: 874'256/1'310'720 B (66.7004%)
 TCAM: 11'264/67'584 B (16.6667%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 7/16
+Logical IDs: 8/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 24/128 B (18.75%)
-Objs: [compute_forward_150,compute_forward_84,dchain_table_1241111330816_110,dchain_table_1241111330816_141,dchain_table_1241111330816_56,lpm_1240306024448,map_table_1247687991296_89]
+Objs: [compute_forward_150,compute_forward_66,compute_forward_84,dchain_table_1241111330816_110,dchain_table_1241111330816_141,dchain_table_1241111330816_56,lpm_1240306024448,map_table_1247687991296_89]
 -------------------------------------
 -------------------------------------
 Stage 3

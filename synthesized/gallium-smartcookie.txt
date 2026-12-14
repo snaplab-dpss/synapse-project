@@ -23,7 +23,7 @@ Stateful Implementations:
   1249835474944: Tofino::BloomFilter
 
 Search Metadata:
-  Elapsed time:       138 seconds
+  Elapsed time:       184 seconds
   Steps:              490
   Backtracks:         1
   Search space size:  2'489
@@ -491,9 +491,9 @@ Search Metadata:
     Node 52: 0
 
 Global Stats:
-  Num phase 1 speculations: 159'552 (100%)
-  Num phase 2 speculations: 4'123 (2.58411%)
-  Num speculated modules:   2'279'746
+  Num phase 1 speculations: 179'172 (100%)
+  Num phase 2 speculations: 4'795 (2.6762%)
+  Num speculated modules:   2'437'336
   Num EPs generated:        2'489
 
 Switch placement:
