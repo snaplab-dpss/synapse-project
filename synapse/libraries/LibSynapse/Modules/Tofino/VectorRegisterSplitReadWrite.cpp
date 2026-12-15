@@ -88,7 +88,12 @@ bool is_pattern(const Context &ctx, const BDD *bdd, const BDDNode *node, pattern
   // the read value would be unbound there -- a single read-conditional-increment
   // register action must handle it instead. Decline so that module claims the node.
   const std::string read_symbol = vector_borrow->get_local_symbol("vector_data").name;
-  const BDDNode *after_write    = pattern.write_vector_return->get_next();
+  // The branch is taken before either register action runs, so its condition cannot test the
+  // cell: a read-test-write of the cell is one register action's (VectorRegisterConditionalUpdate).
+  if (LibCore::symbol_t::get_symbols_names(pattern.branch->get_condition()).contains(read_symbol)) {
+    return false;
+  }
+  const BDDNode *after_write = pattern.write_vector_return->get_next();
   if (after_write && after_write->is_symbol_used_in_subtree(read_symbol)) {
     return false;
   }
