@@ -987,6 +987,15 @@ void ControllerSynthesizer::synthesize_nf_init() {
     }
 
     if (candidate_modules.empty()) {
+      // A structure no node of the plan reads or writes was given no implementation, its own or
+      // its coalesced map's: there is nothing to allocate.
+      if (!call_node->get_obj().isNull()) {
+        const addr_t obj                                     = LibCore::expr_addr_to_obj_addr(call_node->get_obj());
+        const std::optional<map_coalescing_objs_t> coalesced = ctx.get_map_coalescing_objs(obj);
+        if (!ctx.has_ds_impl(obj) && !(coalesced && ctx.has_ds_impl(coalesced->map))) {
+          continue;
+        }
+      }
       ctx.debug();
       panic("No module found for call node %s", call_node->dump(true).c_str());
     } else if (candidate_modules.size() > 1) {
