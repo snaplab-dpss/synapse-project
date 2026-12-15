@@ -113,6 +113,12 @@ COMPARISON_SUFFIX = r"""
 """
 
 
+COMPILERS = ("Gallium", "Tessera")
+
+# Separates an NF's compiler rows from its expert rows, which are set in italics.
+EXPERT_RULE = r"\arrayrulecolor{TableRuleGrey}\cmidrule[0.3pt](l){2-10}\arrayrulecolor{black}"
+
+
 def build_comparison_columns(resources: Resources | tuple[Resources, Resources]) -> list[str]:
     if isinstance(resources, tuple):
         avg_resources, stdev_resources = resources
@@ -134,8 +140,14 @@ def build_merged_comparison_latex_table(groups: list[tuple[str, list[ComparisonR
     latex_groups = []
 
     for nf, rows in groups:
-        # The NF spans the group, so it only labels the first of its rows.
-        latex_rows = [" & ".join([nf if i == 0 else "", label] + build_comparison_columns(resources)) + r" \\" for i, (label, resources) in enumerate(rows)]
+        latex_rows = []
+        for i, (label, resources) in enumerate(rows):
+            is_expert = label not in COMPILERS
+            if is_expert and rows[i - 1][0] in COMPILERS:
+                latex_rows.append(EXPERT_RULE)
+            # The NF spans the group, so it only labels the first of its rows.
+            name = r"\textit{" + label + "}" if is_expert else label
+            latex_rows.append(" & ".join([nf if i == 0 else "", name] + build_comparison_columns(resources)) + r" \\")
         latex_groups.append("\n".join(latex_rows))
 
     return prefix + "\n\\midrule\n".join(latex_groups) + COMPARISON_SUFFIX
@@ -309,10 +321,10 @@ if __name__ == "__main__":
         assert gallium_kvs_resources_file.exists(), f"Synthesized resources file {gallium_kvs_resources_file} does not exist!"
 
         kvs_rows: list[ComparisonRow] = [
-            ("NetCache", parse_tofino_resources_file(netcache_resources_file)),
-            ("Switcharoo", parse_tofino_resources_file(switcharoo_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_kvs_resources_file)),
             ("Tessera", avg_resources_per_nf["kvs"]),
+            ("NetCache", parse_tofino_resources_file(netcache_resources_file)),
+            ("Switcharoo", parse_tofino_resources_file(switcharoo_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("kvs", "kvs".upper()), kvs_rows))
@@ -323,9 +335,9 @@ if __name__ == "__main__":
         assert gallium_hyperloglog_resources_file.exists(), f"Synthesized resources file {gallium_hyperloglog_resources_file} does not exist!"
 
         hyperloglog_rows: list[ComparisonRow] = [
-            ("BeauCoup", parse_tofino_resources_file(hyperloglog_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_hyperloglog_resources_file)),
             ("Tessera", avg_resources_per_nf["hyperloglog"]),
+            ("BeauCoup", parse_tofino_resources_file(hyperloglog_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("hyperloglog", "hyperloglog".upper()), hyperloglog_rows))
@@ -336,9 +348,9 @@ if __name__ == "__main__":
         assert gallium_smartcookie_resources_file.exists(), f"Synthesized resources file {gallium_smartcookie_resources_file} does not exist!"
 
         smartcookie_rows: list[ComparisonRow] = [
-            ("SmartCookie", parse_tofino_resources_file(smartcookie_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_smartcookie_resources_file)),
             ("Tessera", avg_resources_per_nf["smartcookie"]),
+            ("SmartCookie", parse_tofino_resources_file(smartcookie_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("smartcookie", "smartcookie".upper()), smartcookie_rows))
@@ -349,9 +361,9 @@ if __name__ == "__main__":
         assert gallium_meta4_resources_file.exists(), f"Synthesized resources file {gallium_meta4_resources_file} does not exist!"
 
         meta4_rows: list[ComparisonRow] = [
-            ("Meta4", parse_tofino_resources_file(meta4_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_meta4_resources_file)),
             ("Tessera", avg_resources_per_nf["meta4"]),
+            ("Meta4", parse_tofino_resources_file(meta4_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("meta4", "meta4".upper()), meta4_rows))
@@ -362,9 +374,9 @@ if __name__ == "__main__":
         assert gallium_netbeacon_resources_file.exists(), f"Synthesized resources file {gallium_netbeacon_resources_file} does not exist!"
 
         netbeacon_rows: list[ComparisonRow] = [
-            ("NetBeacon", parse_tofino_resources_file(netbeacon_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_netbeacon_resources_file)),
             ("Tessera", avg_resources_per_nf["netbeacon"]),
+            ("NetBeacon", parse_tofino_resources_file(netbeacon_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("netbeacon", "netbeacon".upper()), netbeacon_rows))
@@ -375,9 +387,9 @@ if __name__ == "__main__":
         assert gallium_horuseye_resources_file.exists(), f"Synthesized resources file {gallium_horuseye_resources_file} does not exist!"
 
         horuseye_rows: list[ComparisonRow] = [
-            ("HorusEye", parse_tofino_resources_file(horuseye_resources_file)),
             ("Gallium", parse_tofino_resources_file(gallium_horuseye_resources_file)),
             ("Tessera", avg_resources_per_nf["horuseye"]),
+            ("HorusEye", parse_tofino_resources_file(horuseye_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("horuseye", "horuseye".upper()), horuseye_rows))
