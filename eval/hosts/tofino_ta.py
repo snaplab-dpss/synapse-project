@@ -37,8 +37,9 @@ class TofinoTAController(TofinoTGController):
         broadcast: list[int],
         symmetric: list[int],
         route: list[Tuple[int, int]],
+        required_ports: Optional[list[int]] = None,
     ) -> None:
-        super().setup(broadcast, symmetric, route)
+        super().setup(broadcast, symmetric, route, required_ports)
         self.reset_to_default_acceleration()
 
     def reset_to_default_acceleration(self) -> None:

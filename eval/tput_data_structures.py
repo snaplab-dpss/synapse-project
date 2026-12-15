@@ -13,7 +13,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import ThroughputHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.kvs_server import KVSServer
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -74,7 +74,7 @@ NFS = [
 ]
 
 
-class Throughput(Experiment):
+class Throughput(Sweep):
 
     def __init__(
         self,

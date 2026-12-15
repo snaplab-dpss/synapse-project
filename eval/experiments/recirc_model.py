@@ -14,7 +14,7 @@ from typing import Optional
 from rich.console import Console
 from rich.progress import Progress
 
-from experiments.experiment import Experiment, InvalidWindow, MAX_WINDOW_ATTEMPTS, REST_TIME_SEC
+from experiments.experiment import Sweep, InvalidWindow, MAX_WINDOW_ATTEMPTS, REST_TIME_SEC
 from experiments.tput import TGHosts
 from hosts.recirc_model import APP_NAME, RecircModelController
 from hosts.switch import Switch
@@ -113,7 +113,7 @@ class RecircModelTestbed:
         self.dut_switch.kill_switchd()
 
 
-class RecircModelFixedLoad(Experiment):
+class RecircModelFixedLoad(Sweep):
     def __init__(
         self,
         name: str,

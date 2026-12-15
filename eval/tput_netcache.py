@@ -12,7 +12,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.kvs_server import KVSServer
 from hosts.netcache import NetCache, NetCacheController
 from hosts.pktgen import TrafficDist
@@ -35,7 +35,7 @@ ITERATIONS = 3
 # ITERATIONS = 1
 
 
-class NetCacheThroughput(Experiment):
+class NetCacheThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

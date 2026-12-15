@@ -31,7 +31,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.smartcookie import SmartCookie, SmartCookieController
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -51,7 +51,7 @@ ITERATIONS = 3
 # ITERATIONS = 1
 
 
-class SmartCookieThroughput(Experiment):
+class SmartCookieThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

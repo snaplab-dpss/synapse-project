@@ -180,7 +180,8 @@ def is_cabled(media_type: str) -> bool:
 
 def first_link_up_s(watch: dict[int, PortWatch], ports: list[int]) -> Optional[float]:
     """When the first of these ports linked, in seconds since the watch started."""
-    return min((watch[p].link_up_s for p in ports if p in watch and watch[p].link_up_s is not None), default=None)
+    up_times = [t for t in (watch[p].link_up_s for p in ports if p in watch) if t is not None]
+    return min(up_times, default=None)
 
 
 def port_verdict(
@@ -341,7 +342,8 @@ def check_switch_ports(
             else:
                 pair_failures.append(CheckResult(f"TG {tg_port} <-> DUT {dut_port}", False, f"TG: {tg_detail}; DUT: {dut_detail}"))
         total = len(tg_dut_ports)
-        link_up_s = [dut_watch[p].link_up_s - dut_first_up_s for p in client_ports if p in dut_watch and dut_watch[p].link_up_s is not None]
+        up_times = [t for t in (dut_watch[p].link_up_s for p in client_ports if p in dut_watch) if t is not None]
+        link_up_s = [t - dut_first_up_s for t in up_times] if dut_first_up_s is not None else []
         spread = f"all up and stable for {watch_s:.0f}s, last one linked +{max(link_up_s):.1f}s after the first" if link_up_s else "all up"
         results.append(CheckResult(f"(1) TG<->DUT links ({ready}/{total})", ready == total, spread if ready == total else "see failures below"))
         results.extend(pair_failures)

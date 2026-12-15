@@ -3,7 +3,7 @@
 from paramiko import ssh_exception
 
 from pathlib import Path
-from typing import Optional, Union
+from typing import Optional, Sequence, Union
 
 import re
 
@@ -94,7 +94,7 @@ class SynapseController:
         self,
         src_in_repo: Union[str, Path],
         ports: list[int],
-        extra_args: list[tuple[str, Union[str, int, float]]] = [],
+        extra_args: Sequence[tuple[str, Union[str, int, float]]] = (),
     ) -> None:
         src_path = self.repo / src_in_repo
         if src_path not in self.compiled:
@@ -122,7 +122,7 @@ class SynapseController:
         self,
         src_in_repo: Union[str, Path],
         ports: list[int],
-        extra_args: list[tuple[str, Union[str, int, float]]] = [],
+        extra_args: Sequence[tuple[str, Union[str, int, float]]] = (),
     ):
         self.stop()
         self.launch(

@@ -30,7 +30,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.meta4 import Meta4, Meta4Controller
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -57,7 +57,7 @@ NF_DOMAINS_FILE = REPO_DIR / "dpdk-nfs" / "meta4" / "domains.txt"
 EXPERT_DOMAINS_FILE = REPO_DIR / "tofino" / "experts" / "meta4" / "known_domains_v1.txt"
 
 
-class Meta4Throughput(Experiment):
+class Meta4Throughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

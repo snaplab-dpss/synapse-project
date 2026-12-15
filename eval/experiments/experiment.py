@@ -105,23 +105,6 @@ class Experiment:
         else:
             print(f"[{ts}][{self.name}] {msg}", flush=True)
 
-    def run(self, step_progress: Progress, current_iter: int) -> None:
-        raise NotImplementedError
-
-    def run_many(self, progress: Progress, step_progress: Progress) -> None:
-        # The live display shows only the experiment in progress; a finished one is printed once,
-        # above it, and its bar is hidden, so the display keeps its height however many experiments
-        # a sweep has (a live area taller than the terminal is cropped to "...").
-        started = monotonic()
-        task_id = progress.add_task("", total=self.iterations, name=self.name)
-        for iter in range(self.iterations):
-            self.run(step_progress, iter)
-            progress.update(task_id, advance=1)
-
-        progress.update(task_id, visible=False)
-        minutes, seconds = divmod(int(monotonic() - started), 60)
-        progress.console.print(f"[bold green]done[/] {self.name} ({minutes}m{seconds:02d}s)")
-
     def warmup_ports(
         self,
         tg_controller: TofinoTGController,
@@ -479,6 +462,26 @@ class Experiment:
         return report
 
 
+# An experiment repeated for several iterations under ExperimentTracker, which shows its progress.
+class Sweep(Experiment):
+    def run(self, step_progress: Progress, current_iter: int) -> None:
+        raise NotImplementedError
+
+    def run_many(self, progress: Progress, step_progress: Progress) -> None:
+        # The live display shows only the experiment in progress; a finished one is printed once,
+        # above it, and its bar is hidden, so the display keeps its height however many experiments
+        # a sweep has (a live area taller than the terminal is cropped to "...").
+        started = monotonic()
+        task_id = progress.add_task("", total=self.iterations, name=self.name)
+        for iter in range(self.iterations):
+            self.run(step_progress, iter)
+            progress.update(task_id, advance=1)
+
+        progress.update(task_id, visible=False)
+        minutes, seconds = divmod(int(monotonic() - started), 60)
+        progress.console.print(f"[bold green]done[/] {self.name} ({minutes}m{seconds:02d}s)")
+
+
 class ExperimentTracker:
     def __init__(self) -> None:
         self.overall_progress = Progress(
@@ -511,12 +514,12 @@ class ExperimentTracker:
             self.step_progress,
         )
 
-        self.experiments: list[Experiment] = []
+        self.experiments: list[Sweep] = []
 
-    def add_experiment(self, experiment: Experiment) -> None:
+    def add_experiment(self, experiment: Sweep) -> None:
         self.experiments.append(experiment)
 
-    def add_experiments(self, experiments: list[Experiment]) -> None:
+    def add_experiments(self, experiments: list[Sweep]) -> None:
         self.experiments += experiments
 
     def run_experiments(self):

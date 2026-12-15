@@ -18,7 +18,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.netbeacon import NetBeacon, NetBeaconController
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -38,7 +38,7 @@ ITERATIONS = 5
 # ITERATIONS = 1
 
 
-class NetBeaconThroughput(Experiment):
+class NetBeaconThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

@@ -17,7 +17,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker, ThroughputReport
+from experiments.experiment import Sweep, ExperimentTracker, ThroughputReport
 from hosts.horuseye import HorusEye, HorusEyeController
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -43,7 +43,7 @@ STUCK_PORT_ATTEMPTS = 3
 # ITERATIONS = 1
 
 
-class HorusEyeThroughput(Experiment):
+class HorusEyeThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

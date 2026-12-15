@@ -48,6 +48,7 @@ class RecircModelController:
     def _run(self, args: str) -> str:
         # A gRPC call to bf_switchd has hung forever once in ~1000 calls (2026-12-03), stalling a
         # whole sweep: every operation is idempotent, so a stuck one is killed and run again.
+        status: Optional[int] = None
         for attempt in range(1, CALL_ATTEMPTS + 1):
             cmd = self.host.run_command(
                 f"timeout -k 5 {CALL_TIMEOUT_SEC} env {self.env_vars} ./{APP_NAME}.py {args}",

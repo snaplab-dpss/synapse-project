@@ -4,12 +4,12 @@ from pathlib import Path
 from typing import Optional
 
 from .remote import RemoteHost
-from .switch import Switch
+from .switch import SwitchBase
 
 APP_NAME = "meta4"
 
 
-class Meta4(Switch):
+class Meta4(SwitchBase):
     def __init__(
         self,
         hostname: str,
@@ -23,10 +23,10 @@ class Meta4(Switch):
 
     def install(self) -> None:
         src_in_repo = Path("tofino") / "experts" / self.app_name / "p4" / f"{self.app_name}.p4"
-        super().install(src_in_repo)
+        self._install(src_in_repo)
 
     def launch(self) -> None:
-        super().launch(self.app_name)
+        self._launch(self.app_name)
 
 
 # Runs tofino/experts/meta4/meta4.py on the switch: ports up, then the watch list and the client prefix

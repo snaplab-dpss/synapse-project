@@ -13,7 +13,7 @@ from rich.progress import Progress
 from typing import Optional, Callable, Union
 
 from experiments.tput import ThroughputHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.kvs_server import KVSServer
 from hosts.pktgen import TrafficDist
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -467,7 +467,7 @@ def controller_args(config: dict, nf: SynapseNF) -> list[tuple[str, Union[str, i
     return [("--nf-dir", str(Path(config["repo"]["switch_dut"]) / nf.nf_dir))] if nf.nf_dir else []
 
 
-class SynapseThroughput(Experiment):
+class SynapseThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

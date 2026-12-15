@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from experiments.tput import ThroughputHosts
-from experiments.experiment import Experiment
+from experiments.experiment import Sweep
 from hosts.tofino_tg import TofinoTG, TofinoTGController
 
 from pathlib import Path
@@ -12,7 +12,7 @@ from rich.progress import Progress
 from typing import Optional
 
 
-class ThroughputPerPacketSize(Experiment):
+class ThroughputPerPacketSize(Sweep):
     """Throughput per packet size, against a DUT that only mirrors traffic back.
 
     The DUT runs the hand-written traffic generator with plain forwarding rules, so it is a

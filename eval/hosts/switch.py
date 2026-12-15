@@ -6,7 +6,9 @@ from typing import Optional
 from .remote import RemoteHost
 
 
-class Switch:
+# A Tofino switch reached over ssh, and the bf_switchd running on it. Each subclass decides which
+# programs it installs and launches; Switch below takes any program.
+class SwitchBase:
     def __init__(
         self,
         hostname: str,
@@ -33,7 +35,7 @@ class Switch:
         if not self.host.remote_dir_exists(self.sde):
             self.host.crash(f"SDE directory not found on remote host {self.sde}")
 
-    def install(
+    def _install(
         self,
         src_in_repo: str | Path,
         compile_time_vars: list[tuple[str, str]] = [],
@@ -72,7 +74,7 @@ class Switch:
         if code != 0:
             self.host.crash(f"P4 compilation failed (app={program_name}).")
 
-    def launch(self, app_name: str) -> None:
+    def _launch(self, app_name: str) -> None:
         if self.ready:
             return
 
@@ -114,3 +116,15 @@ class Switch:
         self.host.run_command("sudo killall bf_switchd")
         self.switchd_cmd = None
         self.ready = False
+
+
+class Switch(SwitchBase):
+    def install(
+        self,
+        src_in_repo: str | Path,
+        compile_time_vars: list[tuple[str, str]] = [],
+    ) -> None:
+        self._install(src_in_repo, compile_time_vars)
+
+    def launch(self, app_name: str) -> None:
+        self._launch(app_name)

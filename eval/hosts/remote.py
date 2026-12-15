@@ -1,5 +1,7 @@
 import paramiko
 import os
+import subprocess
+import sys
 import time
 
 from pathlib import Path
@@ -35,13 +37,25 @@ class RemoteHost(Host):
         return LocalCommand(*args, **kwargs, log_file=self.log_file)
 
     def remote_file_exists(self, remote_path: Path) -> bool:
-        return super().remote_file_exists(self.host, remote_path)
+        cp = subprocess.run(
+            ["ssh", self.host, "test", "-f", str(remote_path)],
+            stdout=sys.stdout,
+            stderr=sys.stdout,
+        )
+
+        return cp.returncode == 0
 
     def remote_dir_exists(self, remote_path: Path) -> bool:
-        return super().remote_dir_exists(self.host, remote_path)
+        cp = subprocess.run(
+            ["ssh", self.host, "test", "-d", str(remote_path)],
+            stdout=sys.stdout,
+            stderr=sys.stdout,
+        )
 
-    def log(self, msg):
-        super().log(msg, self.host)
+        return cp.returncode == 0
+
+    def log(self, msg, host: Optional[str] = None):
+        super().log(msg, host or self.host)
 
     def crash(self, msg, host: Optional[str] = None) -> NoReturn:
         super().crash(msg, host or self.host)
@@ -57,12 +71,16 @@ class RemoteHost(Host):
         remote_path: Path,
         overwrite: bool = True,
     ) -> None:
-        super().upload_file(
-            self.host,
-            local_path,
-            remote_path,
-            overwrite,
+        if not overwrite and self.remote_file_exists(remote_path):
+            return
+
+        cp = subprocess.run(
+            ["scp", "-r", str(local_path), f"{self.host}:{str(remote_path)}"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
+
+        cp.check_returncode()
 
     def get_ssh_host_addr(self) -> str:
         cmd = f"grep {self.host} ~/.ssh/config"

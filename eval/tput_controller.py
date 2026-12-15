@@ -19,12 +19,12 @@ import tomli
 from dataclasses import dataclass
 from pathlib import Path
 from time import sleep
-from typing import Optional
+from typing import Optional, Union
 
 from rich.console import Console
 from rich.progress import Progress
 
-from experiments.experiment import Experiment, ExperimentTracker, InvalidWindow, MAX_WINDOW_ATTEMPTS, REST_TIME_SEC
+from experiments.experiment import Sweep, ExperimentTracker, InvalidWindow, MAX_WINDOW_ATTEMPTS, REST_TIME_SEC
 from experiments.tput import ThroughputHosts
 from hosts.pktgen import TrafficDist
 from hosts.tofino_tg import SnapshotError
@@ -63,13 +63,13 @@ PROGRAMS = [
 ]
 
 
-class ControllerLoad(Experiment):
+class ControllerLoad(Sweep):
     def __init__(
         self,
         save_name: Path,
         hosts: ThroughputHosts,
         nf: SynapseNF,
-        nf_controller_args: list[tuple[str, str]],
+        nf_controller_args: list[tuple[str, Union[str, int, float]]],
         churn_values_fpm: tuple[int, ...],
         rates_mbps: list[int],
         dut_ports: list[int],
@@ -138,7 +138,7 @@ class ControllerLoad(Experiment):
                 # port paired with it, depending on the NF.
                 _, ingress = self._mac_pkt_deltas(mac_old, mac_new, [self.tg_input_port])
                 egress, _ = self._mac_pkt_deltas(mac_old, mac_new, [self.tg_input_port, self.tg_paired_port])
-                cpu = tuple(new - old for new, old in zip(cpu_new, cpu_old))
+                cpu = (cpu_new[0] - cpu_old[0], cpu_new[1] - cpu_old[1], cpu_new[2] - cpu_old[2], cpu_new[3] - cpu_old[3])
                 # The two snapshots of each kind are WINDOW_SEC apart, give or take the time one
                 # takes: the controller's rate uses the MAC window, close enough for a 5 s window.
                 return mac_new.timestamp_ns - mac_old.timestamp_ns, ingress, egress, cpu

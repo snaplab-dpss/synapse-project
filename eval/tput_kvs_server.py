@@ -11,7 +11,7 @@ from rich.progress import Progress
 from typing import Optional
 
 from experiments.tput import TGHosts
-from experiments.experiment import Experiment, ExperimentTracker
+from experiments.experiment import Sweep, ExperimentTracker
 from hosts.kvs_server import KVSServer
 from hosts.netcache import NetCache, NetCacheController
 from utils.kill_hosts import kill_hosts_on_sigint
@@ -22,7 +22,7 @@ DATA_FILE_NAME = "tput_kvs_server.csv"
 DELAY_NS_VALUES = [0, 100, 200, 500, 700, 1000, 1200]
 
 
-class KVSThroughput(Experiment):
+class KVSThroughput(Sweep):
     def __init__(
         self,
         # Experiment parameters

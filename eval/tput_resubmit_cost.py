@@ -16,7 +16,7 @@ from typing import Optional
 from rich.progress import Progress
 
 from experiments.experiment import (
-    Experiment,
+    Sweep,
     ExperimentTracker,
     InvalidWindow,
     MAX_WINDOW_ATTEMPTS,
@@ -113,7 +113,7 @@ class ResubmitCostController:
         return passes
 
 
-class ResubmitCost(Experiment):
+class ResubmitCost(Sweep):
     def __init__(self, config: dict, save_name: Path, pkt_sizes: list[int], modes: list[str], dut_ports: Optional[list[int]], iterations: int) -> None:
         super().__init__("Resubmit cost", config["logs"]["experiment"], iterations)
 
@@ -205,6 +205,7 @@ class ResubmitCost(Experiment):
 
     def ensure_dut_echoes(self) -> None:
         """Before any warm-up: restart the DUT's bf_switchd for as long as a port does not echo."""
+        stuck: list[int] = []
         for restart in range(MAX_DUT_RESTARTS + 1):
             stuck = self._stuck_ports()
             if not stuck:

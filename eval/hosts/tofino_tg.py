@@ -8,7 +8,7 @@ from typing import Optional, Tuple
 from dataclasses import dataclass
 
 from .remote import RemoteHost
-from .switch import Switch
+from .switch import SwitchBase
 
 from .pktgen import Pktgen
 
@@ -72,7 +72,7 @@ class PortWatch:
         return bool(self.changes) and self.changes[-1][1]
 
 
-class TofinoTG(Switch):
+class TofinoTG(SwitchBase):
     def __init__(
         self,
         hostname: str,
@@ -86,10 +86,10 @@ class TofinoTG(Switch):
 
     def install(self) -> None:
         src_in_repo = Path("tofino") / "testbed" / self.app_name / f"{self.app_name}.p4"
-        super().install(src_in_repo)
+        self._install(src_in_repo)
 
     def launch(self) -> None:
-        super().launch(self.app_name)
+        self._launch(self.app_name)
 
 
 class TofinoTGController:

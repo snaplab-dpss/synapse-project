@@ -6,12 +6,12 @@ from pathlib import Path
 from typing import Optional
 
 from .remote import RemoteHost
-from .switch import Switch
+from .switch import SwitchBase
 
 APP_NAME = "netcache"
 
 
-class NetCache(Switch):
+class NetCache(SwitchBase):
     def __init__(
         self,
         hostname: str,
@@ -25,10 +25,10 @@ class NetCache(Switch):
 
     def install(self) -> None:
         src_in_repo = Path("tofino") / "experts" / self.app_name / "p4" / f"{self.app_name}.p4"
-        super().install(src_in_repo)
+        self._install(src_in_repo)
 
     def launch(self) -> None:
-        super().launch(self.app_name)
+        self._launch(self.app_name)
 
 
 class NetCacheController:
