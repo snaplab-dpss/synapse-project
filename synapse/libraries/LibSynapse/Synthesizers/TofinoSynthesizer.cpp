@@ -11067,6 +11067,11 @@ void TofinoSynthesizer::emit_hash_of_object(const EP *ep, const EPNode *ep_node,
     const klee::ref<klee::Expr> low_bits = solver_toolbox.exprBuilder->Extract(hash_r, 0, hash->size);
     const var_t index_var                = alloc_var(hash_id + "_value", low_bits, IS_INGRESS_METADATA | EXACT_NAME);
     declare_var_in_ingress_metadata(index_var);
+
+    // The hash itself is those bits and nothing more, as nothing reads it but through the mask: a
+    // punt between it and the register ships it to the controller widened back to its width.
+    var_t whole_hash(index_var.name, hash_r, hash->size, false, false, false);
+    ingress_vars.insert_back(whole_hash, /*allow_duplicates=*/true);
     hash_value = index_var.name;
     transpile_hash_calculation(hash, hash_inputs, hash_calculator, hash_value, true);
 
