@@ -1606,11 +1606,33 @@ bool can_be_negated(klee::ref<klee::Expr> expr) {
   return false;
 }
 
+// The one-bit form of a value is_bool accepts: its extensions dropped, and an Or, And or Not of
+// such values taken over their one-bit forms. A comparison with zero of the value is a comparison
+// of this, and one bit wide like it.
+klee::ref<klee::Expr> as_bit(klee::ref<klee::Expr> expr) {
+  if (expr->getWidth() == 1) {
+    return expr;
+  }
+  switch (expr->getKind()) {
+  case klee::Expr::ZExt:
+  case klee::Expr::SExt:
+    return as_bit(expr->getKid(0));
+  case klee::Expr::Not:
+    return solver_toolbox.exprBuilder->Not(as_bit(expr->getKid(0)));
+  case klee::Expr::Or:
+    return solver_toolbox.exprBuilder->Or(as_bit(expr->getKid(0)), as_bit(expr->getKid(1)));
+  case klee::Expr::And:
+    return solver_toolbox.exprBuilder->And(as_bit(expr->getKid(0)), as_bit(expr->getKid(1)));
+  default:
+    return expr;
+  }
+}
+
 klee::ref<klee::Expr> negate(klee::ref<klee::Expr> expr) {
   klee::ref<klee::Expr> other;
 
   if (is_cmp_0(expr, other) && is_bool(other)) {
-    return other;
+    return as_bit(other);
   }
 
   const std::unordered_map<klee::Expr::Kind, klee::Expr::Kind> negate_map{
@@ -1747,7 +1769,7 @@ bool simplify_cmp_ne_0(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> &out) {
     return false;
   }
 
-  out = other;
+  out = as_bit(other);
   return true;
 }
 
@@ -1768,7 +1790,7 @@ bool simplify_cmp_eq_0(klee::ref<klee::Expr> expr, klee::ref<klee::Expr> &out) {
     return false;
   }
 
-  out = negate(other);
+  out = negate(as_bit(other));
   return true;
 }
 
