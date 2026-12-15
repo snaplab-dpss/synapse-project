@@ -583,6 +583,24 @@ bool BDDNode::is_symbol_used_in_subtree(const std::string &symbol) const {
   return used;
 }
 
+bool BDDNode::reads_borrowed_value_still_to_be_written(klee::ref<klee::Expr> expr) const {
+  const std::unordered_set<std::string> read = symbol_t::get_symbols_names(expr);
+
+  for (const Call *vector_borrow : get_prev_functions({"vector_borrow"})) {
+    if (!vector_borrow->is_vector_write() || !read.count(vector_borrow->get_local_symbol("vector_data").name)) {
+      continue;
+    }
+    for (const Call *vector_return : vector_borrow->get_vector_returns_from_borrow()) {
+      // is_reachable walks backwards: the return is still ahead iff this node is one of its ancestors.
+      if (vector_return->is_reachable(id)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 Symbols BDDNode::get_used_symbols() const {
   Symbols symbols;
 

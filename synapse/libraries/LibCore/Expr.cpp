@@ -2852,6 +2852,30 @@ klee::ref<klee::Expr> strip_width_casts(klee::ref<klee::Expr> value) {
   }
 }
 
+std::optional<klee::ref<klee::Expr>> get_increment_delta(klee::ref<klee::Expr> old_expr, klee::ref<klee::Expr> new_expr) {
+  if (new_expr->getKind() != klee::Expr::Add) {
+    return {};
+  }
+
+  klee::ref<klee::Expr> delta;
+  if (new_expr->getKid(0)->compare(*old_expr) == 0) {
+    delta = new_expr->getKid(1);
+  } else if (new_expr->getKid(1)->compare(*old_expr) == 0) {
+    delta = new_expr->getKid(0);
+  } else {
+    return {};
+  }
+
+  for (const std::string &symbol : symbol_t::get_symbols_names(old_expr)) {
+    if (expr_reads_symbol(delta, symbol)) {
+      return {};
+    }
+  }
+
+  // A widened value can arrive as a chain of casts (ZExt of an Extract of a ZExt).
+  return simplify(delta);
+}
+
 bool expr_reads_symbol(klee::ref<klee::Expr> expr, const std::string &symbol) { return symbol_t::get_symbols_names(expr).contains(symbol); }
 
 std::vector<klee::ref<klee::Expr>> get_and_or_operands(klee::ref<klee::Expr> condition) {

@@ -20,7 +20,7 @@ const Call *as_decision_tree_predict(const BDDNode *node) {
 // Every feature must be readable in the data plane here.
 bool features_available(const BDDNode *node, const decision_tree_data_t &data) {
   for (klee::ref<klee::Expr> feature : data.features) {
-    if (TofinoModuleFactory::reads_pending_write_borrow_value(node, feature)) {
+    if (node->reads_borrowed_value_still_to_be_written(feature)) {
       return false;
     }
   }

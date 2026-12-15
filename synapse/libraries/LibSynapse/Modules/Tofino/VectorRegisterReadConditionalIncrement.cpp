@@ -108,7 +108,7 @@ bool matches(const EP *ep, const BDDNode *node, vector_register_data_t &data, kl
 
   // The write must be an increment of the read value (value + delta); delta must not
   // reference the register's own value (a real external increment).
-  std::optional<klee::ref<klee::Expr>> delta = TofinoModuleFactory::get_register_increment_delta(data.write_value, data.value);
+  std::optional<klee::ref<klee::Expr>> delta = LibCore::get_increment_delta(data.value, data.write_value);
   if (!delta.has_value()) {
     return false;
   }
@@ -247,7 +247,7 @@ std::unique_ptr<Module> VectorRegisterReadConditionalIncrementFactory::create(co
     return {};
   }
   data = get_vector_register_data(ctx, vector_borrow, vcw->vector_return_write);
-  if (!TofinoModuleFactory::get_register_increment_delta(data.write_value, data.value).has_value()) {
+  if (!LibCore::get_increment_delta(data.value, data.write_value).has_value()) {
     return {};
   }
   if (!ctx.check_ds_impl(data.obj, DSImpl::Tofino_VectorRegister)) {

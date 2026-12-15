@@ -27,6 +27,7 @@ bool is_arithmetic_op(klee::ref<klee::Expr> expr);
 // Function names of the unrolled op nodes (op_add, op_xor, ...).
 const std::vector<std::string> &unrolled_op_function_names();
 bool is_unrolled_op(const call_t &call);
+bool is_compute_call(const BDDNode *node);
 // The name of the op node computing `expr`: op_xor for a xor, ...; none for a non-arithmetic
 // expression.
 std::optional<std::string> unrolled_op_name(klee::ref<klee::Expr> expr);

@@ -51,6 +51,8 @@ public:
   bool is_vector_borrow_value_tested_before_return() const;
   u32 get_vector_borrow_value_future_usage() const;
   bool is_vector_return_without_modifications() const;
+  bool is_written_vector_value_read_after_return() const;
+  bool is_old_vector_value_read_after_return() const;
   branch_direction_t get_map_get_success_check() const;
   bool is_hdr_parse_with_var_len() const;
   const Call *packet_borrow_from_return() const;

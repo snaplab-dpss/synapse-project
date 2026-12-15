@@ -77,7 +77,7 @@ public:
       const Call *call_node = dynamic_cast<const Call *>(node);
       const call_t &call    = call_node->get_call();
       std::string symbol;
-      if ((is_unrolled_op(call) || call.function_name == "rotate_left") && LibCore::is_readLSB(call.ret, symbol)) {
+      if (is_compute_call(node) && LibCore::is_readLSB(call.ret, symbol)) {
         by_symbol[symbol] = values.size();
         values.push_back({call_node, call.function_name, klee::Expr::InvalidKind, call.ret->getWidth(), call.ret, false, {}, {}, 0});
         nodes.push_back(call_node);
@@ -950,14 +950,6 @@ std::vector<loop_t> BDD::detect_loops(std::ostream *trace) const {
 }
 
 namespace {
-
-bool is_compute_call(const BDDNode *node) {
-  if (node->get_type() != BDDNodeType::Call) {
-    return false;
-  }
-  const call_t &call = dynamic_cast<const Call *>(node)->get_call();
-  return is_unrolled_op(call) || call.function_name == "rotate_left";
-}
 
 std::unordered_set<std::string> produced_names(const BDDNode *node) {
   std::unordered_set<std::string> names;

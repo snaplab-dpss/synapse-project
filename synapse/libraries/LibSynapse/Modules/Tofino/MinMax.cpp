@@ -23,8 +23,8 @@ const Call *as_min_max(const BDDNode *node) {
   if (TofinoModuleFactory::is_absorbed_by_register_modification(node)) {
     return nullptr;
   }
-  if (TofinoModuleFactory::reads_pending_write_borrow_value(node, call.args.at("a").expr) ||
-      TofinoModuleFactory::reads_pending_write_borrow_value(node, call.args.at("b").expr)) {
+  if (node->reads_borrowed_value_still_to_be_written(call.args.at("a").expr) ||
+      node->reads_borrowed_value_still_to_be_written(call.args.at("b").expr)) {
     return nullptr;
   }
   return call_node;

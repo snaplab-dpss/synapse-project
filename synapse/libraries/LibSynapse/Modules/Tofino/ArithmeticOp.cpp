@@ -25,7 +25,7 @@ bool matches(const BDDNode *node) {
   }
   // Operands must be readable in the data plane here (a reordering can bring us before the
   // register update that exposes a borrowed value).
-  return !TofinoModuleFactory::reads_pending_write_borrow_value(node, unrolled_op_value(call));
+  return !node->reads_borrowed_value_still_to_be_written(unrolled_op_value(call));
 }
 
 std::string build_op_id(const BDDNode *node) {
@@ -98,7 +98,7 @@ step_t build_step(const BDD *bdd, const BDDNode *node) {
   step.operands                                   = TofinoModuleFactory::get_operands_to_compute(step.op.id, kids, bdd, mode);
   for (const auto &[_, kid] : kids) {
     const bool computed = std::any_of(step.operands.begin(), step.operands.end(), [&](const auto &operand) { return operand.expr == kid; });
-    if (!computed && TofinoModuleFactory::is_plain_operand(kid)) {
+    if (!computed && LibCore::is_plain_value(kid)) {
       step.plain_operands.push_back(kid);
     }
   }

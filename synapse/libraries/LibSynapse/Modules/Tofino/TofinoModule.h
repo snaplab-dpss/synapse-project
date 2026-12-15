@@ -120,17 +120,6 @@ public:
   static bool expr_fits_in_action(klee::ref<klee::Expr> expr, size_t max_symbols);
   static bool expr_is_materializable(klee::ref<klee::Expr> expr);
 
-  // If `write_value` is `read_value + delta` (a register increment by an
-  // expression that doesn't reference the register's own value), returns the
-  // delta; otherwise nullopt. Used to lower `*reg += delta` onto the stateful ALU.
-  static std::optional<klee::ref<klee::Expr>> get_register_increment_delta(klee::ref<klee::Expr> write_value, klee::ref<klee::Expr> read_value);
-
-  // A write-borrow's value never reaches the data plane on its own: the borrow is ignored and
-  // the register update implementing the vector_return only exposes the value it writes back.
-  // So `expr` can only be evaluated at `node` if every such value it reads has its
-  // vector_return behind it already.
-  static bool reads_pending_write_borrow_value(const BDDNode *node, klee::ref<klee::Expr> expr);
-
   static std::vector<klee::ref<klee::Expr>> partition_expr_for_registers(const Context &ctx, klee::ref<klee::Expr> expr) {
     return Register::partition_value(ctx.get_target_ctx<TofinoContext>()->get_tna().tna_config.properties, expr, ctx.get_expr_structs());
   }
@@ -143,8 +132,6 @@ public:
   // ======================================================================
 
   static bool is_compute_module(const Module *module);
-  // A BDD node that is a stateless compute step (an op_* call or a rotate_left).
-  static bool is_compute_node(const BDDNode *node);
   // An unrolled loop is cut at its period: the passes then all run the same iterations, sharing
   // one action set per gress and keeping every pass's carried state alike (the emitted rounds
   // have no holes). The period is the loop's own, the distance between its step groups (a keyed hash
@@ -173,9 +160,6 @@ public:
     DS_ID action_id;
     bool via_hash = false;
   };
-
-  // A constant or a whole read of one value: usable as an action operand directly.
-  static bool is_plain_operand(klee::ref<klee::Expr> expr);
 
   // Whether a compute node's value lives in a slot of the state header: the core of a hash
   // chain -- a rotate_left, or an op whose value feeds one, through the symbols the op nodes
@@ -303,12 +287,8 @@ public:
 
   // The one register action (add, min, max or write) a borrow..return pair amounts to, if any.
   static std::optional<register_modification_t> get_register_modification(const LibBDD::Call *vector_return);
-  // A plain update exposes only the written value; these need the old cell.
-  static bool reads_old_cell_later(const LibBDD::Call *vector_return);
-  static bool reads_written_cell_later(const LibBDD::Call *vector_return);
   static bool is_absorbed_by_register_modification(const BDDNode *node);
-  // The vector_return whose register action computes this min/max (is_absorbed_by_register_modification).
-  static const LibBDD::Call *absorbing_return(const BDDNode *node);
+  static const LibBDD::Call *get_vector_return_computing_min_max(const BDDNode *node);
 
   // ======================================================================
   //  Decision Tree Tables

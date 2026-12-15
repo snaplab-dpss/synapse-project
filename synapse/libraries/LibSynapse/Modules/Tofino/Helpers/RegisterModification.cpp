@@ -154,63 +154,9 @@ std::optional<register_modification_t> TofinoModuleFactory::get_register_modific
   return modification;
 }
 
-bool TofinoModuleFactory::reads_old_cell_later(const Call *vector_return) {
-  const Call *vector_borrow = vector_return->get_vector_borrow_from_return();
-  if (!vector_borrow || !vector_return->get_next()) {
-    return false;
-  }
+bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *node) { return get_vector_return_computing_min_max(node) != nullptr; }
 
-  const std::string cell_symbol = vector_borrow->get_local_symbol("vector_data").name;
-  klee::ref<klee::Expr> written = vector_return->get_call().args.at("value").in;
-
-  const auto needs_old_cell = [&](klee::ref<klee::Expr> expr) {
-    return !expr.isNull() && LibCore::expr_reads_symbol(expr, cell_symbol) && !LibCore::has_subexpr_equal_to(expr, written);
-  };
-
-  bool found = false;
-  vector_return->get_next()->visit_nodes([&](const BDDNode *node) {
-    if (node->get_type() == BDDNodeType::Call) {
-      const call_t &call = dynamic_cast<const Call *>(node)->get_call();
-      for (const auto &[name, arg] : call.args) {
-        found |= needs_old_cell(arg.expr) || needs_old_cell(arg.in);
-      }
-    } else if (node->get_type() == BDDNodeType::Branch) {
-      found |= needs_old_cell(dynamic_cast<const Branch *>(node)->get_condition());
-    }
-    return found ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
-  });
-  return found;
-}
-
-bool TofinoModuleFactory::reads_written_cell_later(const Call *vector_return) {
-  if (!vector_return->get_next()) {
-    return false;
-  }
-
-  klee::ref<klee::Expr> written = vector_return->get_call().args.at("value").in;
-  if (LibCore::is_constant(written)) {
-    return false;
-  }
-
-  bool found = false;
-  vector_return->get_next()->visit_nodes([&](const BDDNode *node) {
-    if (node->get_type() == BDDNodeType::Call) {
-      const call_t &call = dynamic_cast<const Call *>(node)->get_call();
-      for (const auto &[name, arg] : call.args) {
-        found |= (!arg.expr.isNull() && LibCore::has_subexpr_equal_to(arg.expr, written)) ||
-                 (!arg.in.isNull() && LibCore::has_subexpr_equal_to(arg.in, written));
-      }
-    } else if (node->get_type() == BDDNodeType::Branch) {
-      found |= LibCore::has_subexpr_equal_to(dynamic_cast<const Branch *>(node)->get_condition(), written);
-    }
-    return found ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
-  });
-  return found;
-}
-
-bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *node) { return absorbing_return(node) != nullptr; }
-
-const Call *TofinoModuleFactory::absorbing_return(const BDDNode *node) {
+const Call *TofinoModuleFactory::get_vector_return_computing_min_max(const BDDNode *node) {
   if (node->get_type() != BDDNodeType::Call) {
     return nullptr;
   }

@@ -6,6 +6,7 @@
 #include <LibCore/Debug.h>
 
 #include <cassert>
+#include <functional>
 
 namespace LibBDD {
 
@@ -292,6 +293,54 @@ u32 Call::get_vector_borrow_value_future_usage() const {
 }
 
 bool Call::is_vector_return_without_modifications() const { return call.function_name == "vector_return" && is_vector_read(); }
+
+namespace {
+
+bool is_any_expr_in_subtree(const BDDNode *node, const std::function<bool(klee::ref<klee::Expr>)> &matches) {
+  bool found = false;
+  node->visit_nodes([&](const BDDNode *visited) {
+    if (visited->get_type() == BDDNodeType::Call) {
+      for (const auto &[name, arg] : dynamic_cast<const Call *>(visited)->get_call().args) {
+        found |= (!arg.expr.isNull() && matches(arg.expr)) || (!arg.in.isNull() && matches(arg.in));
+      }
+    } else if (visited->get_type() == BDDNodeType::Branch) {
+      found |= matches(dynamic_cast<const Branch *>(visited)->get_condition());
+    }
+    return found ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
+  });
+  return found;
+}
+
+} // namespace
+
+bool Call::is_written_vector_value_read_after_return() const {
+  if (call.function_name != "vector_return" || !next) {
+    return false;
+  }
+
+  klee::ref<klee::Expr> written = call.args.at("value").in;
+  if (LibCore::is_constant(written)) {
+    return false;
+  }
+
+  return is_any_expr_in_subtree(next, [&](klee::ref<klee::Expr> expr) { return LibCore::has_subexpr_equal_to(expr, written); });
+}
+
+bool Call::is_old_vector_value_read_after_return() const {
+  if (call.function_name != "vector_return" || !next) {
+    return false;
+  }
+
+  const Call *vector_borrow = get_vector_borrow_from_return();
+  if (!vector_borrow) {
+    return false;
+  }
+
+  const std::string old_value   = vector_borrow->get_local_symbol("vector_data").name;
+  klee::ref<klee::Expr> written = call.args.at("value").in;
+  return is_any_expr_in_subtree(
+      next, [&](klee::ref<klee::Expr> expr) { return LibCore::expr_reads_symbol(expr, old_value) && !LibCore::has_subexpr_equal_to(expr, written); });
+}
 
 branch_direction_t Call::get_map_get_success_check() const {
   branch_direction_t success_check;

@@ -4811,7 +4811,7 @@ void TofinoSynthesizer::synthesize() {
   }
 
   emit_decision_tree_tables();
-  emit_unused_cache_digests();
+  declare_digests_of_controller_filled_caches();
 
   std::vector<std::regex> folded_calls;
   for (const DS_ID &action : calls_before_declaration) {
@@ -7912,7 +7912,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   // An addition hands back the cell as it was. Where the NF goes on to use the sum, it is computed
   // from that, in a field of its own.
   const Call *vector_return = dynamic_cast<const Call *>(node->get_node());
-  if (node->get_kind() == RegisterModificationKind::Add && TofinoModuleFactory::reads_written_cell_later(vector_return)) {
+  if (node->get_kind() == RegisterModificationKind::Add && vector_return->is_written_vector_value_read_after_return()) {
     const var_t sum_var = alloc_var("reg_sum", vector_return->get_call().args.at("value").in, IS_INGRESS_METADATA);
     declare_var_in_ingress_metadata(sum_var);
     // In an action of its own: written inline, bf-p4c substitutes the addition for the field
@@ -8096,7 +8096,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   // `*reg += delta` (increment by an expression that doesn't read the register's
   // own value): materialize the delta in a regular action, then let the stateful
   // ALU add it. Bind the register's new value so downstream nodes can use it.
-  std::optional<klee::ref<klee::Expr>> increment_delta = TofinoModuleFactory::get_register_increment_delta(write_value, value);
+  std::optional<klee::ref<klee::Expr>> increment_delta = LibCore::get_increment_delta(value, write_value);
   if (increment_delta.has_value() && regs.size() == 1) {
     const Register *reg = regs[0];
 
@@ -9639,7 +9639,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   return EPVisitor::Action::doChildren;
 }
 
-void TofinoSynthesizer::emit_unused_cache_digests() {
+void TofinoSynthesizer::declare_digests_of_controller_filled_caches() {
   const TofinoContext *tofino_ctx = target_ep->get_ctx().get_target_ctx<TofinoContext>();
   std::vector<const CacheTable *> caches;
   for (const auto &[id, ds] : tofino_ctx->get_data_structures().get_data_per_id()) {

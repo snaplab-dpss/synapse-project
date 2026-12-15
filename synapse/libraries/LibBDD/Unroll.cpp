@@ -339,6 +339,14 @@ const std::vector<std::string> &unrolled_op_function_names() {
 
 bool is_unrolled_op(const call_t &call) { return op_from_name(call.function_name) != nullptr; }
 
+bool is_compute_call(const BDDNode *node) {
+  if (node->get_type() != BDDNodeType::Call) {
+    return false;
+  }
+  const call_t &call = dynamic_cast<const Call *>(node)->get_call();
+  return is_unrolled_op(call) || call.function_name == "rotate_left";
+}
+
 klee::ref<klee::Expr> unrolled_op_value(const call_t &call) {
   const op_t *op = op_from_name(call.function_name);
   assert_or_panic(op, "Not an unrolled op: %s", call.function_name.c_str());

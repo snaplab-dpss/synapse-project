@@ -236,55 +236,6 @@ bool TofinoModuleFactory::expr_is_materializable(klee::ref<klee::Expr> expr) {
   return checker.is_compatible();
 }
 
-namespace {
-class ReadSymbolCollector : public klee::ExprVisitor::ExprVisitor {
-public:
-  std::unordered_set<std::string> names;
-  Action visitRead(const klee::ReadExpr &e) override final {
-    names.insert(e.updates.root->name);
-    return Action::doChildren();
-  }
-};
-
-std::unordered_set<std::string> collect_read_symbols(klee::ref<klee::Expr> expr) {
-  ReadSymbolCollector collector;
-  collector.visit(expr);
-  return collector.names;
-}
-} // namespace
-
-std::optional<klee::ref<klee::Expr>> TofinoModuleFactory::get_register_increment_delta(klee::ref<klee::Expr> write_value,
-                                                                                       klee::ref<klee::Expr> read_value) {
-  if (write_value->getKind() != klee::Expr::Kind::Add) {
-    return {};
-  }
-
-  klee::ref<klee::Expr> lhs = write_value->getKid(0);
-  klee::ref<klee::Expr> rhs = write_value->getKid(1);
-
-  klee::ref<klee::Expr> delta;
-  if (lhs->compare(*read_value) == 0) {
-    delta = rhs;
-  } else if (rhs->compare(*read_value) == 0) {
-    delta = lhs;
-  } else {
-    return {};
-  }
-
-  // The delta must not reference the register's own value.
-  const std::unordered_set<std::string> reg_symbols   = collect_read_symbols(read_value);
-  const std::unordered_set<std::string> delta_symbols = collect_read_symbols(delta);
-  for (const std::string &name : delta_symbols) {
-    if (reg_symbols.count(name)) {
-      return {};
-    }
-  }
-
-  // A widened value can arrive as a chain of casts (ZExt of an Extract of a ZExt); what the
-  // action computes is the simplified form.
-  return LibCore::simplify(delta);
-}
-
 bool TofinoModuleFactory::is_compute_module(const Module *module) {
   return module->get_target() == TargetType::Tofino &&
          (module->get_type() == ModuleType::Tofino_ArithmeticOp || module->get_type() == ModuleType::Tofino_RotateLeft ||
@@ -363,8 +314,6 @@ std::unordered_set<DS_ID> path_compute_actions(const EP *ep, const speculations_
   return actions;
 }
 
-bool TofinoModuleFactory::is_plain_operand(klee::ref<klee::Expr> expr) { return LibCore::is_plain_value(expr); }
-
 namespace {
 
 // The compute nodes' data flow, computed once: node ids are stable across the BDD reorderings the
@@ -391,7 +340,7 @@ chain_map_t &chain_map(const BDD *bdd) {
   };
   std::vector<node_info_t> nodes;
   bdd->get_root()->visit_nodes([&](const BDDNode *node) {
-    if (!TofinoModuleFactory::is_compute_node(node)) {
+    if (!LibBDD::is_compute_call(node)) {
       return BDDNodeVisitAction::Continue;
     }
     const LibBDD::call_t &call = dynamic_cast<const LibBDD::Call *>(node)->get_call();
@@ -499,7 +448,7 @@ TofinoModuleFactory::get_operands_to_compute(const std::string &op_id_base, cons
                                              const BDD *bdd, OutsideOperands mode) {
   std::vector<compute_operand_t> operands;
   for (const auto &[suffix, expr] : exprs) {
-    const bool plain   = is_plain_operand(expr);
+    const bool plain   = LibCore::is_plain_value(expr);
     const bool outside = mode != OutsideOperands::Keep && !LibCore::is_constant(expr) && reads_outside(bdd, expr);
     if (outside && mode == OutsideOperands::Inline) {
       continue;
@@ -858,7 +807,7 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     }
     return false;
   };
-  
+
   // On this very path the value is computed already, wherever that was; from another path it
   // has to sit where this path's producers allow.
   const auto same_path_of = [&](const compute_reuse_t &original) {
@@ -1435,14 +1384,6 @@ std::optional<std::string> TofinoModuleFactory::loop_cut_due(const EP *ep, const
          std::to_string(iteration) + (at_step_group ? " ends a period (a step group follows)" : " ends a period") + ": a cut is due";
 }
 
-bool TofinoModuleFactory::is_compute_node(const BDDNode *node) {
-  if (node->get_type() != BDDNodeType::Call) {
-    return false;
-  }
-  const LibBDD::call_t &call = dynamic_cast<const Call *>(node)->get_call();
-  return LibBDD::is_unrolled_op(call) || call.function_name == "rotate_left";
-}
-
 namespace {
 
 // Whether placing the step `node` computes places ops of its own before its op (operands that
@@ -1452,13 +1393,13 @@ bool step_has_computed_operands(const BDDNode *node) {
   if (LibBDD::is_unrolled_op(call)) {
     klee::ref<klee::Expr> value = LibBDD::unrolled_op_value(call);
     for (unsigned i = 0; i < value->getNumKids(); i++) {
-      if (!TofinoModuleFactory::is_plain_operand(value->getKid(i))) {
+      if (!LibCore::is_plain_value(value->getKid(i))) {
         return true;
       }
     }
     return false;
   }
-  return !TofinoModuleFactory::is_plain_operand(call.args.at("x").expr);
+  return !LibCore::is_plain_value(call.args.at("x").expr);
 }
 
 // Places the compute step `node` with the module the search would pick first for it: the
@@ -1514,7 +1455,7 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
     // The steps of the run see the ones placed before them (run_specs notes each as it goes).
     speculations_t run_specs = speculations;
     attempt_t result{std::move(new_ctx), {}, {}, {}};
-    for (const BDDNode *n = node; n && is_compute_node(n); n = n->get_next()) {
+    for (const BDDNode *n = node; n && LibBDD::is_compute_call(n); n = n->get_next()) {
       if (n != node && loop_cut_due(ep, n, &run_specs, new_pass ? node : nullptr)) {
         break; // The run stops at the pass boundary; the cut comes with the next step's speculation.
       }
@@ -1724,24 +1665,6 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
   }
 
   return spec_impl;
-}
-
-bool TofinoModuleFactory::reads_pending_write_borrow_value(const BDDNode *node, klee::ref<klee::Expr> expr) {
-  const std::unordered_set<std::string> read = symbol_t::get_symbols_names(expr);
-
-  for (const Call *vector_borrow : node->get_prev_functions({"vector_borrow"})) {
-    if (!vector_borrow->is_vector_write() || !read.count(vector_borrow->get_local_symbol("vector_data").name)) {
-      continue;
-    }
-    for (const Call *vector_return : vector_borrow->get_vector_returns_from_borrow()) {
-      // is_reachable walks backwards: the return is still ahead iff `node` is one of its ancestors.
-      if (vector_return->is_reachable(node->get_id())) {
-        return true;
-      }
-    }
-  }
-
-  return false;
 }
 
 Symbols TofinoModuleFactory::get_relevant_dataplane_state(const EP *ep, const BDDNode *node) {

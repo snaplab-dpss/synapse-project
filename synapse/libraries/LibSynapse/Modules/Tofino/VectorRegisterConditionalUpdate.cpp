@@ -90,7 +90,7 @@ bool condition_fits_register_action(const TNA &tna, klee::ref<klee::Expr> condit
 bool write_fits_register_action(const Call *vector_borrow, klee::ref<klee::Expr> write_value, klee::ref<klee::Expr> read_value,
                                 const symbol_t &cell) {
   klee::ref<klee::Expr> operand = write_value;
-  if (std::optional<klee::ref<klee::Expr>> delta = TofinoModuleFactory::get_register_increment_delta(write_value, read_value)) {
+  if (std::optional<klee::ref<klee::Expr>> delta = LibCore::get_increment_delta(read_value, write_value)) {
     operand = *delta;
   }
 

@@ -36,7 +36,7 @@ std::optional<rotation_t> get_rotation(const BDD *bdd, const BDDNode *node) {
 
   klee::ref<klee::Expr> x = call.args.at("x").expr;
   klee::ref<klee::Expr> n = call.args.at("n").expr;
-  if (!is_constant(n) || TofinoModuleFactory::reads_pending_write_borrow_value(node, x)) {
+  if (!is_constant(n) || node->reads_borrowed_value_still_to_be_written(x)) {
     return {};
   }
 

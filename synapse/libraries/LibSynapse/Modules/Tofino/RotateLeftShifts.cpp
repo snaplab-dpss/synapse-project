@@ -41,7 +41,7 @@ std::optional<rotation_t> get_rotation(const BDD *bdd, const BDDNode *node) {
   // a literal -- that is what its `!is_constant(x)` in_hash rule is for. Computing it here instead
   // would spend three ops across two stages on a number known before the switch sees a packet, so
   // do not offer the shift form for it at all.
-  if (!is_constant(n) || is_constant(x) || TofinoModuleFactory::reads_pending_write_borrow_value(node, x)) {
+  if (!is_constant(n) || is_constant(x) || node->reads_borrowed_value_still_to_be_written(x)) {
     return {};
   }
 

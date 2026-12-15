@@ -85,7 +85,7 @@ bool VectorRegisterModifyFactory::takes(const Call *vector_return, bool plain_up
     return true; // The plain update would write the result of a call that read a cell nothing had read.
   case RegisterModificationKind::Add:
   case RegisterModificationKind::Write:
-    return !plain_update_fits || reads_old_cell_later(vector_return);
+    return !plain_update_fits || vector_return->is_old_vector_value_read_after_return();
   }
   panic("Unknown register modification");
 }
@@ -100,7 +100,7 @@ std::optional<spec_impl_t> VectorRegisterModifyFactory::speculate(const EP *ep, 
     return {};
   }
 
-  if (reads_pending_write_borrow_value(node, data->modification.operand)) {
+  if (node->reads_borrowed_value_still_to_be_written(data->modification.operand)) {
     return {};
   }
 
@@ -135,7 +135,7 @@ std::vector<impl_t> VectorRegisterModifyFactory::process_node(const EP *ep, cons
     return {};
   }
 
-  if (reads_pending_write_borrow_value(node, data->modification.operand)) {
+  if (node->reads_borrowed_value_still_to_be_written(data->modification.operand)) {
     return decline("the operand reads a cell no register action has read yet");
   }
 

@@ -23,7 +23,7 @@ vector_register_data_t get_vector_register_data(const Context &ctx, const Call *
 
   // `*reg += delta` is lowered to a stateful-ALU increment (AddValue); a plain
   // overwrite `*reg = value` is a Write.
-  const bool is_increment = TofinoModuleFactory::get_register_increment_delta(write_value, read_value).has_value();
+  const bool is_increment = LibCore::get_increment_delta(read_value, write_value).has_value();
 
   const vector_register_data_t vector_register_data = {
       .obj         = obj,
@@ -43,7 +43,7 @@ bool write_value_is_compatible(const vector_register_data_t &d) {
   if (TofinoModuleFactory::expr_fits_in_action(d.write_value)) {
     return true;
   }
-  std::optional<klee::ref<klee::Expr>> delta = TofinoModuleFactory::get_register_increment_delta(d.write_value, d.value);
+  std::optional<klee::ref<klee::Expr>> delta = LibCore::get_increment_delta(d.value, d.write_value);
   return delta.has_value() && TofinoModuleFactory::expr_fits_in_action(*delta, 2);
 }
 
