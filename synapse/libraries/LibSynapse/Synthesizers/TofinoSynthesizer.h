@@ -714,6 +714,9 @@ private:
   std::vector<DS_ID> decision_tree_set_order;
   std::unordered_map<DS_ID, decision_tree_set_t> decision_tree_sets;
   void emit_decision_tree_tables();
+  // The digest of a cache every put of which the controller does itself: the plan placed it with
+  // the cache, and the controller's CacheTable reads the key's layout from it.
+  void emit_unused_cache_digests();
   var_t register_operand_field(const Register *reg);
   static code_t crc_polynomial_args(const crc32_config_t &poly);
   // `symmetric`: pairs of the inputs whose order does not matter (@symmetric).

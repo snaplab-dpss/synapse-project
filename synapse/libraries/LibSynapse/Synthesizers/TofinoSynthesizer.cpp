@@ -4811,6 +4811,7 @@ void TofinoSynthesizer::synthesize() {
   }
 
   emit_decision_tree_tables();
+  emit_unused_cache_digests();
 
   std::vector<std::regex> folded_calls;
   for (const DS_ID &action : calls_before_declaration) {
@@ -5380,6 +5381,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
           width % 2 == 0 ? ingress_vars.get(solver_toolbox.exprBuilder->Extract(symbol.expr, width / 2, width / 2)) : std::nullopt;
       if (low && high && low->size == width / 2 && high->size == width / 2 && !low->is_header_field && !high->is_header_field) {
         const var_t cell("hdr.cpu." + symbol.name, symbol.expr, width, false, false, false);
+        handoff_layout.cpu_symbol_field[ep_node->get_id()][symbol.name] = symbol.name;
         cpu_hdr_vars.push(cell);
         const auto as_number = [](const var_t &half) { return half.holds_bytes ? Transpiler::swap_endianness(half.name, half.size) : half.name; };
         ingress_apply.indent();
@@ -5413,6 +5415,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
       cpu_var.size = cpu_var.original_size = symbol_width;
     }
 
+    handoff_layout.cpu_symbol_field[ep_node->get_id()][symbol.name] = cpu_var.get_stem();
     cpu_hdr_vars.push(cpu_var);
 
     // Only the word's last bit is written below; the rest is @padding (handoff_layout).
@@ -9634,6 +9637,31 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   transpile_punt_gate_claim(fcfs_cs_internals.punt_gate_claim, hash_value, punt_var, ep_node);
 
   return EPVisitor::Action::doChildren;
+}
+
+void TofinoSynthesizer::emit_unused_cache_digests() {
+  const TofinoContext *tofino_ctx = target_ep->get_ctx().get_target_ctx<TofinoContext>();
+  std::vector<const CacheTable *> caches;
+  for (const auto &[id, ds] : tofino_ctx->get_data_structures().get_data_per_id()) {
+    if (const CacheTable *cache_table = dynamic_cast<const CacheTable *>(ds); cache_table && !declared_ds.contains(cache_table->digest.id)) {
+      caches.push_back(cache_table);
+    }
+  }
+  std::sort(caches.begin(), caches.end(), [](const CacheTable *a, const CacheTable *b) { return a->id < b->id; });
+
+  // Packed only on a digest_type nothing sets: declared, never raised.
+  for (const CacheTable *cache_table : caches) {
+    const Digest &digest = cache_table->digest;
+    transpile_digest_decl(&digest);
+    std::vector<code_t> fields;
+    for (size_t i = 0; i < digest.fields.size(); i++) {
+      const code_t name     = digest.id + "_field_" + std::to_string(i);
+      const var_t field_var = alloc_var(name, digest.fields[i], SKIP_STACK_ALLOC | EXACT_NAME | IS_INGRESS_METADATA);
+      declare_var_in_ingress_metadata(field_var);
+      fields.push_back(field_var.name);
+    }
+    transpile_digest(digest, fields);
+  }
 }
 
 void TofinoSynthesizer::transpile_digest(const Digest &digest, const std::vector<code_t> &fields) {

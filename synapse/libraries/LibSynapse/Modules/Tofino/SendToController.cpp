@@ -127,6 +127,28 @@ klee::ref<klee::Expr> forwarding_without_controller(const EP *ep, const BDDNode 
 
   return headers_unchanged ? dst_device : nullptr;
 }
+
+// A min/max the switch left out (Ignore) is the register action's of the return it feeds: until
+// that return is implemented the value is computed nowhere, and the controller, taking over
+// after it, would read a value nobody computed.
+bool awaits_absorbing_return(const EPNode *leaf) {
+  std::unordered_set<LibBDD::bdd_node_id_t> implemented_after;
+  for (const EPNode *ep_node = leaf; ep_node; ep_node = ep_node->get_prev()) {
+    const Module *module = ep_node->get_module();
+    if (!module || !module->get_node()) {
+      continue;
+    }
+    if (module->get_type() == ModuleType::Tofino_Ignore) {
+      const Call *absorbing_return = TofinoModuleFactory::absorbing_return(module->get_node());
+      if (absorbing_return && !implemented_after.contains(absorbing_return->get_id())) {
+        return true;
+      }
+    }
+    implemented_after.insert(module->get_node()->get_id());
+  }
+  return false;
+}
+
 } // namespace
 
 std::optional<spec_impl_t> SendToControllerFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
@@ -832,6 +854,10 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
   // Don't send to the controller if the node is already a route.
   if (node->get_type() == BDDNodeType::Route) {
     return decline("a route node has nothing to hand off");
+  }
+
+  if (awaits_absorbing_return(active_leaf.node)) {
+    return decline("a min/max left to its register action is not computed until that action's return");
   }
 
   bool force_send_to_controller_bdd_node = false;

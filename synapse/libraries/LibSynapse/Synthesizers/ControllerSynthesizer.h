@@ -150,7 +150,8 @@ private:
   const handoff_layout_t handoff_layout;
   size_t cpu_field_index = 0; // into handoff_layout.cpu_field_padding
   void align_cpu_hdr_extra_field(coder_t &cpu_extra);
-  std::unordered_set<code_t> cpu_hdr_extra_fields; // Declared in cpu_hdr_extra_t so far: a symbol two hand-offs ship is one field.
+  std::unordered_set<code_t> cpu_hdr_extra_fields;          // Member names declared in cpu_hdr_extra_t so far.
+  std::unordered_map<code_t, code_t> cpu_hdr_extra_members; // The data plane's cpu header field -> its member.
   Template code_template;
 
   Stacks vars;

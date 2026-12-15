@@ -67,6 +67,7 @@ private:
       case DSImpl::Tofino_BloomFilter:
       case DSImpl::Tofino_DecisionTreeTables: // Match tables the controller fills once, as the LPM is.
       case DSImpl::Tofino_LPM:                // A longest-prefix match is a table match; Gallium never met one only because Click has none.
+      case DSImpl::Tofino_CacheTable:
         break;
 
         // ========================================
@@ -80,7 +81,6 @@ private:
       case DSImpl::Tofino_Meter:
       case DSImpl::Tofino_HeavyHitterTable:
       case DSImpl::Tofino_CuckooHashTable:
-      case DSImpl::Tofino_CacheTable: // Filled off notifications, which Gallium does not have.
         count++;
         break;
 

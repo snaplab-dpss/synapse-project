@@ -208,13 +208,15 @@ bool TofinoModuleFactory::reads_written_cell_later(const Call *vector_return) {
   return found;
 }
 
-bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *node) {
+bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *node) { return absorbing_return(node) != nullptr; }
+
+const Call *TofinoModuleFactory::absorbing_return(const BDDNode *node) {
   if (node->get_type() != BDDNodeType::Call) {
-    return false;
+    return nullptr;
   }
   const std::string &function = dynamic_cast<const Call *>(node)->get_call().function_name;
   if (function != "min" && function != "max") {
-    return false;
+    return nullptr;
   }
 
   // The return it feeds comes after it, with nothing but calls in between.
@@ -225,10 +227,10 @@ bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *no
     }
     const std::optional<register_modification_t> modification = get_register_modification(call_node);
     if (modification && modification->absorbed == node) {
-      return true;
+      return call_node;
     }
   }
-  return false;
+  return nullptr;
 }
 
 } // namespace Tofino

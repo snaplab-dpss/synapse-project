@@ -187,8 +187,15 @@ klee::ExprVisitor::Action ControllerSynthesizer::Transpiler::visitRead(const kle
 
   coder_t &coder = coders.top();
 
+  // A one-byte value, read as visitConcat reads a wider one.
   if (std::optional<ControllerSynthesizer::var_t> var = synthesizer->vars.get(expr, loaded_opt)) {
-    coder << var->name;
+    if (var->is_ptr) {
+      coder << "*(" << type_from_size(expr->getWidth()) << "*)" << var->name;
+    } else if (var->is_buffer) {
+      coder << "(" << type_from_size(expr->getWidth()) << ")" << var->name << ".get(0, " << expr->getWidth() / 8 << ")";
+    } else {
+      coder << var->name;
+    }
     return Action::skipChildren();
   }
 
@@ -1127,9 +1134,23 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
     assert(width % 8 == 0 && "Unexpected width (not a multiple of 8)");
     assert(width >= 8 && "Unexpected width (less than 8)");
 
-    const var_t var = alloc_var(symbol.name, symbol.expr, {}, EXACT_NAME | IS_CPU_HDR_EXTRA | (width > 64 ? IS_PTR : NO_OPTION));
+    // The data plane's field for the symbol at this hand-off (handoff_layout_t::cpu_symbol_field),
+    // declared once, in its order, and named after the first symbol it carries, or after itself
+    // if another field already has that name.
+    code_t field = symbol.name;
+    if (const auto fields_it = handoff_layout.cpu_symbol_field.find(ep_node->get_id()); fields_it != handoff_layout.cpu_symbol_field.end()) {
+      if (const auto field_it = fields_it->second.find(symbol.name); field_it != fields_it->second.end()) {
+        field = field_it->second;
+      }
+    }
+    const auto [member_it, new_field] = cpu_hdr_extra_members.try_emplace(field, symbol.name);
+    if (new_field && !cpu_hdr_extra_fields.insert(member_it->second).second) {
+      member_it->second = field;
+      cpu_hdr_extra_fields.insert(field);
+    }
+    const var_t var = alloc_var(member_it->second, symbol.expr, {}, EXACT_NAME | IS_CPU_HDR_EXTRA | (width > 64 ? IS_PTR : NO_OPTION));
 
-    if (!cpu_hdr_extra_fields.insert(var.name).second) {
+    if (!new_field) {
       continue; // An earlier hand-off ships it too: the data plane declares the field once, in that order.
     }
 

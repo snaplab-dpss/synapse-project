@@ -6,8 +6,8 @@ using namespace sycon;
 struct state_t : public nf_state_t {
   IngressPortToNFDev ingress_port_to_nf_dev;
   ForwardingTbl forwarding_tbl;
-  libnf::DecisionTree *cpu_tree_1240708677632 = nullptr;
-  libnf::DecisionTree *cpu_tree_1240440242176 = nullptr;
+  DecisionTreeTables decision_trees_1240708677632;
+  DecisionTreeTables decision_trees_1240440242176;
   libnf::DecisionTree *cpu_tree_1240977113088 = nullptr;
   libnf::DecisionTree *cpu_tree_1240306024448 = nullptr;
   libnf::DecisionTree *cpu_tree_1241111330816 = nullptr;
@@ -15,23 +15,37 @@ struct state_t : public nf_state_t {
   libnf::DecisionTree *cpu_tree_1240842895360 = nullptr;
   libnf::DecisionTree *cpu_tree_1240238915584 = nullptr;
   libnf::DecisionTree *cpu_tree_1241178439680 = nullptr;
-  libnf::Vector *cpu_vector_1247151116288 = nullptr;
-  libnf::Vector *cpu_vector_1246077374464 = nullptr;
-  libnf::Vector *cpu_vector_1253593575424 = nullptr;
-  libnf::Vector *cpu_vector_1251446091776 = nullptr;
-  libnf::Vector *cpu_vector_1250372345856 = nullptr;
-  libnf::Vector *cpu_vector_1249298608128 = nullptr;
-  libnf::Vector *cpu_vector_1247956430848 = nullptr;
-  libnf::Vector *cpu_vector_1252788273152 = nullptr;
-  libnf::Vector *cpu_vector_1252251402240 = nullptr;
-  libnf::Vector *cpu_vector_1248493297664 = nullptr;
+  VectorRegister vector_register_1247151116288;
+  VectorRegister vector_register_1246077374464;
+  VectorRegister vector_register_1253593575424;
+  VectorRegister vector_register_1251446091776;
+  VectorRegister vector_register_1250372345856;
+  VectorRegister vector_register_1249298608128;
+  VectorRegister vector_register_1247956430848;
+  VectorRegister vector_register_1252788273152;
+  VectorRegister vector_register_1252251402240;
+  VectorRegister vector_register_1248493297664;
   libnf::Vector *cpu_vector_1247419555840 = nullptr;
-  libnf::Vector *cpu_vector_1246882680832 = nullptr;
-  libnf::Cache *cpu_cache_1239902846976 = nullptr;
+  VectorRegister vector_register_1246882680832;
+  CacheTable cache_table_1239902846976;
 
   state_t()
     : ingress_port_to_nf_dev(),
-      forwarding_tbl()
+      forwarding_tbl(),
+      decision_trees_1240708677632("decision_trees_1240708677632", {"Ingress.decision_trees_1240708677632_feature_0","Ingress.decision_trees_1240708677632_feature_1","Ingress.decision_trees_1240708677632_feature_2","Ingress.decision_trees_1240708677632_feature_3","Ingress.decision_trees_1240708677632_feature_4","Ingress.decision_trees_1240708677632_feature_5","Ingress.decision_trees_1240708677632_feature_6",}, "Ingress.decision_trees_1240708677632_tree", {{512, {2,69,9,42,4,14,7,}},}),
+      decision_trees_1240440242176("decision_trees_1240440242176", {"Ingress.decision_trees_1240440242176_feature_0","Ingress.decision_trees_1240440242176_feature_1","Ingress.decision_trees_1240440242176_feature_2","Ingress.decision_trees_1240440242176_feature_3","Ingress.decision_trees_1240440242176_feature_4","Ingress.decision_trees_1240440242176_feature_5","Ingress.decision_trees_1240440242176_feature_6",}, "Ingress.decision_trees_1240440242176_tree", {{1024, {2,90,16,48,3,35,68,}},}),
+      vector_register_1247151116288("vector_register_1247151116288",{"Ingress.vector_register_1247151116288_0",}),
+      vector_register_1246077374464("vector_register_1246077374464",{"Ingress.vector_register_1246077374464_0",}),
+      vector_register_1253593575424("vector_register_1253593575424",{"Ingress.vector_register_1253593575424_0",}),
+      vector_register_1251446091776("vector_register_1251446091776",{"Ingress.vector_register_1251446091776_0",}),
+      vector_register_1250372345856("vector_register_1250372345856",{"Ingress.vector_register_1250372345856_0",}),
+      vector_register_1249298608128("vector_register_1249298608128",{"Ingress.vector_register_1249298608128_0",}),
+      vector_register_1247956430848("vector_register_1247956430848",{"Ingress.vector_register_1247956430848_0",}),
+      vector_register_1252788273152("vector_register_1252788273152",{"Ingress.vector_register_1252788273152_0",}),
+      vector_register_1252251402240("vector_register_1252251402240",{"Ingress.vector_register_1252251402240_0",}),
+      vector_register_1248493297664("vector_register_1248493297664",{"Ingress.vector_register_1248493297664_0",}),
+      vector_register_1246882680832("vector_register_1246882680832",{"Ingress.vector_register_1246882680832_0",}),
+      cache_table_1239902846976("cache_table_1239902846976",{"Ingress.cache_table_1239902846976_table_39",}, "IngressDeparser.cache_table_1239902846976_digest", 3000)
     {}
 };
 
@@ -115,23 +129,15 @@ void sycon::nf_init() {
   state->ingress_port_to_nf_dev.add_entry(asic_get_dev_port(32), 31);
   state->forwarding_tbl.add_fwd_nf_dev_entry(31, asic_get_dev_port(32));
   // BDD node 0:decision_tree_allocate(capacity:(w32 512), num_features:(w32 7), max_bins:(w64 1101491339300)[(w224 43939712168167788270844296288316589250363071692046954659842) -> (w224 43939712168167788270844296288316589250363071692046954659842)], tree_out:(w64 1649955307520)[(w64 0) -> (w64 1240708677632)])
-  // Module DecisionTreeAllocate
-  {
-    const u32 max_bins[] = {2, 69, 9, 42, 4, 14, 7};
-    libnf::decision_tree_allocate(512, 7, max_bins, &state->cpu_tree_1240708677632);
-  }
+  // Module DataplaneDecisionTreeAllocate
   // BDD node 1:decision_tree_from_file(tree:(w64 1240708677632), fname:(w64 1100988022784)[(w168 148190825844040079610678967074069381598849886613357) -> (w168 148190825844040079610678967074069381598849886613357)], min_value:(w32 0), num_thresholds:(w64 1242050854912)[(w224 37662610431319605869337321579905071375548347538823670923265) -> (w224 37662610431319605869337321579905071375548347538823670923265)], nodes:(w32 363), max_value:(w32 65), thresholds:(w64 1244735209472)[(w4480 14055646539527929156937879327597504246720370549109968582423609818484556275395480283344479882222744336143757993083175943940794511968263430251212045391519202990770499884986313868762016557242413267928315457018545678239496654781519688122563646836888044323692752211977491169414425414211497362924877798579646544258387467850510502073918966628716032805844660778039406721818257297212005478945622205199365755320808309288769354059618066123817366732683471365963280608374565838963684189273913267851494852145712560930461376643628412099576951116339393959174690798253376034118211458623533532904354968580072388155558912019665641890056766859320527465245843212791680154686379763637226597128263151516242530280555310181320819429704993077314799567007166393865160175525981061888433566738387661227565440065207477653042668614149263581150455606879064971800217404094557218349025728551388029194438821232766331711295111765269650072010960970942477793134343581286544844854849733863023711655221699777345162495176925845139441077326345827305978132852981942294852261831497175887477322135304315367206062913704076606060278169308158858978155795055417854455944926292386065984919251894792551982711485446344606770772773460024550895296350873893652959101447989232396553156645816868837654648557713059183259171560792153509069370769356957436959284687503741291663696773111203751375421833227) -> (w4480 14055646539527929156937879327597504246720370549109968582423609818484556275395480283344479882222744336143757993083175943940794511968263430251212045391519202990770499884986313868762016557242413267928315457018545678239496654781519688122563646836888044323692752211977491169414425414211497362924877798579646544258387467850510502073918966628716032805844660778039406721818257297212005478945622205199365755320808309288769354059618066123817366732683471365963280608374565838963684189273913267851494852145712560930461376643628412099576951116339393959174690798253376034118211458623533532904354968580072388155558912019665641890056766859320527465245843212791680154686379763637226597128263151516242530280555310181320819429704993077314799567007166393865160175525981061888433566738387661227565440065207477653042668614149263581150455606879064971800217404094557218349025728551388029194438821232766331711295111765269650072010960970942477793134343581286544844854849733863023711655221699777345162495176925845139441077326345827305978132852981942294852261831497175887477322135304315367206062913704076606060278169308158858978155795055417854455944926292386065984919251894792551982711485446344606770772773460024550895296350873893652959101447989232396553156645816868837654648557713059183259171560792153509069370769356957436959284687503741291663696773111203751375421833227)])
-  // Module DecisionTreeFromFile
-  libnf::decision_tree_from_file(state->cpu_tree_1240708677632, sycon::nf_file("models/flow-size.tree").c_str());
+  // Module DataplaneDecisionTreeFromFile
+  state->decision_trees_1240708677632.from_file(0, "models/flow-size.tree");
   // BDD node 2:decision_tree_allocate(capacity:(w32 1024), num_features:(w32 7), max_bins:(w64 1101491339340)[(w224 426842918057446849248436130019816052631400035843863300014082) -> (w224 426842918057446849248436130019816052631400035843863300014082)], tree_out:(w64 1649904975872)[(w64 0) -> (w64 1240440242176)])
-  // Module DecisionTreeAllocate
-  {
-    const u32 max_bins[] = {2, 90, 16, 48, 3, 35, 68};
-    libnf::decision_tree_allocate(1024, 7, max_bins, &state->cpu_tree_1240440242176);
-  }
+  // Module DataplaneDecisionTreeAllocate
   // BDD node 3:decision_tree_from_file(tree:(w64 1240440242176), fname:(w64 1100920913920)[(w144 8832861533406967462998328485714551418154861) -> (w144 8832861533406967462998328485714551418154861)], min_value:(w32 0), num_thresholds:(w64 1241648201728)[(w224 420565816320598666846929155311404534756585311690640016277505) -> (w224 420565816320598666846929155311404534756585311690640016277505)], nodes:(w32 773), max_value:(w32 3), thresholds:(w64 1245272080384)[(w8160 87630030042094328862527270063554101935099670475662334748527152732165644747341863429555177277306432546253186845537990251104239940794603601891867394758894649428630863734479727264186323647743056391294689790365780683023287507603757055903089607732015874969272176280378654971312101718688387695238656696781645563484093379296203953815155668750739989389103892857461743250737917095943725367010115211412541891827623903070574570001024480318777063657803317381402494772652736572919183058083562900462004603005104868537153475564680616576497559129954382080275850361396753657431883038273308974355838191493905774584987612482301287611757538782355596950397160746840605946565202149137110145223128201101295927820031519597462353929930091347123822511641136399970899406362464546448730373424812476672724949824059029489185563144979268428667168338722921221948877103851519087575453650389321209863043329080035274459743072950432494414286353922348732908483363498047327429807979885922655885699457336998959692204681510492339302450424985164169370633269089289177790136158672414073895743246378697597463146307924938449566292864882488468279053320820664377678328113226513674759983651841084984944592522566812191304840324439106272003566381122785112587136391015976060182577866242069968685770031827089397693436164338307060862459858314443066389963755784583736280405329061103879554104655124467179942079720518492611485050654373244784261622592726394430208310051384145358556916112615253692626842752799736488119460136030700475469220593170730952851824460775378686878678889922640986895014628808889796140301431703736582569799770064140161177066750707611001093309159527025104311516483733943009812098051929294805283040904794728103171878143618996664199492974575958197475384646193932848184361499649057596306167197328286540672636670116458698270349563933503708957754909401339146951732671626236343869670500527121939658135095283319904809699062149653515817582195198607865637383347886109070925317948305264331970331531290633114711998098749230855848316637471928736062197223410633345082795799169886204071330607504011293271986970952699765284494956803175844471030907527716660967635388633341470905635121013383848621504603047395343859793711338469303628087354524577362803207544210228600732165072243891657456741582091759943994474790995646466661334507449761657368100174791963949131226488325947554005087942750484742870372075553688279399376976682723771314413329091700238252190152780304510113184555121889989775512649275073888267) -> (w8160 87630030042094328862527270063554101935099670475662334748527152732165644747341863429555177277306432546253186845537990251104239940794603601891867394758894649428630863734479727264186323647743056391294689790365780683023287507603757055903089607732015874969272176280378654971312101718688387695238656696781645563484093379296203953815155668750739989389103892857461743250737917095943725367010115211412541891827623903070574570001024480318777063657803317381402494772652736572919183058083562900462004603005104868537153475564680616576497559129954382080275850361396753657431883038273308974355838191493905774584987612482301287611757538782355596950397160746840605946565202149137110145223128201101295927820031519597462353929930091347123822511641136399970899406362464546448730373424812476672724949824059029489185563144979268428667168338722921221948877103851519087575453650389321209863043329080035274459743072950432494414286353922348732908483363498047327429807979885922655885699457336998959692204681510492339302450424985164169370633269089289177790136158672414073895743246378697597463146307924938449566292864882488468279053320820664377678328113226513674759983651841084984944592522566812191304840324439106272003566381122785112587136391015976060182577866242069968685770031827089397693436164338307060862459858314443066389963755784583736280405329061103879554104655124467179942079720518492611485050654373244784261622592726394430208310051384145358556916112615253692626842752799736488119460136030700475469220593170730952851824460775378686878678889922640986895014628808889796140301431703736582569799770064140161177066750707611001093309159527025104311516483733943009812098051929294805283040904794728103171878143618996664199492974575958197475384646193932848184361499649057596306167197328286540672636670116458698270349563933503708957754909401339146951732671626236343869670500527121939658135095283319904809699062149653515817582195198607865637383347886109070925317948305264331970331531290633114711998098749230855848316637471928736062197223410633345082795799169886204071330607504011293271986970952699765284494956803175844471030907527716660967635388633341470905635121013383848621504603047395343859793711338469303628087354524577362803207544210228600732165072243891657456741582091759943994474790995646466661334507449761657368100174791963949131226488325947554005087942750484742870372075553688279399376976682723771314413329091700238252190152780304510113184555121889989775512649275073888267)])
-  // Module DecisionTreeFromFile
-  libnf::decision_tree_from_file(state->cpu_tree_1240440242176, sycon::nf_file("models/packet.tree").c_str());
+  // Module DataplaneDecisionTreeFromFile
+  state->decision_trees_1240440242176.from_file(0, "models/packet.tree");
   // BDD node 4:decision_tree_allocate(capacity:(w32 1024), num_features:(w32 7), max_bins:(w64 1101491339444)[(w224 257361171256082029220745365344900349274254164863309756497923) -> (w224 257361171256082029220745365344900349274254164863309756497923)], tree_out:(w64 1649921753088)[(w64 0) -> (w64 1240977113088)])
   // Module DecisionTreeAllocate
   {
@@ -196,44 +202,32 @@ void sycon::nf_init() {
   // Module DecisionTreeFromFile
   libnf::decision_tree_from_file(state->cpu_tree_1241178439680, sycon::nf_file("models/flow-2048.tree").c_str());
   // BDD node 18:vector_allocate(elem_size:(w32 4), capacity:(w32 65536), vector_out:(w64 1245003645208)[(w64 0) -> (w64 1247151116288)])
-  // Module VectorAllocate
-  libnf::vector_allocate(4, 65536, &state->cpu_vector_1247151116288);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 19:vector_allocate(elem_size:(w32 1), capacity:(w32 65536), vector_out:(w64 1245003645216)[(w64 0) -> (w64 1246077374464)])
-  // Module VectorAllocate
-  libnf::vector_allocate(1, 65536, &state->cpu_vector_1246077374464);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 20:vector_allocate(elem_size:(w32 4), capacity:(w32 65536), vector_out:(w64 1245003645224)[(w64 0) -> (w64 1253593575424)])
-  // Module VectorAllocate
-  libnf::vector_allocate(4, 65536, &state->cpu_vector_1253593575424);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 21:vector_allocate(elem_size:(w32 2), capacity:(w32 65536), vector_out:(w64 1245003645232)[(w64 0) -> (w64 1251446091776)])
-  // Module VectorAllocate
-  libnf::vector_allocate(2, 65536, &state->cpu_vector_1251446091776);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 22:vector_allocate(elem_size:(w32 4), capacity:(w32 65536), vector_out:(w64 1245003645240)[(w64 0) -> (w64 1250372345856)])
-  // Module VectorAllocate
-  libnf::vector_allocate(4, 65536, &state->cpu_vector_1250372345856);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 23:vector_allocate(elem_size:(w32 2), capacity:(w32 65536), vector_out:(w64 1245003645248)[(w64 0) -> (w64 1249298608128)])
-  // Module VectorAllocate
-  libnf::vector_allocate(2, 65536, &state->cpu_vector_1249298608128);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 24:vector_allocate(elem_size:(w32 2), capacity:(w32 65536), vector_out:(w64 1245003645256)[(w64 0) -> (w64 1247956430848)])
-  // Module VectorAllocate
-  libnf::vector_allocate(2, 65536, &state->cpu_vector_1247956430848);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 25:vector_allocate(elem_size:(w32 2), capacity:(w32 65536), vector_out:(w64 1245003645264)[(w64 0) -> (w64 1252788273152)])
-  // Module VectorAllocate
-  libnf::vector_allocate(2, 65536, &state->cpu_vector_1252788273152);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 26:vector_allocate(elem_size:(w32 1), capacity:(w32 65536), vector_out:(w64 1245003645272)[(w64 0) -> (w64 1252251402240)])
-  // Module VectorAllocate
-  libnf::vector_allocate(1, 65536, &state->cpu_vector_1252251402240);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 27:vector_allocate(elem_size:(w32 4), capacity:(w32 65536), vector_out:(w64 1245003645280)[(w64 0) -> (w64 1248493297664)])
-  // Module VectorAllocate
-  libnf::vector_allocate(4, 65536, &state->cpu_vector_1248493297664);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 28:vector_allocate(elem_size:(w32 4), capacity:(w32 65536), vector_out:(w64 1245003645288)[(w64 0) -> (w64 1247419555840)])
   // Module VectorAllocate
   libnf::vector_allocate(4, 65536, &state->cpu_vector_1247419555840);
   // BDD node 29:vector_allocate(elem_size:(w32 1), capacity:(w32 65536), vector_out:(w64 1245003645296)[(w64 0) -> (w64 1246882680832)])
-  // Module VectorAllocate
-  libnf::vector_allocate(1, 65536, &state->cpu_vector_1246882680832);
+  // Module DataplaneVectorRegisterAllocate
   // BDD node 30:cache_allocate(capacity:(w32 3000), key_size:(w32 13), cache_out:(w64 1245003645304)[(w64 0) -> (w64 1239902846976)])
-  // Module CacheAllocate
-  libnf::cache_allocate(3000, 13, &state->cpu_cache_1239902846976);
+  // Module DataplaneCacheTableAllocate
 
 }
 
@@ -254,7 +248,28 @@ struct cpu_hdr_extra_t {
   u32 time; // The switch's clock at the hand-off, ingress_mac_tstamp[47:16].
   u16 time_low; // ingress_mac_tstamp[15:0], the clock below that.
   u8 align_2[2];
+  u32 vector_data__42;
+  u32 decision_tree_prediction__47;
+  u8 vector_data__49;
+  u8 vector_compare;
+  u8 align_6[2];
+  u32 decision_tree_prediction__48;
   u32 DEVICE;
+  u32 approximate_square__73;
+  u32 hash__41;
+  u8 vector_data__96;
+  u8 vector_reg_value10;
+  u8 vector_data__144;
+  u8 vector_data__142;
+  u32 unrolled__2;
+  u16 vector_data__169;
+  u8 align_16[2];
+  u32 max__167;
+  u32 min__164;
+  u32 vector_data__161;
+  u16 vector_data__159;
+  u8 align_20[2];
+  u32 vector_data__140;
 
 } __attribute__((packed));
 
@@ -279,1170 +294,956 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
   now |= bswap16(cpu_hdr_extra->time_low);
 
 
-  if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  158
-    // BDD node 39:cache_get(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value_out:(w64 1649753980928)[(w32 2880154539) -> (ReadLSB w32 (w32 0) cache_value__39)])
+  if (bswap16(cpu_hdr->code_path) == 1) {
+    // EP node  40852
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  159
-    // BDD node 39:cache_get(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value_out:(w64 1649753980928)[(w32 2880154539) -> (ReadLSB w32 (w32 0) cache_value__39)])
+    // EP node  40853
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  160
-    // BDD node 39:cache_get(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value_out:(w64 1649753980928)[(w32 2880154539) -> (ReadLSB w32 (w32 0) cache_value__39)])
+    // EP node  40854
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
     u8* hdr_2 = packet_consume(pkt, 4);
-    // EP node  381
-    // BDD node 39:cache_get(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value_out:(w64 1649753980928)[(w32 2880154539) -> (ReadLSB w32 (w32 0) cache_value__39)])
-    buffer_t cache_key_0(13);
-    cache_key_0[0] = *(u8*)(hdr_1 + 12);
-    cache_key_0[1] = *(u8*)(hdr_1 + 13);
-    cache_key_0[2] = *(u8*)(hdr_1 + 14);
-    cache_key_0[3] = *(u8*)(hdr_1 + 15);
-    cache_key_0[4] = *(u8*)(hdr_1 + 16);
-    cache_key_0[5] = *(u8*)(hdr_1 + 17);
-    cache_key_0[6] = *(u8*)(hdr_1 + 18);
-    cache_key_0[7] = *(u8*)(hdr_1 + 19);
-    cache_key_0[8] = *(u8*)(hdr_2 + 0);
-    cache_key_0[9] = *(u8*)(hdr_2 + 1);
-    cache_key_0[10] = *(u8*)(hdr_2 + 2);
-    cache_key_0[11] = *(u8*)(hdr_2 + 3);
-    cache_key_0[12] = *(u8*)(hdr_1 + 9);
-    int cache_value_0;
-    int cache_has_key_0 = libnf::cache_get(state->cpu_cache_1239902846976, cache_key_0.data, &cache_value_0);
-    // EP node  429
-    // BDD node 40:if ((Eq (w32 0) (ReadLSB w32 (w32 0) cache_has_this_key__39))
-    if ((0) == (cache_has_key_0)) {
-      // EP node  430
-      // BDD node 40:if ((Eq (w32 0) (ReadLSB w32 (w32 0) cache_has_this_key__39))
-      // EP node  467
-      // BDD node 41:hash_obj_symmetric(obj:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], size:(w32 13), pairs:(w64 1168957767680)[(w48 2242107409408)], pair_count:(w32 2))
-      buffer_t hashed_obj_0(13);
-      hashed_obj_0[0] = *(u8*)(hdr_1 + 12);
-      hashed_obj_0[1] = *(u8*)(hdr_1 + 13);
-      hashed_obj_0[2] = *(u8*)(hdr_1 + 14);
-      hashed_obj_0[3] = *(u8*)(hdr_1 + 15);
-      hashed_obj_0[4] = *(u8*)(hdr_1 + 16);
-      hashed_obj_0[5] = *(u8*)(hdr_1 + 17);
-      hashed_obj_0[6] = *(u8*)(hdr_1 + 18);
-      hashed_obj_0[7] = *(u8*)(hdr_1 + 19);
-      hashed_obj_0[8] = *(u8*)(hdr_2 + 0);
-      hashed_obj_0[9] = *(u8*)(hdr_2 + 1);
-      hashed_obj_0[10] = *(u8*)(hdr_2 + 2);
-      hashed_obj_0[11] = *(u8*)(hdr_2 + 3);
-      hashed_obj_0[12] = *(u8*)(hdr_1 + 9);
-      static const libnf::symmetric_pair hash_0_pairs[] = {{0, 4, 4},{8, 10, 2},};
-      u32 hash_0 = libnf::hash_obj_symmetric(hashed_obj_0.data, 13, hash_0_pairs, 2);
-      // EP node  507
-      // BDD node 42:vector_borrow(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650030804992)[ -> (w64 1239634935808)])
-      u8 *vector_cell_0;
-      libnf::vector_borrow(state->cpu_vector_1247151116288, (hash_0) & (65535), (void **)&vector_cell_0);
-      u32 vector_value_0 = *(u32 *)vector_cell_0;
-      // EP node  549
-      // BDD node 43:if ((Eq false (Eq (ReadLSB w32 (w32 0) vector_data__42) (ReadLSB w32 (w32 0) hash__41)))
-      if ((vector_value_0) != (hash_0)) {
-        // EP node  550
-        // BDD node 43:if ((Eq false (Eq (ReadLSB w32 (w32 0) vector_data__42) (ReadLSB w32 (w32 0) hash__41)))
-        // EP node  573
-        // BDD node 44:if ((And (Eq (w8 17) (Read w8 (w32 265) packet_chunks)) (Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967262) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))))))
-        if (((17) == (*(u8*)(hdr_1 + 9))) & ((4) <= ((u32)((4294967262LL) + ((u16)(pkt_len & 0xffffull)))))) {
-          // EP node  574
-          // BDD node 44:if ((And (Eq (w8 17) (Read w8 (w32 265) packet_chunks)) (Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967262) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))))))
-          // EP node  654
-          // BDD node 45:if ((Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-          if ((4) <= ((u32)((4294967258LL) + ((u16)(pkt_len & 0xffffull))))) {
-            // EP node  655
-            // BDD node 45:if ((Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-            // EP node  804
-            // BDD node 46:packet_borrow_next_chunk(p:(w64 1246345818224), length:(w32 4), chunk:(w64 1649972084736)[ -> (w64 1101625557760)])
-            u8* hdr_3 = packet_consume(pkt, 4);
-            // EP node  990
-            // BDD node 47:decision_tree_predict(tree:(w64 1240708677632), features:(w64 1650391515136)[(Concat w224 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w216 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w208 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w200 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w192 (w8 0) (Concat w184 (w8 0) (Concat w176 (w8 0) (Concat w168 (w8 0) (Concat w160 (w8 0) (Concat w152 (w8 0) (Concat w144 (w8 0) (Concat w136 (w8 0) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks)))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w216 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w208 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w200 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w192 (w8 0) (Concat w184 (w8 0) (Concat w176 (w8 0) (Concat w168 (w8 0) (Concat w160 (w8 0) (Concat w152 (w8 0) (Concat w144 (w8 0) (Concat w136 (w8 0) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks))))))))))))))))))))))))))])
-            buffer_t tree_features_0(28);
-            tree_features_0.set_little_endian(0, 4, (u8)(*(u8*)(hdr_1 + 9)));
-            tree_features_0.set_little_endian(4, 1, *(u8*)(hdr_1 + 3));
-            tree_features_0.set_little_endian(5, 1, *(u8*)(hdr_1 + 2));
-            tree_features_0.set_little_endian(6, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16));
-            tree_features_0.set_little_endian(7, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24));
-            tree_features_0.set_little_endian(8, 1, *(u8*)(hdr_1 + 1));
-            tree_features_0.set_little_endian(9, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>8));
-            tree_features_0.set_little_endian(10, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>16));
-            tree_features_0.set_little_endian(11, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>24));
-            tree_features_0.set_little_endian(12, 1, *(u8*)(hdr_1 + 8));
-            tree_features_0.set_little_endian(13, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>8));
-            tree_features_0.set_little_endian(14, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>16));
-            tree_features_0.set_little_endian(15, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>24));
-            tree_features_0.set_little_endian(16, 1, 0);
-            tree_features_0.set_little_endian(17, 1, 0);
-            tree_features_0.set_little_endian(18, 1, 0);
-            tree_features_0.set_little_endian(19, 1, 0);
-            tree_features_0.set_little_endian(20, 1, 0);
-            tree_features_0.set_little_endian(21, 1, 0);
-            tree_features_0.set_little_endian(22, 1, 0);
-            tree_features_0.set_little_endian(23, 1, 0);
-            tree_features_0.set_little_endian(24, 1, *(u8*)(hdr_3 + 1));
-            tree_features_0.set_little_endian(25, 1, *(u8*)(hdr_3 + 0));
-            tree_features_0.set_little_endian(26, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_3 + 0))))>>16));
-            tree_features_0.set_little_endian(27, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_3 + 0))))>>24));
-            int prediction_0 = libnf::decision_tree_predict(state->cpu_tree_1240708677632, (const u32 *)tree_features_0.data);
-            // EP node  1150
-            // BDD node 48:decision_tree_predict(tree:(w64 1240440242176), features:(w64 1650391515136)[(Concat w224 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w216 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w208 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w200 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w192 (w8 0) (Concat w184 (w8 0) (Concat w176 (w8 0) (Concat w168 (w8 0) (Concat w160 (w8 0) (Concat w152 (w8 0) (Concat w144 (w8 0) (Concat w136 (w8 0) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks)))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w216 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w208 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w200 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 768) packet_chunks))) (Concat w192 (w8 0) (Concat w184 (w8 0) (Concat w176 (w8 0) (Concat w168 (w8 0) (Concat w160 (w8 0) (Concat w152 (w8 0) (Concat w144 (w8 0) (Concat w136 (w8 0) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks))))))))))))))))))))))))))])
-            buffer_t tree_features_1(28);
-            tree_features_1.set_little_endian(0, 4, (u8)(*(u8*)(hdr_1 + 9)));
-            tree_features_1.set_little_endian(4, 1, *(u8*)(hdr_1 + 3));
-            tree_features_1.set_little_endian(5, 1, *(u8*)(hdr_1 + 2));
-            tree_features_1.set_little_endian(6, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16));
-            tree_features_1.set_little_endian(7, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24));
-            tree_features_1.set_little_endian(8, 1, *(u8*)(hdr_1 + 1));
-            tree_features_1.set_little_endian(9, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>8));
-            tree_features_1.set_little_endian(10, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>16));
-            tree_features_1.set_little_endian(11, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>24));
-            tree_features_1.set_little_endian(12, 1, *(u8*)(hdr_1 + 8));
-            tree_features_1.set_little_endian(13, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>8));
-            tree_features_1.set_little_endian(14, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>16));
-            tree_features_1.set_little_endian(15, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>24));
-            tree_features_1.set_little_endian(16, 1, 0);
-            tree_features_1.set_little_endian(17, 1, 0);
-            tree_features_1.set_little_endian(18, 1, 0);
-            tree_features_1.set_little_endian(19, 1, 0);
-            tree_features_1.set_little_endian(20, 1, 0);
-            tree_features_1.set_little_endian(21, 1, 0);
-            tree_features_1.set_little_endian(22, 1, 0);
-            tree_features_1.set_little_endian(23, 1, 0);
-            tree_features_1.set_little_endian(24, 1, *(u8*)(hdr_3 + 1));
-            tree_features_1.set_little_endian(25, 1, *(u8*)(hdr_3 + 0));
-            tree_features_1.set_little_endian(26, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_3 + 0))))>>16));
-            tree_features_1.set_little_endian(27, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_3 + 0))))>>24));
-            int prediction_1 = libnf::decision_tree_predict(state->cpu_tree_1240440242176, (const u32 *)tree_features_1.data);
-            // EP node  1282
-            // BDD node 49:vector_borrow(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649863032832)[ -> (w64 1240167612416)])
-            u8 *vector_cell_1;
-            libnf::vector_borrow(state->cpu_vector_1246077374464, (hash_0) & (65535), (void **)&vector_cell_1);
-            u8 vector_value_1 = *(u8 *)vector_cell_1;
-            // EP node  1384
-            // BDD node 50:vector_borrow(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650014027776)[ -> (w64 1240169709568)])
-            u8 *vector_cell_2;
-            libnf::vector_borrow(state->cpu_vector_1253593575424, (hash_0) & (65535), (void **)&vector_cell_2);
-            u32 vector_value_2 = *(u32 *)vector_cell_2;
-            // EP node  1454
-            // BDD node 246:op_lshr(a:(ReadLSB w64 (w32 0) next_time), b:(w64 10))
-            u64 unrolled_0 = (now) >> (10);
-            // EP node  1526
-            // BDD node 51:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__47) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__49)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__0) (ReadLSB w32 (w32 0) vector_data__50)) (w32 250000))))
-            if (((prediction_0) <= (50)) | ((((u8)(vector_value_1)) <= (50)) & (((unrolled_0 & 0xffffffffull) - (vector_value_2)) < (250000)))) {
-              // EP node  1527
-              // BDD node 51:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__47) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__49)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__0) (ReadLSB w32 (w32 0) vector_data__50)) (w32 250000))))
-              // EP node  1643
-              // BDD node 52:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__42)])
-              // EP node  1723
-              // BDD node 53:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) vector_data__49)])
-              // EP node  1764
-              // BDD node 54:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(ReadLSB w32 (w32 0) vector_data__50)])
-              // EP node  1932
-              // BDD node 57:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__48) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-              const u8 hdr_1_1932_b8 = prediction_1 & 0xffull;
-              hdr_1[8] = hdr_1_1932_b8;
-              // EP node  2019
-              // BDD node 59:FORWARD
-              cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
-            } else {
-              // EP node  1528
-              // BDD node 51:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__47) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__49)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__0) (ReadLSB w32 (w32 0) vector_data__50)) (w32 250000))))
-              // EP node  15861
-              // BDD node 60:vector_borrow(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649904975872)[ -> (w64 1239901274112)])
-              // EP node  18069
-              // BDD node 61:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
-              u8 *vector_cell_3;
-              libnf::vector_borrow(state->cpu_vector_1251446091776, (hash_0) & (65535), (void **)&vector_cell_3);
-              u16 vector_value_3 = *(u16 *)vector_cell_3;
-              vector_cell_3[0] = 1;
-              vector_cell_3[1] = 0;
-              libnf::vector_return(state->cpu_vector_1251446091776, (hash_0) & (65535), vector_cell_3);
-              // EP node  20016
-              // BDD node 62:vector_borrow(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650055970816)[ -> (w64 1240170758144)])
-              // EP node  21914
-              // BDD node 63:vector_return(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240170758144)[(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))])
-              u8 *vector_cell_4;
-              libnf::vector_borrow(state->cpu_vector_1250372345856, (hash_0) & (65535), (void **)&vector_cell_4);
-              u32 vector_value_4 = *(u32 *)vector_cell_4;
-              vector_cell_4[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_4[1] = *(u8*)(hdr_1 + 2);
-              vector_cell_4[2] = (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16);
-              vector_cell_4[3] = (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24);
-              libnf::vector_return(state->cpu_vector_1250372345856, (hash_0) & (65535), vector_cell_4);
-              // EP node  23511
-              // BDD node 64:vector_borrow(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649930141696)[ -> (w64 1240036540416)])
-              // EP node  25410
-              // BDD node 65:vector_return(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240036540416)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
-              u8 *vector_cell_5;
-              libnf::vector_borrow(state->cpu_vector_1249298608128, (hash_0) & (65535), (void **)&vector_cell_5);
-              u16 vector_value_5 = *(u16 *)vector_cell_5;
-              vector_cell_5[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_5[1] = *(u8*)(hdr_1 + 2);
-              libnf::vector_return(state->cpu_vector_1249298608128, (hash_0) & (65535), vector_cell_5);
-              // EP node  26980
-              // BDD node 66:vector_borrow(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649946918912)[ -> (w64 1239902322688)])
-              // EP node  28828
-              // BDD node 67:vector_return(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239902322688)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
-              u8 *vector_cell_6;
-              libnf::vector_borrow(state->cpu_vector_1247956430848, (hash_0) & (65535), (void **)&vector_cell_6);
-              u16 vector_value_6 = *(u16 *)vector_cell_6;
-              vector_cell_6[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_6[1] = *(u8*)(hdr_1 + 2);
-              libnf::vector_return(state->cpu_vector_1247956430848, (hash_0) & (65535), vector_cell_6);
-              // EP node  30322
-              // BDD node 68:vector_borrow(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649808506880)[ -> (w64 1239768104960)])
-              // EP node  32103
-              // BDD node 69:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (ZExt w32 (Eq (w32 3) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
-              u8 *vector_cell_7;
-              libnf::vector_borrow(state->cpu_vector_1252788273152, (hash_0) & (65535), (void **)&vector_cell_7);
-              u16 vector_value_7 = *(u16 *)vector_cell_7;
-              vector_cell_7[0] = (bool)((3) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4)));
-              vector_cell_7[1] = (u8)(((bool)((3) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4))))>>8);
-              libnf::vector_return(state->cpu_vector_1252788273152, (hash_0) & (65535), vector_cell_7);
-              // EP node  33511
-              // BDD node 70:vector_borrow(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650068553728)[ -> (w64 1240171282432)])
-              // EP node  34789
-              // BDD node 71:vector_return(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240171282432)[(Extract w8 0 (ZExt w32 (Eq (w32 5) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
-              u8 *vector_cell_8;
-              libnf::vector_borrow(state->cpu_vector_1252251402240, (hash_0) & (65535), (void **)&vector_cell_8);
-              u8 vector_value_8 = *(u8 *)vector_cell_8;
-              vector_cell_8[0] = (bool)((5) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4)));
-              libnf::vector_return(state->cpu_vector_1252251402240, (hash_0) & (65535), vector_cell_8);
-              // EP node  35648
-              // BDD node 72:vector_borrow(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649816895488)[ -> (w64 1240104173568)])
-              // EP node  36512
-              // BDD node 73:approximate_square(x:(LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 2)), significant_bits:(w32 4))
-              u32 squared_0 = libnf::approximate_square(((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (2), 4);
-              // EP node  37527
-              // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
-              u8 *vector_cell_9;
-              libnf::vector_borrow(state->cpu_vector_1248493297664, (hash_0) & (65535), (void **)&vector_cell_9);
-              u32 vector_value_9 = *(u32 *)vector_cell_9;
-              vector_cell_9[0] = squared_0 & 0xffull;
-              vector_cell_9[1] = (squared_0>>8) & 0xffull;
-              vector_cell_9[2] = (squared_0>>16) & 0xffull;
-              vector_cell_9[3] = (squared_0>>24) & 0xffull;
-              libnf::vector_return(state->cpu_vector_1248493297664, (hash_0) & (65535), vector_cell_9);
-              // EP node  38112
-              // BDD node 75:vector_borrow(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650060165120)[ -> (w64 1240037064704)])
-              // EP node  38994
-              // BDD node 76:vector_return(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240037064704)[(w32 4294967295)])
-              u8 *vector_cell_10;
-              libnf::vector_borrow(state->cpu_vector_1247419555840, (hash_0) & (65535), (void **)&vector_cell_10);
-              u32 vector_value_10 = *(u32 *)vector_cell_10;
-              vector_cell_10[0] = 255;
-              vector_cell_10[1] = 255;
-              vector_cell_10[2] = 255;
-              vector_cell_10[3] = 255;
-              libnf::vector_return(state->cpu_vector_1247419555840, (hash_0) & (65535), vector_cell_10);
-              // EP node  39439
-              // BDD node 77:vector_borrow(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649980473344)[ -> (w64 1239969955840)])
-              // EP node  40184
-              // BDD node 78:vector_return(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239969955840)[(w8 0)])
-              u8 *vector_cell_11;
-              libnf::vector_borrow(state->cpu_vector_1246882680832, (hash_0) & (65535), (void **)&vector_cell_11);
-              u8 vector_value_11 = *(u8 *)vector_cell_11;
-              vector_cell_11[0] = 0;
-              libnf::vector_return(state->cpu_vector_1246882680832, (hash_0) & (65535), vector_cell_11);
-              // EP node  40635
-              // BDD node 79:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) hash__41)])
-              vector_cell_0[0] = hash_0 & 0xffull;
-              vector_cell_0[1] = (hash_0>>8) & 0xffull;
-              vector_cell_0[2] = (hash_0>>16) & 0xffull;
-              vector_cell_0[3] = (hash_0>>24) & 0xffull;
-              libnf::vector_return(state->cpu_vector_1247151116288, (hash_0) & (65535), vector_cell_0);
-              // EP node  40938
-              // BDD node 80:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__48)])
-              vector_cell_1[0] = prediction_1 & 0xffull;
-              libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_1);
-              // EP node  41091
-              // BDD node 81:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(Extract w32 0 (LShr w64 (ReadLSB w64 (w32 0) next_time) (w64 10)))])
-              vector_cell_2[0] = (u8)(((u32)(((now) >> (10)))));
-              vector_cell_2[1] = (u8)(((u32)(((now) >> (10))))>>8);
-              vector_cell_2[2] = (u8)(((u32)(((now) >> (10))))>>16);
-              vector_cell_2[3] = (u8)(((u32)(((now) >> (10))))>>24);
-              libnf::vector_return(state->cpu_vector_1253593575424, (hash_0) & (65535), vector_cell_2);
-              // EP node  41551
-              // BDD node 84:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__48) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-              const u8 hdr_1_41551_b8 = prediction_1 & 0xffull;
-              hdr_1[8] = hdr_1_41551_b8;
-              // EP node  41860
-              // BDD node 86:FORWARD
-              cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
-            }
-          } else {
-            // EP node  656
-            // BDD node 45:if ((Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-            // EP node  52531
-            // BDD node 87:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__42)])
-            // EP node  58089
-            // BDD node 91:DROP
-            result.forward = false;
-          }
+    // EP node  40855
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+    u8* hdr_3 = packet_consume(pkt, 4);
+    // EP node  40856
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+    buffer_t cache_table_1239902846976_key_0(13);
+    cache_table_1239902846976_key_0[0] = *(u8*)(hdr_1 + 12);
+    cache_table_1239902846976_key_0[1] = *(u8*)(hdr_1 + 13);
+    cache_table_1239902846976_key_0[2] = *(u8*)(hdr_1 + 14);
+    cache_table_1239902846976_key_0[3] = *(u8*)(hdr_1 + 15);
+    cache_table_1239902846976_key_0[4] = *(u8*)(hdr_1 + 16);
+    cache_table_1239902846976_key_0[5] = *(u8*)(hdr_1 + 17);
+    cache_table_1239902846976_key_0[6] = *(u8*)(hdr_1 + 18);
+    cache_table_1239902846976_key_0[7] = *(u8*)(hdr_1 + 19);
+    cache_table_1239902846976_key_0[8] = *(u8*)(hdr_2 + 0);
+    cache_table_1239902846976_key_0[9] = *(u8*)(hdr_2 + 1);
+    cache_table_1239902846976_key_0[10] = *(u8*)(hdr_2 + 2);
+    cache_table_1239902846976_key_0[11] = *(u8*)(hdr_2 + 3);
+    cache_table_1239902846976_key_0[12] = *(u8*)(hdr_1 + 9);
+    u32 value_0;
+    bool found_0 = state->cache_table_1239902846976.get(cache_table_1239902846976_key_0, value_0);
+    // EP node  40857
+    // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+    if ((0) == (found_0)) {
+      // EP node  40858
+      // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+      // EP node  40861
+      // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+      if ((bswap32(cpu_hdr_extra->vector_data__42)) != (bswap32(cpu_hdr_extra->hash__41))) {
+        // EP node  40862
+        // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+        // EP node  40865
+        // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+        if ((((u8)(bswap32(cpu_hdr_extra->decision_tree_prediction__47) & 0xffull)) <= (50)) | ((((u8)(cpu_hdr_extra->vector_data__49)) <= (50)) & ((cpu_hdr_extra->vector_compare) == (1)))) {
+          // EP node  40866
+          // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+          // EP node  40868
+          // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+          result.abort_transaction = true;
+          cpu_hdr->trigger_dataplane_execution = 1;
+          return result;
         } else {
-          // EP node  575
-          // BDD node 44:if ((And (Eq (w8 17) (Read w8 (w32 265) packet_chunks)) (Ule (w64 4) (ZExt w64 (Add w32 (w32 4294967262) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))))))
-          // EP node  52336
-          // BDD node 92:if ((Ule (w64 16) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-          if ((16) <= ((u32)((4294967258LL) + ((u16)(pkt_len & 0xffffull))))) {
-            // EP node  52337
-            // BDD node 92:if ((Ule (w64 16) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-            // EP node  53511
-            // BDD node 93:packet_borrow_next_chunk(p:(w64 1246345818224), length:(w32 16), chunk:(w64 1649972084736)[ -> (w64 1101625557760)])
-            u8* hdr_4 = packet_consume(pkt, 16);
-            // EP node  55094
-            // BDD node 94:decision_tree_predict(tree:(w64 1240708677632), features:(w64 1650391515136)[(Concat w224 (w8 0) (Concat w216 (w8 0) (Concat w208 (w8 0) (Concat w200 (w8 0) (Concat w192 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w184 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w176 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w168 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w160 (Extract w8 24 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w152 (Extract w8 16 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w144 (Extract w8 8 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w136 (Extract w8 0 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks)))))))))))))))))))))))))) -> (Concat w224 (w8 0) (Concat w216 (w8 0) (Concat w208 (w8 0) (Concat w200 (w8 0) (Concat w192 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w184 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w176 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w168 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w160 (Extract w8 24 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w152 (Extract w8 16 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w144 (Extract w8 8 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w136 (Extract w8 0 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks))))))))))))))))))))))))))])
-            buffer_t tree_features_2(28);
-            tree_features_2.set_little_endian(0, 4, (u8)(*(u8*)(hdr_1 + 9)));
-            tree_features_2.set_little_endian(4, 1, *(u8*)(hdr_1 + 3));
-            tree_features_2.set_little_endian(5, 1, *(u8*)(hdr_1 + 2));
-            tree_features_2.set_little_endian(6, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16));
-            tree_features_2.set_little_endian(7, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24));
-            tree_features_2.set_little_endian(8, 1, *(u8*)(hdr_1 + 1));
-            tree_features_2.set_little_endian(9, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>8));
-            tree_features_2.set_little_endian(10, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>16));
-            tree_features_2.set_little_endian(11, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>24));
-            tree_features_2.set_little_endian(12, 1, *(u8*)(hdr_1 + 8));
-            tree_features_2.set_little_endian(13, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>8));
-            tree_features_2.set_little_endian(14, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>16));
-            tree_features_2.set_little_endian(15, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>24));
-            tree_features_2.set_little_endian(16, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))));
-            tree_features_2.set_little_endian(17, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>8));
-            tree_features_2.set_little_endian(18, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>16));
-            tree_features_2.set_little_endian(19, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>24));
-            tree_features_2.set_little_endian(20, 1, *(u8*)(hdr_4 + 11));
-            tree_features_2.set_little_endian(21, 1, *(u8*)(hdr_4 + 10));
-            tree_features_2.set_little_endian(22, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_4 + 10))))>>16));
-            tree_features_2.set_little_endian(23, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_4 + 10))))>>24));
-            tree_features_2.set_little_endian(24, 1, 0);
-            tree_features_2.set_little_endian(25, 1, 0);
-            tree_features_2.set_little_endian(26, 1, 0);
-            tree_features_2.set_little_endian(27, 1, 0);
-            int prediction_2 = libnf::decision_tree_predict(state->cpu_tree_1240708677632, (const u32 *)tree_features_2.data);
-            // EP node  56487
-            // BDD node 95:decision_tree_predict(tree:(w64 1240440242176), features:(w64 1650391515136)[(Concat w224 (w8 0) (Concat w216 (w8 0) (Concat w208 (w8 0) (Concat w200 (w8 0) (Concat w192 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w184 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w176 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w168 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w160 (Extract w8 24 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w152 (Extract w8 16 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w144 (Extract w8 8 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w136 (Extract w8 0 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks)))))))))))))))))))))))))) -> (Concat w224 (w8 0) (Concat w216 (w8 0) (Concat w208 (w8 0) (Concat w200 (w8 0) (Concat w192 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w184 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w176 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w168 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 778) packet_chunks))) (Concat w160 (Extract w8 24 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w152 (Extract w8 16 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w144 (Extract w8 8 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w136 (Extract w8 0 (AShr w32 (ZExt w32 (Read w8 (w32 776) packet_chunks)) (w32 4))) (Concat w128 (Extract w8 24 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w120 (Extract w8 16 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w112 (Extract w8 8 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w104 (Extract w8 0 (ZExt w32 (Read w8 (w32 264) packet_chunks))) (Concat w96 (Extract w8 24 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w88 (Extract w8 16 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w80 (Extract w8 8 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w72 (Extract w8 0 (ZExt w32 (Read w8 (w32 257) packet_chunks))) (Concat w64 (Extract w8 24 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w56 (Extract w8 16 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w48 (Extract w8 8 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (Concat w40 (Extract w8 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))) (ZExt w32 (Read w8 (w32 265) packet_chunks))))))))))))))))))))))))))])
-            buffer_t tree_features_3(28);
-            tree_features_3.set_little_endian(0, 4, (u8)(*(u8*)(hdr_1 + 9)));
-            tree_features_3.set_little_endian(4, 1, *(u8*)(hdr_1 + 3));
-            tree_features_3.set_little_endian(5, 1, *(u8*)(hdr_1 + 2));
-            tree_features_3.set_little_endian(6, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16));
-            tree_features_3.set_little_endian(7, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24));
-            tree_features_3.set_little_endian(8, 1, *(u8*)(hdr_1 + 1));
-            tree_features_3.set_little_endian(9, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>8));
-            tree_features_3.set_little_endian(10, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>16));
-            tree_features_3.set_little_endian(11, 1, (u8)(((u8)(*(u8*)(hdr_1 + 1)))>>24));
-            tree_features_3.set_little_endian(12, 1, *(u8*)(hdr_1 + 8));
-            tree_features_3.set_little_endian(13, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>8));
-            tree_features_3.set_little_endian(14, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>16));
-            tree_features_3.set_little_endian(15, 1, (u8)(((u8)(*(u8*)(hdr_1 + 8)))>>24));
-            tree_features_3.set_little_endian(16, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))));
-            tree_features_3.set_little_endian(17, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>8));
-            tree_features_3.set_little_endian(18, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>16));
-            tree_features_3.set_little_endian(19, 1, (u8)((((int32_t)((u8)(*(u8*)(hdr_4 + 8)))) >> (4))>>24));
-            tree_features_3.set_little_endian(20, 1, *(u8*)(hdr_4 + 11));
-            tree_features_3.set_little_endian(21, 1, *(u8*)(hdr_4 + 10));
-            tree_features_3.set_little_endian(22, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_4 + 10))))>>16));
-            tree_features_3.set_little_endian(23, 1, (u8)(((u16)(bswap16(*(u16*)(hdr_4 + 10))))>>24));
-            tree_features_3.set_little_endian(24, 1, 0);
-            tree_features_3.set_little_endian(25, 1, 0);
-            tree_features_3.set_little_endian(26, 1, 0);
-            tree_features_3.set_little_endian(27, 1, 0);
-            int prediction_3 = libnf::decision_tree_predict(state->cpu_tree_1240440242176, (const u32 *)tree_features_3.data);
-            // EP node  57687
-            // BDD node 96:vector_borrow(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649863032832)[ -> (w64 1240167612416)])
-            u8 *vector_cell_12;
-            libnf::vector_borrow(state->cpu_vector_1246077374464, (hash_0) & (65535), (void **)&vector_cell_12);
-            u8 vector_value_12 = *(u8 *)vector_cell_12;
-            // EP node  58695
-            // BDD node 97:vector_borrow(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650014027776)[ -> (w64 1240169709568)])
-            u8 *vector_cell_13;
-            libnf::vector_borrow(state->cpu_vector_1253593575424, (hash_0) & (65535), (void **)&vector_cell_13);
-            u32 vector_value_13 = *(u32 *)vector_cell_13;
-            // EP node  59306
-            // BDD node 247:op_lshr(a:(ReadLSB w64 (w32 0) next_time), b:(w64 10))
-            u64 unrolled_1 = (now) >> (10);
-            // EP node  59716
-            // BDD node 98:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__94) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__96)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__1) (ReadLSB w32 (w32 0) vector_data__97)) (w32 250000))))
-            if (((prediction_2) <= (50)) | ((((u8)(vector_value_12)) <= (50)) & (((unrolled_1 & 0xffffffffull) - (vector_value_13)) < (250000)))) {
-              // EP node  59717
-              // BDD node 98:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__94) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__96)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__1) (ReadLSB w32 (w32 0) vector_data__97)) (w32 250000))))
-              // EP node  60340
-              // BDD node 99:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__42)])
-              // EP node  63477
-              // BDD node 100:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) vector_data__96)])
-              // EP node  66432
-              // BDD node 101:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(ReadLSB w32 (w32 0) vector_data__97)])
-              // EP node  74782
-              // BDD node 104:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__95) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-              const u8 hdr_1_74782_b8 = prediction_3 & 0xffull;
-              hdr_1[8] = hdr_1_74782_b8;
-              // EP node  79789
-              // BDD node 106:FORWARD
-              cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
-            } else {
-              // EP node  59718
-              // BDD node 98:if ((Or (Sle (ReadLSB w32 (w32 0) decision_tree_prediction__94) (w32 50)) (And (Ule (ZExt w32 (Read w8 (w32 0) vector_data__96)) (w32 50)) (Ult (Sub w32 (ReadLSB w32 (w32 0) unrolled__1) (ReadLSB w32 (w32 0) vector_data__97)) (w32 250000))))
-              // EP node  63057
-              // BDD node 107:vector_borrow(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649904975872)[ -> (w64 1239901274112)])
-              // EP node  66431
-              // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
-              u8 *vector_cell_14;
-              libnf::vector_borrow(state->cpu_vector_1251446091776, (hash_0) & (65535), (void **)&vector_cell_14);
-              u16 vector_value_14 = *(u16 *)vector_cell_14;
-              vector_cell_14[0] = 1;
-              vector_cell_14[1] = 0;
-              libnf::vector_return(state->cpu_vector_1251446091776, (hash_0) & (65535), vector_cell_14);
-              // EP node  68988
-              // BDD node 109:vector_borrow(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650055970816)[ -> (w64 1240170758144)])
-              // EP node  71984
-              // BDD node 110:vector_return(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240170758144)[(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))])
-              u8 *vector_cell_15;
-              libnf::vector_borrow(state->cpu_vector_1250372345856, (hash_0) & (65535), (void **)&vector_cell_15);
-              u32 vector_value_15 = *(u32 *)vector_cell_15;
-              vector_cell_15[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_15[1] = *(u8*)(hdr_1 + 2);
-              vector_cell_15[2] = (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>16);
-              vector_cell_15[3] = (u8)(((u16)(bswap16(*(u16*)(hdr_1 + 2))))>>24);
-              libnf::vector_return(state->cpu_vector_1250372345856, (hash_0) & (65535), vector_cell_15);
-              // EP node  74350
-              // BDD node 111:vector_borrow(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649930141696)[ -> (w64 1240036540416)])
-              // EP node  77170
-              // BDD node 112:vector_return(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240036540416)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
-              u8 *vector_cell_16;
-              libnf::vector_borrow(state->cpu_vector_1249298608128, (hash_0) & (65535), (void **)&vector_cell_16);
-              u16 vector_value_16 = *(u16 *)vector_cell_16;
-              vector_cell_16[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_16[1] = *(u8*)(hdr_1 + 2);
-              libnf::vector_return(state->cpu_vector_1249298608128, (hash_0) & (65535), vector_cell_16);
-              // EP node  79351
-              // BDD node 113:vector_borrow(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649946918912)[ -> (w64 1239902322688)])
-              // EP node  81990
-              // BDD node 114:vector_return(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239902322688)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
-              u8 *vector_cell_17;
-              libnf::vector_borrow(state->cpu_vector_1247956430848, (hash_0) & (65535), (void **)&vector_cell_17);
-              u16 vector_value_17 = *(u16 *)vector_cell_17;
-              vector_cell_17[0] = *(u8*)(hdr_1 + 3);
-              vector_cell_17[1] = *(u8*)(hdr_1 + 2);
-              libnf::vector_return(state->cpu_vector_1247956430848, (hash_0) & (65535), vector_cell_17);
-              // EP node  83759
-              // BDD node 115:vector_borrow(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649808506880)[ -> (w64 1239768104960)])
-              // EP node  85979
-              // BDD node 116:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (ZExt w32 (Eq (w32 3) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
-              u8 *vector_cell_18;
-              libnf::vector_borrow(state->cpu_vector_1252788273152, (hash_0) & (65535), (void **)&vector_cell_18);
-              u16 vector_value_18 = *(u16 *)vector_cell_18;
-              vector_cell_18[0] = (bool)((3) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4)));
-              vector_cell_18[1] = (u8)(((bool)((3) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4))))>>8);
-              libnf::vector_return(state->cpu_vector_1252788273152, (hash_0) & (65535), vector_cell_18);
-              // EP node  87541
-              // BDD node 117:vector_borrow(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650068553728)[ -> (w64 1240171282432)])
-              // EP node  89557
-              // BDD node 118:vector_return(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240171282432)[(Extract w8 0 (ZExt w32 (Eq (w32 5) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
-              u8 *vector_cell_19;
-              libnf::vector_borrow(state->cpu_vector_1252251402240, (hash_0) & (65535), (void **)&vector_cell_19);
-              u8 vector_value_19 = *(u8 *)vector_cell_19;
-              vector_cell_19[0] = (bool)((5) == (((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4)));
-              libnf::vector_return(state->cpu_vector_1252251402240, (hash_0) & (65535), vector_cell_19);
-              // EP node  90908
-              // BDD node 119:vector_borrow(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649816895488)[ -> (w64 1240104173568)])
-              // EP node  92264
-              // BDD node 120:approximate_square(x:(LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 2)), significant_bits:(w32 4))
-              u32 squared_1 = libnf::approximate_square(((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (2), 4);
-              // EP node  93853
-              // BDD node 121:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__120)])
-              u8 *vector_cell_20;
-              libnf::vector_borrow(state->cpu_vector_1248493297664, (hash_0) & (65535), (void **)&vector_cell_20);
-              u32 vector_value_20 = *(u32 *)vector_cell_20;
-              vector_cell_20[0] = squared_1 & 0xffull;
-              vector_cell_20[1] = (squared_1>>8) & 0xffull;
-              vector_cell_20[2] = (squared_1>>16) & 0xffull;
-              vector_cell_20[3] = (squared_1>>24) & 0xffull;
-              libnf::vector_return(state->cpu_vector_1248493297664, (hash_0) & (65535), vector_cell_20);
-              // EP node  94766
-              // BDD node 122:vector_borrow(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650060165120)[ -> (w64 1240037064704)])
-              // EP node  96140
-              // BDD node 123:vector_return(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240037064704)[(w32 4294967295)])
-              u8 *vector_cell_21;
-              libnf::vector_borrow(state->cpu_vector_1247419555840, (hash_0) & (65535), (void **)&vector_cell_21);
-              u32 vector_value_21 = *(u32 *)vector_cell_21;
-              vector_cell_21[0] = 255;
-              vector_cell_21[1] = 255;
-              vector_cell_21[2] = 255;
-              vector_cell_21[3] = 255;
-              libnf::vector_return(state->cpu_vector_1247419555840, (hash_0) & (65535), vector_cell_21);
-              // EP node  96831
-              // BDD node 124:vector_borrow(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649980473344)[ -> (w64 1239969955840)])
-              // EP node  97986
-              // BDD node 125:vector_return(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239969955840)[(w8 0)])
-              u8 *vector_cell_22;
-              libnf::vector_borrow(state->cpu_vector_1246882680832, (hash_0) & (65535), (void **)&vector_cell_22);
-              u8 vector_value_22 = *(u8 *)vector_cell_22;
-              vector_cell_22[0] = 0;
-              libnf::vector_return(state->cpu_vector_1246882680832, (hash_0) & (65535), vector_cell_22);
-              // EP node  98683
-              // BDD node 126:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) hash__41)])
-              vector_cell_0[0] = hash_0 & 0xffull;
-              vector_cell_0[1] = (hash_0>>8) & 0xffull;
-              vector_cell_0[2] = (hash_0>>16) & 0xffull;
-              vector_cell_0[3] = (hash_0>>24) & 0xffull;
-              libnf::vector_return(state->cpu_vector_1247151116288, (hash_0) & (65535), vector_cell_0);
-              // EP node  99150
-              // BDD node 127:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__95)])
-              vector_cell_12[0] = prediction_3 & 0xffull;
-              libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_12);
-              // EP node  99385
-              // BDD node 128:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(Extract w32 0 (LShr w64 (ReadLSB w64 (w32 0) next_time) (w64 10)))])
-              vector_cell_13[0] = (u8)(((u32)(((now) >> (10)))));
-              vector_cell_13[1] = (u8)(((u32)(((now) >> (10))))>>8);
-              vector_cell_13[2] = (u8)(((u32)(((now) >> (10))))>>16);
-              vector_cell_13[3] = (u8)(((u32)(((now) >> (10))))>>24);
-              libnf::vector_return(state->cpu_vector_1253593575424, (hash_0) & (65535), vector_cell_13);
-              // EP node  100091
-              // BDD node 131:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__95) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-              const u8 hdr_1_100091_b8 = prediction_3 & 0xffull;
-              hdr_1[8] = hdr_1_100091_b8;
-              // EP node  100564
-              // BDD node 133:FORWARD
-              cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
-            }
-          } else {
-            // EP node  52338
-            // BDD node 92:if ((Ule (w64 16) (ZExt w64 (Add w32 (w32 4294967258) (ZExt w32 (ReadLSB w16 (w32 0) pkt_len)))))
-            // EP node  53708
-            // BDD node 134:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__42)])
-            // EP node  58898
-            // BDD node 138:DROP
-            result.forward = false;
-          }
+          // EP node  40867
+          // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+          // EP node  74950
+          // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+          buffer_t vector_register_1248493297664_value_0(4);
+          vector_register_1248493297664_value_0.set(0, 4, bswap32(cpu_hdr_extra->approximate_square__73));
+          state->vector_register_1248493297664.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1248493297664_value_0);
+          // EP node  77152
+          // BDD node 75:vector_borrow(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650060165120)[ -> (w64 1240037064704)])
+          // EP node  79840
+          // BDD node 76:vector_return(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240037064704)[(w32 4294967295)])
+          u8 *vector_cell_0;
+          libnf::vector_borrow(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), (void **)&vector_cell_0);
+          u32 vector_value_0 = *(u32 *)vector_cell_0;
+          vector_cell_0[0] = 255;
+          vector_cell_0[1] = 255;
+          vector_cell_0[2] = 255;
+          vector_cell_0[3] = 255;
+          libnf::vector_return(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_cell_0);
+          // EP node  81212
+          // BDD node 77:vector_borrow(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649980473344)[ -> (w64 1239969955840)])
+          // EP node  83070
+          // BDD node 78:vector_return(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239969955840)[(w8 0)])
+          buffer_t vector_register_1246882680832_value_0(1);
+          vector_register_1246882680832_value_0.set(0, 1, 0);
+          state->vector_register_1246882680832.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246882680832_value_0);
+          // EP node  84490
+          // BDD node 79:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) hash__41)])
+          buffer_t vector_register_1247151116288_value_0(4);
+          vector_register_1247151116288_value_0.set(0, 4, bswap32(cpu_hdr_extra->hash__41));
+          state->vector_register_1247151116288.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1247151116288_value_0);
+          // EP node  85693
+          // BDD node 80:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__48)])
+          buffer_t vector_register_1246077374464_value_0(1);
+          vector_register_1246077374464_value_0.set(0, 1, bswap32(cpu_hdr_extra->decision_tree_prediction__48) & 0xffull);
+          state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_0);
+          // EP node  86662
+          // BDD node 81:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(Extract w32 0 (LShr w64 (ReadLSB w64 (w32 0) next_time) (w64 10)))])
+          buffer_t vector_register_1253593575424_value_0(4);
+          vector_register_1253593575424_value_0.set(0, 4, (u32)(((now) >> (10))));
+          state->vector_register_1253593575424.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1253593575424_value_0);
+          // EP node  89621
+          // BDD node 84:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__48) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
+          const u8 hdr_1_89621_b8 = bswap32(cpu_hdr_extra->decision_tree_prediction__48) & 0xffull;
+          hdr_1[8] = hdr_1_89621_b8;
+          // EP node  90122
+          // BDD node 86:FORWARD
+          cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
         }
       } else {
-        // EP node  551
-        // BDD node 43:if ((Eq false (Eq (ReadLSB w32 (w32 0) vector_data__42) (ReadLSB w32 (w32 0) hash__41)))
-        // EP node  2240
-        // BDD node 139:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__42)])
-        // EP node  2465
-        // BDD node 140:vector_borrow(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650014027776)[ -> (w64 1240169709568)])
-        u8 *vector_cell_23;
-        libnf::vector_borrow(state->cpu_vector_1253593575424, (hash_0) & (65535), (void **)&vector_cell_23);
-        u32 vector_value_23 = *(u32 *)vector_cell_23;
-        // EP node  2741
-        // BDD node 141:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(Extract w32 0 (LShr w64 (ReadLSB w64 (w32 0) next_time) (w64 10)))])
-        vector_cell_23[0] = (u8)(((u32)(((now) >> (10)))));
-        vector_cell_23[1] = (u8)(((u32)(((now) >> (10))))>>8);
-        vector_cell_23[2] = (u8)(((u32)(((now) >> (10))))>>16);
-        vector_cell_23[3] = (u8)(((u32)(((now) >> (10))))>>24);
-        libnf::vector_return(state->cpu_vector_1253593575424, (hash_0) & (65535), vector_cell_23);
-        // EP node  2883
-        // BDD node 142:vector_borrow(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649863032832)[ -> (w64 1240167612416)])
-        u8 *vector_cell_24;
-        libnf::vector_borrow(state->cpu_vector_1246077374464, (hash_0) & (65535), (void **)&vector_cell_24);
-        u8 vector_value_24 = *(u8 *)vector_cell_24;
-        // EP node  3075
-        // BDD node 143:if ((Ult (w32 50) (ZExt w32 (Read w8 (w32 0) vector_data__142)))
-        if ((50) < ((u8)(vector_value_24))) {
-          // EP node  3076
-          // BDD node 143:if ((Ult (w32 50) (ZExt w32 (Read w8 (w32 0) vector_data__142)))
-          // EP node  3126
-          // BDD node 144:vector_borrow(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649879810048)[ -> (w64 1239969955840)])
-          u8 *vector_cell_25;
-          libnf::vector_borrow(state->cpu_vector_1246882680832, (hash_0) & (65535), (void **)&vector_cell_25);
-          u8 vector_value_25 = *(u8 *)vector_cell_25;
-          // EP node  3230
-          // BDD node 145:vector_return(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239969955840)[(w8 1)])
-          vector_cell_25[0] = 1;
-          libnf::vector_return(state->cpu_vector_1246882680832, (hash_0) & (65535), vector_cell_25);
-          // EP node  3231
-          // BDD node 146:if ((Eq (w8 0) (Read w8 (w32 0) vector_data__144))
-          if ((0) == (vector_value_25)) {
-            // EP node  3232
-            // BDD node 146:if ((Eq (w8 0) (Read w8 (w32 0) vector_data__144))
-            // EP node  48237
+        // EP node  40863
+        // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+        // EP node  40864
+        // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+        result.abort_transaction = true;
+        cpu_hdr->trigger_dataplane_execution = 1;
+        return result;
+      }
+    } else {
+      // EP node  40859
+      // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+      // EP node  40860
+      // BDD node 74:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__73)])
+      result.abort_transaction = true;
+      cpu_hdr->trigger_dataplane_execution = 1;
+      return result;
+    }
+  }
+  else if (bswap16(cpu_hdr->code_path) == 3) {
+    // EP node  61623
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    u8* hdr_4 = packet_consume(pkt, 14);
+    // EP node  61624
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    u8* hdr_5 = packet_consume(pkt, 20);
+    // EP node  61625
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    u8* hdr_6 = packet_consume(pkt, 4);
+    // EP node  61626
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    u8* hdr_7 = packet_consume(pkt, 16);
+    // EP node  61627
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    buffer_t cache_table_1239902846976_key_1(13);
+    cache_table_1239902846976_key_1[0] = *(u8*)(hdr_5 + 12);
+    cache_table_1239902846976_key_1[1] = *(u8*)(hdr_5 + 13);
+    cache_table_1239902846976_key_1[2] = *(u8*)(hdr_5 + 14);
+    cache_table_1239902846976_key_1[3] = *(u8*)(hdr_5 + 15);
+    cache_table_1239902846976_key_1[4] = *(u8*)(hdr_5 + 16);
+    cache_table_1239902846976_key_1[5] = *(u8*)(hdr_5 + 17);
+    cache_table_1239902846976_key_1[6] = *(u8*)(hdr_5 + 18);
+    cache_table_1239902846976_key_1[7] = *(u8*)(hdr_5 + 19);
+    cache_table_1239902846976_key_1[8] = *(u8*)(hdr_6 + 0);
+    cache_table_1239902846976_key_1[9] = *(u8*)(hdr_6 + 1);
+    cache_table_1239902846976_key_1[10] = *(u8*)(hdr_6 + 2);
+    cache_table_1239902846976_key_1[11] = *(u8*)(hdr_6 + 3);
+    cache_table_1239902846976_key_1[12] = *(u8*)(hdr_5 + 9);
+    u32 value_1;
+    bool found_1 = state->cache_table_1239902846976.get(cache_table_1239902846976_key_1, value_1);
+    // EP node  61628
+    // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+    if ((0) == (found_1)) {
+      // EP node  61629
+      // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+      // EP node  61632
+      // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+      if ((bswap32(cpu_hdr_extra->vector_data__42)) != (bswap32(cpu_hdr_extra->hash__41))) {
+        // EP node  61633
+        // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+        // EP node  61636
+        // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+        if ((((u8)(bswap32(cpu_hdr_extra->decision_tree_prediction__47) & 0xffull)) <= (50)) | ((((u8)(cpu_hdr_extra->vector_data__96)) <= (50)) & ((cpu_hdr_extra->vector_reg_value10) == (1)))) {
+          // EP node  61637
+          // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+          // EP node  61639
+          // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+          result.abort_transaction = true;
+          cpu_hdr->trigger_dataplane_execution = 1;
+          return result;
+        } else {
+          // EP node  61638
+          // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+          // EP node  109526
+          // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+          buffer_t vector_register_1251446091776_value_0(2);
+          vector_register_1251446091776_value_0.set(0, 2, 1);
+          state->vector_register_1251446091776.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1251446091776_value_0);
+          // EP node  112706
+          // BDD node 109:vector_borrow(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650055970816)[ -> (w64 1240170758144)])
+          // EP node  116476
+          // BDD node 110:vector_return(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240170758144)[(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks))])
+          buffer_t vector_register_1250372345856_value_0(4);
+          vector_register_1250372345856_value_0.set(0, 4, (u16)(bswap16(*(u16*)(hdr_5 + 2))));
+          state->vector_register_1250372345856.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1250372345856_value_0);
+          // EP node  119387
+          // BDD node 111:vector_borrow(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649930141696)[ -> (w64 1240036540416)])
+          // EP node  122891
+          // BDD node 112:vector_return(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240036540416)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
+          buffer_t vector_register_1249298608128_value_0(2);
+          vector_register_1249298608128_value_0.set(0, 2, bswap16(*(u16*)(hdr_5 + 2)));
+          state->vector_register_1249298608128.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1249298608128_value_0);
+          // EP node  125529
+          // BDD node 113:vector_borrow(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649946918912)[ -> (w64 1239902322688)])
+          // EP node  128763
+          // BDD node 114:vector_return(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239902322688)[(Extract w16 0 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
+          buffer_t vector_register_1247956430848_value_0(2);
+          vector_register_1247956430848_value_0.set(0, 2, bswap16(*(u16*)(hdr_5 + 2)));
+          state->vector_register_1247956430848.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1247956430848_value_0);
+          // EP node  131124
+          // BDD node 115:vector_borrow(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649808506880)[ -> (w64 1239768104960)])
+          // EP node  134084
+          // BDD node 116:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (ZExt w32 (Eq (w32 3) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
+          buffer_t vector_register_1252788273152_value_0(2);
+          vector_register_1252788273152_value_0.set(0, 2, (bool)((3) == (((u16)(bswap16(*(u16*)(hdr_5 + 2)))) >> (4))));
+          state->vector_register_1252788273152.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1252788273152_value_0);
+          // EP node  136164
+          // BDD node 117:vector_borrow(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650068553728)[ -> (w64 1240171282432)])
+          // EP node  138846
+          // BDD node 118:vector_return(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240171282432)[(Extract w8 0 (ZExt w32 (Eq (w32 5) (LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 4)))))])
+          buffer_t vector_register_1252251402240_value_0(1);
+          vector_register_1252251402240_value_0.set(0, 1, (bool)((5) == (((u16)(bswap16(*(u16*)(hdr_5 + 2)))) >> (4))));
+          state->vector_register_1252251402240.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1252251402240_value_0);
+          // EP node  140641
+          // BDD node 119:vector_borrow(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649816895488)[ -> (w64 1240104173568)])
+          // EP node  142441
+          // BDD node 120:approximate_square(x:(LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 2)), significant_bits:(w32 4))
+          u32 squared_0 = libnf::approximate_square(((u16)(bswap16(*(u16*)(hdr_5 + 2)))) >> (2), 4);
+          // EP node  144548
+          // BDD node 121:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(ReadLSB w32 (w32 0) approximate_square__120)])
+          buffer_t vector_register_1248493297664_value_1(4);
+          vector_register_1248493297664_value_1.set(0, 4, squared_0);
+          state->vector_register_1248493297664.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1248493297664_value_1);
+          // EP node  145757
+          // BDD node 122:vector_borrow(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650060165120)[ -> (w64 1240037064704)])
+          // EP node  147575
+          // BDD node 123:vector_return(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240037064704)[(w32 4294967295)])
+          u8 *vector_cell_1;
+          libnf::vector_borrow(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), (void **)&vector_cell_1);
+          u32 vector_value_1 = *(u32 *)vector_cell_1;
+          vector_cell_1[0] = 255;
+          vector_cell_1[1] = 255;
+          vector_cell_1[2] = 255;
+          vector_cell_1[3] = 255;
+          libnf::vector_return(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_cell_1);
+          // EP node  148488
+          // BDD node 124:vector_borrow(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649980473344)[ -> (w64 1239969955840)])
+          // EP node  150013
+          // BDD node 125:vector_return(vector:(w64 1246882680832), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239969955840)[(w8 0)])
+          buffer_t vector_register_1246882680832_value_1(1);
+          vector_register_1246882680832_value_1.set(0, 1, 0);
+          state->vector_register_1246882680832.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246882680832_value_1);
+          // EP node  150932
+          // BDD node 126:vector_return(vector:(w64 1247151116288), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) hash__41)])
+          buffer_t vector_register_1247151116288_value_1(4);
+          vector_register_1247151116288_value_1.set(0, 4, bswap32(cpu_hdr_extra->hash__41));
+          state->vector_register_1247151116288.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1247151116288_value_1);
+          // EP node  151547
+          // BDD node 127:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__95)])
+          buffer_t vector_register_1246077374464_value_1(1);
+          vector_register_1246077374464_value_1.set(0, 1, bswap32(cpu_hdr_extra->decision_tree_prediction__48) & 0xffull);
+          state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_1);
+          // EP node  151856
+          // BDD node 128:vector_return(vector:(w64 1253593575424), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240169709568)[(Extract w32 0 (LShr w64 (ReadLSB w64 (w32 0) next_time) (w64 10)))])
+          buffer_t vector_register_1253593575424_value_1(4);
+          vector_register_1253593575424_value_1.set(0, 4, (u32)(((now) >> (10))));
+          state->vector_register_1253593575424.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1253593575424_value_1);
+          // EP node  152784
+          // BDD node 131:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__95) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
+          const u8 hdr_5_152784_b8 = bswap32(cpu_hdr_extra->decision_tree_prediction__48) & 0xffull;
+          hdr_5[8] = hdr_5_152784_b8;
+          // EP node  153405
+          // BDD node 133:FORWARD
+          cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
+        }
+      } else {
+        // EP node  61634
+        // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+        // EP node  61635
+        // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+        result.abort_transaction = true;
+        cpu_hdr->trigger_dataplane_execution = 1;
+        return result;
+      }
+    } else {
+      // EP node  61630
+      // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+      // EP node  61631
+      // BDD node 108:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(w16 1)])
+      result.abort_transaction = true;
+      cpu_hdr->trigger_dataplane_execution = 1;
+      return result;
+    }
+  }
+  else if (bswap16(cpu_hdr->code_path) == 2) {
+    // EP node  41109
+    // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+    u8* hdr_8 = packet_consume(pkt, 14);
+    // EP node  41110
+    // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+    u8* hdr_9 = packet_consume(pkt, 20);
+    // EP node  41111
+    // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+    u8* hdr_10 = packet_consume(pkt, 4);
+    // EP node  41112
+    // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+    buffer_t cache_table_1239902846976_key_2(13);
+    cache_table_1239902846976_key_2[0] = *(u8*)(hdr_9 + 12);
+    cache_table_1239902846976_key_2[1] = *(u8*)(hdr_9 + 13);
+    cache_table_1239902846976_key_2[2] = *(u8*)(hdr_9 + 14);
+    cache_table_1239902846976_key_2[3] = *(u8*)(hdr_9 + 15);
+    cache_table_1239902846976_key_2[4] = *(u8*)(hdr_9 + 16);
+    cache_table_1239902846976_key_2[5] = *(u8*)(hdr_9 + 17);
+    cache_table_1239902846976_key_2[6] = *(u8*)(hdr_9 + 18);
+    cache_table_1239902846976_key_2[7] = *(u8*)(hdr_9 + 19);
+    cache_table_1239902846976_key_2[8] = *(u8*)(hdr_10 + 0);
+    cache_table_1239902846976_key_2[9] = *(u8*)(hdr_10 + 1);
+    cache_table_1239902846976_key_2[10] = *(u8*)(hdr_10 + 2);
+    cache_table_1239902846976_key_2[11] = *(u8*)(hdr_10 + 3);
+    cache_table_1239902846976_key_2[12] = *(u8*)(hdr_9 + 9);
+    u32 value_2;
+    bool found_2 = state->cache_table_1239902846976.get(cache_table_1239902846976_key_2, value_2);
+    // EP node  41113
+    // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+    if ((0) == (found_2)) {
+      // EP node  41114
+      // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+      // EP node  41117
+      // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+      if ((bswap32(cpu_hdr_extra->vector_data__42)) != (bswap32(cpu_hdr_extra->hash__41))) {
+        // EP node  41118
+        // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+        // EP node  41120
+        // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+        result.abort_transaction = true;
+        cpu_hdr->trigger_dataplane_execution = 1;
+        return result;
+      } else {
+        // EP node  41119
+        // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+        // EP node  41121
+        // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+        if ((50) < ((u8)(cpu_hdr_extra->vector_data__142))) {
+          // EP node  41122
+          // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+          // EP node  41125
+          // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+          if ((0) == (cpu_hdr_extra->vector_data__144)) {
+            // EP node  41126
             // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
-            buffer_t cache_key_1(13);
-            cache_key_1[0] = *(u8*)(hdr_1 + 12);
-            cache_key_1[1] = *(u8*)(hdr_1 + 13);
-            cache_key_1[2] = *(u8*)(hdr_1 + 14);
-            cache_key_1[3] = *(u8*)(hdr_1 + 15);
-            cache_key_1[4] = *(u8*)(hdr_1 + 16);
-            cache_key_1[5] = *(u8*)(hdr_1 + 17);
-            cache_key_1[6] = *(u8*)(hdr_1 + 18);
-            cache_key_1[7] = *(u8*)(hdr_1 + 19);
-            cache_key_1[8] = *(u8*)(hdr_2 + 0);
-            cache_key_1[9] = *(u8*)(hdr_2 + 1);
-            cache_key_1[10] = *(u8*)(hdr_2 + 2);
-            cache_key_1[11] = *(u8*)(hdr_2 + 3);
-            cache_key_1[12] = *(u8*)(hdr_1 + 9);
-            libnf::cache_put(state->cpu_cache_1239902846976, cache_key_1.data, (u8)(vector_value_24));
-            // EP node  48959
+            // EP node  100147
+            // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+            buffer_t cache_table_1239902846976_key_3(13);
+            cache_table_1239902846976_key_3[0] = *(u8*)(hdr_9 + 12);
+            cache_table_1239902846976_key_3[1] = *(u8*)(hdr_9 + 13);
+            cache_table_1239902846976_key_3[2] = *(u8*)(hdr_9 + 14);
+            cache_table_1239902846976_key_3[3] = *(u8*)(hdr_9 + 15);
+            cache_table_1239902846976_key_3[4] = *(u8*)(hdr_9 + 16);
+            cache_table_1239902846976_key_3[5] = *(u8*)(hdr_9 + 17);
+            cache_table_1239902846976_key_3[6] = *(u8*)(hdr_9 + 18);
+            cache_table_1239902846976_key_3[7] = *(u8*)(hdr_9 + 19);
+            cache_table_1239902846976_key_3[8] = *(u8*)(hdr_10 + 0);
+            cache_table_1239902846976_key_3[9] = *(u8*)(hdr_10 + 1);
+            cache_table_1239902846976_key_3[10] = *(u8*)(hdr_10 + 2);
+            cache_table_1239902846976_key_3[11] = *(u8*)(hdr_10 + 3);
+            cache_table_1239902846976_key_3[12] = *(u8*)(hdr_9 + 9);
+            state->cache_table_1239902846976.put(cache_table_1239902846976_key_3, (u8)(cpu_hdr_extra->vector_data__142));
+            // EP node  101253
             // BDD node 148:cache_put(cache:(w64 1239902846976), key:(w64 1650139856896)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 513) packet_chunks) (Concat w88 (Read w8 (w32 512) packet_chunks) (Concat w80 (Read w8 (w32 515) packet_chunks) (Concat w72 (Read w8 (w32 514) packet_chunks) (Concat w64 (Read w8 (w32 271) packet_chunks) (Concat w56 (Read w8 (w32 270) packet_chunks) (Concat w48 (Read w8 (w32 269) packet_chunks) (Concat w40 (Read w8 (w32 268) packet_chunks) (ReadLSB w32 (w32 272) packet_chunks)))))))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 513) packet_chunks) (Concat w88 (Read w8 (w32 512) packet_chunks) (Concat w80 (Read w8 (w32 515) packet_chunks) (Concat w72 (Read w8 (w32 514) packet_chunks) (Concat w64 (Read w8 (w32 271) packet_chunks) (Concat w56 (Read w8 (w32 270) packet_chunks) (Concat w48 (Read w8 (w32 269) packet_chunks) (Concat w40 (Read w8 (w32 268) packet_chunks) (ReadLSB w32 (w32 272) packet_chunks))))))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
-            buffer_t cache_key_2(13);
-            cache_key_2[0] = *(u8*)(hdr_1 + 16);
-            cache_key_2[1] = *(u8*)(hdr_1 + 17);
-            cache_key_2[2] = *(u8*)(hdr_1 + 18);
-            cache_key_2[3] = *(u8*)(hdr_1 + 19);
-            cache_key_2[4] = *(u8*)(hdr_1 + 12);
-            cache_key_2[5] = *(u8*)(hdr_1 + 13);
-            cache_key_2[6] = *(u8*)(hdr_1 + 14);
-            cache_key_2[7] = *(u8*)(hdr_1 + 15);
-            cache_key_2[8] = *(u8*)(hdr_2 + 2);
-            cache_key_2[9] = *(u8*)(hdr_2 + 3);
-            cache_key_2[10] = *(u8*)(hdr_2 + 0);
-            cache_key_2[11] = *(u8*)(hdr_2 + 1);
-            cache_key_2[12] = *(u8*)(hdr_1 + 9);
-            libnf::cache_put(state->cpu_cache_1239902846976, cache_key_2.data, (u8)(vector_value_24));
-            // EP node  49506
+            buffer_t cache_table_1239902846976_key_4(13);
+            cache_table_1239902846976_key_4[0] = *(u8*)(hdr_9 + 16);
+            cache_table_1239902846976_key_4[1] = *(u8*)(hdr_9 + 17);
+            cache_table_1239902846976_key_4[2] = *(u8*)(hdr_9 + 18);
+            cache_table_1239902846976_key_4[3] = *(u8*)(hdr_9 + 19);
+            cache_table_1239902846976_key_4[4] = *(u8*)(hdr_9 + 12);
+            cache_table_1239902846976_key_4[5] = *(u8*)(hdr_9 + 13);
+            cache_table_1239902846976_key_4[6] = *(u8*)(hdr_9 + 14);
+            cache_table_1239902846976_key_4[7] = *(u8*)(hdr_9 + 15);
+            cache_table_1239902846976_key_4[8] = *(u8*)(hdr_10 + 2);
+            cache_table_1239902846976_key_4[9] = *(u8*)(hdr_10 + 3);
+            cache_table_1239902846976_key_4[10] = *(u8*)(hdr_10 + 0);
+            cache_table_1239902846976_key_4[11] = *(u8*)(hdr_10 + 1);
+            cache_table_1239902846976_key_4[12] = *(u8*)(hdr_9 + 9);
+            state->cache_table_1239902846976.put(cache_table_1239902846976_key_4, (u8)(cpu_hdr_extra->vector_data__142));
+            // EP node  102088
             // BDD node 149:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) vector_data__142)])
-            // EP node  50432
+            // EP node  103494
             // BDD node 151:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) vector_data__142) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-            const u8 hdr_1_50432_b8 = vector_value_24;
-            hdr_1[8] = hdr_1_50432_b8;
-            // EP node  51187
+            const u8 hdr_9_103494_b8 = cpu_hdr_extra->vector_data__142;
+            hdr_9[8] = hdr_9_103494_b8;
+            // EP node  104633
             // BDD node 153:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           } else {
-            // EP node  3233
-            // BDD node 146:if ((Eq (w8 0) (Read w8 (w32 0) vector_data__144))
-            // EP node  3287
-            // BDD node 154:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) vector_data__142)])
-            // EP node  3458
-            // BDD node 156:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) vector_data__142) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-            const u8 hdr_1_3458_b8 = vector_value_24;
-            hdr_1[8] = hdr_1_3458_b8;
-            // EP node  3575
-            // BDD node 158:FORWARD
-            cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
+            // EP node  41127
+            // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+            // EP node  41128
+            // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+            result.abort_transaction = true;
+            cpu_hdr->trigger_dataplane_execution = 1;
+            return result;
           }
         } else {
-          // EP node  3077
-          // BDD node 143:if ((Ult (w32 50) (ZExt w32 (Read w8 (w32 0) vector_data__142)))
-          // EP node  4426
-          // BDD node 159:vector_borrow(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650005639168)[ -> (w64 1239901274112)])
-          u8 *vector_cell_26;
-          libnf::vector_borrow(state->cpu_vector_1251446091776, (hash_0) & (65535), (void **)&vector_cell_26);
-          u16 vector_value_26 = *(u16 *)vector_cell_26;
-          // EP node  5170
-          // BDD node 160:vector_return(vector:(w64 1251446091776), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239901274112)[(Extract w16 0 (Extract w32 0 (Add w64 (w64 1) (SExt w64 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159))))))])
-          vector_cell_26[0] = (u8)(((u16)((((u16)(vector_value_26)) + (1)))));
-          vector_cell_26[1] = (u8)(((u16)((((u16)(vector_value_26)) + (1))))>>8);
-          libnf::vector_return(state->cpu_vector_1251446091776, (hash_0) & (65535), vector_cell_26);
-          // EP node  5738
-          // BDD node 161:vector_borrow(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649955307520)[ -> (w64 1240170758144)])
-          u8 *vector_cell_27;
-          libnf::vector_borrow(state->cpu_vector_1250372345856, (hash_0) & (65535), (void **)&vector_cell_27);
-          u32 vector_value_27 = *(u32 *)vector_cell_27;
-          // EP node  6442
-          // BDD node 162:vector_return(vector:(w64 1250372345856), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240170758144)[(Add w32 (ReadLSB w32 (w32 0) vector_data__161) (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))])
-          vector_cell_27[0] = (u8)(((vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))))));
-          vector_cell_27[1] = (u8)(((vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2)))))>>8);
-          vector_cell_27[2] = (u8)(((vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2)))))>>16);
-          vector_cell_27[3] = (u8)(((vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2)))))>>24);
-          libnf::vector_return(state->cpu_vector_1250372345856, (hash_0) & (65535), vector_cell_27);
-          // EP node  6963
-          // BDD node 163:vector_borrow(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649963696128)[ -> (w64 1240036540416)])
-          u8 *vector_cell_28;
-          libnf::vector_borrow(state->cpu_vector_1249298608128, (hash_0) & (65535), (void **)&vector_cell_28);
-          u16 vector_value_28 = *(u16 *)vector_cell_28;
-          // EP node  7557
-          // BDD node 164:min(a:(ZExt w32 (ReadLSB w16 (w32 0) vector_data__163)), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-          u32 minimum_0 = libnf::min((u16)(vector_value_28), (u16)(bswap16(*(u16*)(hdr_1 + 2))));
-          // EP node  8227
-          // BDD node 165:vector_return(vector:(w64 1249298608128), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240036540416)[(ReadLSB w16 (w32 0) min__164)])
-          vector_cell_28[0] = minimum_0 & 0xffull;
-          vector_cell_28[1] = (minimum_0>>8) & 0xffull;
-          libnf::vector_return(state->cpu_vector_1249298608128, (hash_0) & (65535), vector_cell_28);
-          // EP node  8704
-          // BDD node 166:vector_borrow(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649946918912)[ -> (w64 1239902322688)])
-          u8 *vector_cell_29;
-          libnf::vector_borrow(state->cpu_vector_1247956430848, (hash_0) & (65535), (void **)&vector_cell_29);
-          u16 vector_value_29 = *(u16 *)vector_cell_29;
-          // EP node  9256
-          // BDD node 167:max(a:(ZExt w32 (ReadLSB w16 (w32 0) vector_data__166)), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-          u32 maximum_0 = libnf::max((u16)(vector_value_29), (u16)(bswap16(*(u16*)(hdr_1 + 2))));
-          // EP node  9886
-          // BDD node 168:vector_return(vector:(w64 1247956430848), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239902322688)[(ReadLSB w16 (w32 0) max__167)])
-          vector_cell_29[0] = maximum_0 & 0xffull;
-          vector_cell_29[1] = (maximum_0>>8) & 0xffull;
-          libnf::vector_return(state->cpu_vector_1247956430848, (hash_0) & (65535), vector_cell_29);
-          // EP node  10313
-          // BDD node 169:vector_borrow(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649808506880)[ -> (w64 1239768104960)])
-          u8 *vector_cell_30;
-          libnf::vector_borrow(state->cpu_vector_1252788273152, (hash_0) & (65535), (void **)&vector_cell_30);
-          u16 vector_value_30 = *(u16 *)vector_cell_30;
-          // EP node  10745
-          // BDD node 248:op_lshr(a:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)), b:(w32 4))
-          u32 unrolled_2 = ((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (4);
-          // EP node  11256
+          // EP node  41123
+          // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+          // EP node  41124
+          // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+          result.abort_transaction = true;
+          cpu_hdr->trigger_dataplane_execution = 1;
+          return result;
+        }
+      }
+    } else {
+      // EP node  41115
+      // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+      // EP node  41116
+      // BDD node 147:cache_put(cache:(w64 1239902846976), key:(w64 1650206965760)[(Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks)))))) -> (Concat w104 (Read w8 (w32 265) packet_chunks) (Concat w96 (Read w8 (w32 515) packet_chunks) (Concat w88 (Read w8 (w32 514) packet_chunks) (Concat w80 (Read w8 (w32 513) packet_chunks) (Concat w72 (Read w8 (w32 512) packet_chunks) (ReadLSB w64 (w32 268) packet_chunks))))))], value:(ZExt w32 (Read w8 (w32 0) vector_data__142)))
+      result.abort_transaction = true;
+      cpu_hdr->trigger_dataplane_execution = 1;
+      return result;
+    }
+  }
+  else if (bswap16(cpu_hdr->code_path) == 0) {
+    // EP node  18323
+    // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+    u8* hdr_11 = packet_consume(pkt, 14);
+    // EP node  18324
+    // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+    u8* hdr_12 = packet_consume(pkt, 20);
+    // EP node  18325
+    // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+    u8* hdr_13 = packet_consume(pkt, 4);
+    // EP node  18326
+    // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+    buffer_t cache_table_1239902846976_key_5(13);
+    cache_table_1239902846976_key_5[0] = *(u8*)(hdr_12 + 12);
+    cache_table_1239902846976_key_5[1] = *(u8*)(hdr_12 + 13);
+    cache_table_1239902846976_key_5[2] = *(u8*)(hdr_12 + 14);
+    cache_table_1239902846976_key_5[3] = *(u8*)(hdr_12 + 15);
+    cache_table_1239902846976_key_5[4] = *(u8*)(hdr_12 + 16);
+    cache_table_1239902846976_key_5[5] = *(u8*)(hdr_12 + 17);
+    cache_table_1239902846976_key_5[6] = *(u8*)(hdr_12 + 18);
+    cache_table_1239902846976_key_5[7] = *(u8*)(hdr_12 + 19);
+    cache_table_1239902846976_key_5[8] = *(u8*)(hdr_13 + 0);
+    cache_table_1239902846976_key_5[9] = *(u8*)(hdr_13 + 1);
+    cache_table_1239902846976_key_5[10] = *(u8*)(hdr_13 + 2);
+    cache_table_1239902846976_key_5[11] = *(u8*)(hdr_13 + 3);
+    cache_table_1239902846976_key_5[12] = *(u8*)(hdr_12 + 9);
+    u32 value_3;
+    bool found_3 = state->cache_table_1239902846976.get(cache_table_1239902846976_key_5, value_3);
+    // EP node  18327
+    // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+    if ((0) == (found_3)) {
+      // EP node  18328
+      // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+      // EP node  18331
+      // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+      if ((bswap32(cpu_hdr_extra->vector_data__42)) != (bswap32(cpu_hdr_extra->hash__41))) {
+        // EP node  18332
+        // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+        // EP node  18334
+        // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+        result.abort_transaction = true;
+        cpu_hdr->trigger_dataplane_execution = 1;
+        return result;
+      } else {
+        // EP node  18333
+        // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+        // EP node  18335
+        // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+        if ((50) < ((u8)(cpu_hdr_extra->vector_data__142))) {
+          // EP node  18336
           // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
-          vector_cell_30[0] = (u8)(((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-          vector_cell_30[1] = (u8)(((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2))))))>>8);
-          libnf::vector_return(state->cpu_vector_1252788273152, (hash_0) & (65535), vector_cell_30);
-          // EP node  11553
+          // EP node  18338
+          // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+          result.abort_transaction = true;
+          cpu_hdr->trigger_dataplane_execution = 1;
+          return result;
+        } else {
+          // EP node  18337
+          // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+          // EP node  66037
+          // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+          buffer_t vector_register_1252788273152_value_1(2);
+          vector_register_1252788273152_value_1.set(0, 2, (u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+          state->vector_register_1252788273152.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1252788273152_value_1);
+          // EP node  66774
           // BDD node 171:vector_borrow(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650068553728)[ -> (w64 1240171282432)])
-          u8 *vector_cell_31;
-          libnf::vector_borrow(state->cpu_vector_1252251402240, (hash_0) & (65535), (void **)&vector_cell_31);
-          u8 vector_value_31 = *(u8 *)vector_cell_31;
-          // EP node  12003
+          buffer_t value_4;
+          state->vector_register_1252251402240.get((bswap32(cpu_hdr_extra->hash__41)) & (65535), value_4);
+          // EP node  67884
           // BDD node 172:vector_return(vector:(w64 1252251402240), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240171282432)[(Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2)))))])
-          vector_cell_31[0] = (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))));
-          libnf::vector_return(state->cpu_vector_1252251402240, (hash_0) & (65535), vector_cell_31);
-          // EP node  12232
+          buffer_t vector_register_1252251402240_value_1(1);
+          vector_register_1252251402240_value_1.set(0, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+          state->vector_register_1252251402240.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1252251402240_value_1);
+          // EP node  68443
           // BDD node 173:vector_borrow(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1649816895488)[ -> (w64 1240104173568)])
-          u8 *vector_cell_32;
-          libnf::vector_borrow(state->cpu_vector_1248493297664, (hash_0) & (65535), (void **)&vector_cell_32);
-          u32 vector_value_32 = *(u32 *)vector_cell_32;
-          // EP node  12463
+          buffer_t value_5;
+          state->vector_register_1248493297664.get((bswap32(cpu_hdr_extra->hash__41)) & (65535), value_5);
+          // EP node  69004
           // BDD node 174:approximate_square(x:(LShr w32 (ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)) (w32 2)), significant_bits:(w32 4))
-          u32 squared_2 = libnf::approximate_square(((u16)(bswap16(*(u16*)(hdr_1 + 2)))) >> (2), 4);
-          // EP node  12775
+          u32 squared_1 = libnf::approximate_square(((u16)(bswap16(*(u16*)(hdr_12 + 2)))) >> (2), 4);
+          // EP node  69756
           // BDD node 175:vector_return(vector:(w64 1248493297664), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240104173568)[(Add w32 (ReadLSB w32 (w32 0) vector_data__173) (ReadLSB w32 (w32 0) approximate_square__174))])
-          vector_cell_32[0] = (u8)(((vector_value_32) + (squared_2)));
-          vector_cell_32[1] = (u8)(((vector_value_32) + (squared_2))>>8);
-          vector_cell_32[2] = (u8)(((vector_value_32) + (squared_2))>>16);
-          vector_cell_32[3] = (u8)(((vector_value_32) + (squared_2))>>24);
-          libnf::vector_return(state->cpu_vector_1248493297664, (hash_0) & (65535), vector_cell_32);
-          // EP node  12855
+          buffer_t vector_register_1248493297664_value_2(4);
+          vector_register_1248493297664_value_2.set(0, 4, ((u32)value_5.get(0, 4)) + (squared_1));
+          state->vector_register_1248493297664.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1248493297664_value_2);
+          // EP node  69946
           // BDD node 176:vector_borrow(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), val_out:(w64 1650060165120)[ -> (w64 1240037064704)])
-          u8 *vector_cell_33;
-          libnf::vector_borrow(state->cpu_vector_1247419555840, (hash_0) & (65535), (void **)&vector_cell_33);
-          u32 vector_value_33 = *(u32 *)vector_cell_33;
-          // EP node  12935
+          u8 *vector_cell_2;
+          libnf::vector_borrow(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), (void **)&vector_cell_2);
+          u32 vector_value_2 = *(u32 *)vector_cell_2;
+          // EP node  70136
           // BDD node 249:op_lshr(a:(ReadLSB w64 (w32 0) next_time), b:(w64 10))
-          u64 unrolled_3 = (now) >> (10);
-          // EP node  13016
+          u64 unrolled_0 = (now) >> (10);
+          // EP node  70327
           // BDD node 177:min(a:(ReadLSB w32 (w32 0) vector_data__176), b:(Sub w32 (ReadLSB w32 (w32 0) unrolled__3) (ReadLSB w32 (w32 0) vector_data__140)))
-          u32 minimum_1 = libnf::min(vector_value_33, (unrolled_3 & 0xffffffffull) - (vector_value_23));
-          // EP node  13180
+          u32 minimum_0 = libnf::min(vector_value_2, (unrolled_0 & 0xffffffffull) - (bswap32(cpu_hdr_extra->vector_data__140)));
+          // EP node  70711
           // BDD node 178:vector_return(vector:(w64 1247419555840), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240037064704)[(ReadLSB w32 (w32 0) min__177)])
-          vector_cell_33[0] = minimum_1 & 0xffull;
-          vector_cell_33[1] = (minimum_1>>8) & 0xffull;
-          vector_cell_33[2] = (minimum_1>>16) & 0xffull;
-          vector_cell_33[3] = (minimum_1>>24) & 0xffull;
-          libnf::vector_return(state->cpu_vector_1247419555840, (hash_0) & (65535), vector_cell_33);
-          // EP node  13181
+          vector_cell_2[0] = minimum_0 & 0xffull;
+          vector_cell_2[1] = (minimum_0>>8) & 0xffull;
+          vector_cell_2[2] = (minimum_0>>16) & 0xffull;
+          vector_cell_2[3] = (minimum_0>>24) & 0xffull;
+          libnf::vector_return(state->cpu_vector_1247419555840, (bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_cell_2);
+          // EP node  70712
           // BDD node 179:if ((Eq (w16 2) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-          if ((2) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-            // EP node  13182
+          if ((2) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+            // EP node  70713
             // BDD node 179:if ((Eq (w16 2) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-            // EP node  16077
+            // EP node  75169
             // BDD node 250:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-            u32 unrolled_4 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-            // EP node  18182
+            u32 unrolled_1 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+            // EP node  77596
             // BDD node 180:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1)), significant_bits:(w32 4))
-            u32 squared_3 = libnf::approximate_square((unrolled_4) >> (1), 4);
-            // EP node  20132
+            u32 squared_2 = libnf::approximate_square((unrolled_1) >> (1), 4);
+            // EP node  79841
             // BDD node 251:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-            u32 unrolled_5 = (vector_value_32) + (squared_2);
-            // EP node  21915
+            u32 unrolled_2 = ((u32)value_5.get(0, 4)) + (squared_1);
+            // EP node  81442
             // BDD node 252:op_shl(a:(ReadLSB w32 (w32 0) unrolled__5), b:(w32 3))
-            u32 unrolled_6 = (unrolled_5) << (3);
-            // EP node  23635
+            u32 unrolled_3 = (unrolled_2) << (3);
+            // EP node  83071
             // BDD node 181:decision_tree_predict(tree:(w64 1240977113088), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__6) (ReadLSB w32 (w32 0) approximate_square__180))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__4) (w32 1))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-            buffer_t tree_features_4(28);
-            tree_features_4.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-            tree_features_4.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-            tree_features_4.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-            tree_features_4.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-            tree_features_4.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-            tree_features_4.set_little_endian(8, 1, (u8)(((unrolled_4) >> (1))));
-            tree_features_4.set_little_endian(9, 1, (u8)(((unrolled_4) >> (1))>>8));
-            tree_features_4.set_little_endian(10, 1, (u8)(((unrolled_4) >> (1))>>16));
-            tree_features_4.set_little_endian(11, 1, (u8)(((unrolled_4) >> (1))>>24));
-            tree_features_4.set_little_endian(12, 1, maximum_0 & 0xffull);
-            tree_features_4.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-            tree_features_4.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-            tree_features_4.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-            tree_features_4.set_little_endian(16, 1, minimum_0 & 0xffull);
-            tree_features_4.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-            tree_features_4.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-            tree_features_4.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-            tree_features_4.set_little_endian(20, 1, minimum_1 & 0xffull);
-            tree_features_4.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-            tree_features_4.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-            tree_features_4.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-            tree_features_4.set_little_endian(24, 1, (u8)(((unrolled_6) - (squared_3))));
-            tree_features_4.set_little_endian(25, 1, (u8)(((unrolled_6) - (squared_3))>>8));
-            tree_features_4.set_little_endian(26, 1, (u8)(((unrolled_6) - (squared_3))>>16));
-            tree_features_4.set_little_endian(27, 1, (u8)(((unrolled_6) - (squared_3))>>24));
-            int prediction_4 = libnf::decision_tree_predict(state->cpu_tree_1240977113088, (const u32 *)tree_features_4.data);
-            // EP node  25539
+            buffer_t tree_features_0(28);
+            tree_features_0.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+            tree_features_0.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+            tree_features_0.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+            tree_features_0.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+            tree_features_0.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+            tree_features_0.set_little_endian(8, 1, (u8)(((unrolled_1) >> (1))));
+            tree_features_0.set_little_endian(9, 1, (u8)(((unrolled_1) >> (1))>>8));
+            tree_features_0.set_little_endian(10, 1, (u8)(((unrolled_1) >> (1))>>16));
+            tree_features_0.set_little_endian(11, 1, (u8)(((unrolled_1) >> (1))>>24));
+            tree_features_0.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+            tree_features_0.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+            tree_features_0.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+            tree_features_0.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+            tree_features_0.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+            tree_features_0.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+            tree_features_0.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+            tree_features_0.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+            tree_features_0.set_little_endian(20, 1, minimum_0 & 0xffull);
+            tree_features_0.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+            tree_features_0.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+            tree_features_0.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+            tree_features_0.set_little_endian(24, 1, (u8)(((unrolled_3) - (squared_2))));
+            tree_features_0.set_little_endian(25, 1, (u8)(((unrolled_3) - (squared_2))>>8));
+            tree_features_0.set_little_endian(26, 1, (u8)(((unrolled_3) - (squared_2))>>16));
+            tree_features_0.set_little_endian(27, 1, (u8)(((unrolled_3) - (squared_2))>>24));
+            int prediction_0 = libnf::decision_tree_predict(state->cpu_tree_1240977113088, (const u32 *)tree_features_0.data);
+            // EP node  84729
             // BDD node 182:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__181)])
-            vector_cell_24[0] = prediction_4 & 0xffull;
-            libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-            // EP node  28962
+            buffer_t vector_register_1246077374464_value_2(1);
+            vector_register_1246077374464_value_2.set(0, 1, prediction_0 & 0xffull);
+            state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_2);
+            // EP node  86906
             // BDD node 184:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__181) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-            const u8 hdr_1_28962_b8 = prediction_4 & 0xffull;
-            hdr_1[8] = hdr_1_28962_b8;
-            // EP node  32242
+            const u8 hdr_12_86906_b8 = prediction_0 & 0xffull;
+            hdr_12[8] = hdr_12_86906_b8;
+            // EP node  88874
             // BDD node 186:FORWARD
             cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
           } else {
-            // EP node  13183
+            // EP node  70714
             // BDD node 179:if ((Eq (w16 2) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-            // EP node  13267
+            // EP node  70908
             // BDD node 187:if ((Eq (w16 4) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-            if ((4) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-              // EP node  13268
+            if ((4) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+              // EP node  70909
               // BDD node 187:if ((Eq (w16 4) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-              // EP node  16295
+              // EP node  75607
               // BDD node 253:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-              u32 unrolled_7 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-              // EP node  18408
+              u32 unrolled_4 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+              // EP node  78042
               // BDD node 188:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2)), significant_bits:(w32 4))
-              u32 squared_4 = libnf::approximate_square((unrolled_7) >> (2), 4);
-              // EP node  20249
+              u32 squared_3 = libnf::approximate_square((unrolled_4) >> (2), 4);
+              // EP node  80068
               // BDD node 254:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-              u32 unrolled_8 = (vector_value_32) + (squared_2);
-              // EP node  22036
+              u32 unrolled_5 = ((u32)value_5.get(0, 4)) + (squared_1);
+              // EP node  81673
               // BDD node 255:op_shl(a:(ReadLSB w32 (w32 0) unrolled__8), b:(w32 2))
-              u32 unrolled_9 = (unrolled_8) << (2);
-              // EP node  23760
+              u32 unrolled_6 = (unrolled_5) << (2);
+              // EP node  83306
               // BDD node 189:decision_tree_predict(tree:(w64 1240306024448), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__9) (ReadLSB w32 (w32 0) approximate_square__188))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__7) (w32 2))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-              buffer_t tree_features_5(28);
-              tree_features_5.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-              tree_features_5.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-              tree_features_5.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-              tree_features_5.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-              tree_features_5.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-              tree_features_5.set_little_endian(8, 1, (u8)(((unrolled_7) >> (2))));
-              tree_features_5.set_little_endian(9, 1, (u8)(((unrolled_7) >> (2))>>8));
-              tree_features_5.set_little_endian(10, 1, (u8)(((unrolled_7) >> (2))>>16));
-              tree_features_5.set_little_endian(11, 1, (u8)(((unrolled_7) >> (2))>>24));
-              tree_features_5.set_little_endian(12, 1, maximum_0 & 0xffull);
-              tree_features_5.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-              tree_features_5.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-              tree_features_5.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-              tree_features_5.set_little_endian(16, 1, minimum_0 & 0xffull);
-              tree_features_5.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-              tree_features_5.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-              tree_features_5.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-              tree_features_5.set_little_endian(20, 1, minimum_1 & 0xffull);
-              tree_features_5.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-              tree_features_5.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-              tree_features_5.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-              tree_features_5.set_little_endian(24, 1, (u8)(((unrolled_9) - (squared_4))));
-              tree_features_5.set_little_endian(25, 1, (u8)(((unrolled_9) - (squared_4))>>8));
-              tree_features_5.set_little_endian(26, 1, (u8)(((unrolled_9) - (squared_4))>>16));
-              tree_features_5.set_little_endian(27, 1, (u8)(((unrolled_9) - (squared_4))>>24));
-              int prediction_5 = libnf::decision_tree_predict(state->cpu_tree_1240306024448, (const u32 *)tree_features_5.data);
-              // EP node  25669
+              buffer_t tree_features_1(28);
+              tree_features_1.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+              tree_features_1.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+              tree_features_1.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+              tree_features_1.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+              tree_features_1.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+              tree_features_1.set_little_endian(8, 1, (u8)(((unrolled_4) >> (2))));
+              tree_features_1.set_little_endian(9, 1, (u8)(((unrolled_4) >> (2))>>8));
+              tree_features_1.set_little_endian(10, 1, (u8)(((unrolled_4) >> (2))>>16));
+              tree_features_1.set_little_endian(11, 1, (u8)(((unrolled_4) >> (2))>>24));
+              tree_features_1.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+              tree_features_1.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+              tree_features_1.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+              tree_features_1.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+              tree_features_1.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+              tree_features_1.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+              tree_features_1.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+              tree_features_1.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+              tree_features_1.set_little_endian(20, 1, minimum_0 & 0xffull);
+              tree_features_1.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+              tree_features_1.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+              tree_features_1.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+              tree_features_1.set_little_endian(24, 1, (u8)(((unrolled_6) - (squared_3))));
+              tree_features_1.set_little_endian(25, 1, (u8)(((unrolled_6) - (squared_3))>>8));
+              tree_features_1.set_little_endian(26, 1, (u8)(((unrolled_6) - (squared_3))>>16));
+              tree_features_1.set_little_endian(27, 1, (u8)(((unrolled_6) - (squared_3))>>24));
+              int prediction_1 = libnf::decision_tree_predict(state->cpu_tree_1240306024448, (const u32 *)tree_features_1.data);
+              // EP node  84969
               // BDD node 190:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__189)])
-              vector_cell_24[0] = prediction_5 & 0xffull;
-              libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-              // EP node  29097
+              buffer_t vector_register_1246077374464_value_3(1);
+              vector_register_1246077374464_value_3.set(0, 1, prediction_1 & 0xffull);
+              state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_3);
+              // EP node  87151
               // BDD node 192:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__189) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-              const u8 hdr_1_29097_b8 = prediction_5 & 0xffull;
-              hdr_1[8] = hdr_1_29097_b8;
-              // EP node  32382
+              const u8 hdr_12_87151_b8 = prediction_1 & 0xffull;
+              hdr_12[8] = hdr_12_87151_b8;
+              // EP node  89122
               // BDD node 194:FORWARD
               cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
             } else {
-              // EP node  13269
+              // EP node  70910
               // BDD node 187:if ((Eq (w16 4) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-              // EP node  13356
+              // EP node  71107
               // BDD node 195:if ((Eq (w16 8) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-              if ((8) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-                // EP node  13357
+              if ((8) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+                // EP node  71108
                 // BDD node 195:if ((Eq (w16 8) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                // EP node  16515
+                // EP node  76047
                 // BDD node 256:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-                u32 unrolled_10 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-                // EP node  18636
+                u32 unrolled_7 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+                // EP node  78490
                 // BDD node 196:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3)), significant_bits:(w32 4))
-                u32 squared_5 = libnf::approximate_square((unrolled_10) >> (3), 4);
-                // EP node  20367
+                u32 squared_4 = libnf::approximate_square((unrolled_7) >> (3), 4);
+                // EP node  80296
                 // BDD node 257:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-                u32 unrolled_11 = (vector_value_32) + (squared_2);
-                // EP node  22158
+                u32 unrolled_8 = ((u32)value_5.get(0, 4)) + (squared_1);
+                // EP node  81905
                 // BDD node 258:op_shl(a:(ReadLSB w32 (w32 0) unrolled__11), b:(w32 1))
-                u32 unrolled_12 = (unrolled_11) << (1);
-                // EP node  23886
+                u32 unrolled_9 = (unrolled_8) << (1);
+                // EP node  83542
                 // BDD node 197:decision_tree_predict(tree:(w64 1241111330816), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__12) (ReadLSB w32 (w32 0) approximate_square__196))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__10) (w32 3))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-                buffer_t tree_features_6(28);
-                tree_features_6.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-                tree_features_6.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-                tree_features_6.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-                tree_features_6.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-                tree_features_6.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-                tree_features_6.set_little_endian(8, 1, (u8)(((unrolled_10) >> (3))));
-                tree_features_6.set_little_endian(9, 1, (u8)(((unrolled_10) >> (3))>>8));
-                tree_features_6.set_little_endian(10, 1, (u8)(((unrolled_10) >> (3))>>16));
-                tree_features_6.set_little_endian(11, 1, (u8)(((unrolled_10) >> (3))>>24));
-                tree_features_6.set_little_endian(12, 1, maximum_0 & 0xffull);
-                tree_features_6.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-                tree_features_6.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-                tree_features_6.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-                tree_features_6.set_little_endian(16, 1, minimum_0 & 0xffull);
-                tree_features_6.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-                tree_features_6.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-                tree_features_6.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-                tree_features_6.set_little_endian(20, 1, minimum_1 & 0xffull);
-                tree_features_6.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-                tree_features_6.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-                tree_features_6.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-                tree_features_6.set_little_endian(24, 1, (u8)(((unrolled_12) - (squared_5))));
-                tree_features_6.set_little_endian(25, 1, (u8)(((unrolled_12) - (squared_5))>>8));
-                tree_features_6.set_little_endian(26, 1, (u8)(((unrolled_12) - (squared_5))>>16));
-                tree_features_6.set_little_endian(27, 1, (u8)(((unrolled_12) - (squared_5))>>24));
-                int prediction_6 = libnf::decision_tree_predict(state->cpu_tree_1241111330816, (const u32 *)tree_features_6.data);
-                // EP node  25800
+                buffer_t tree_features_2(28);
+                tree_features_2.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+                tree_features_2.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+                tree_features_2.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+                tree_features_2.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+                tree_features_2.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+                tree_features_2.set_little_endian(8, 1, (u8)(((unrolled_7) >> (3))));
+                tree_features_2.set_little_endian(9, 1, (u8)(((unrolled_7) >> (3))>>8));
+                tree_features_2.set_little_endian(10, 1, (u8)(((unrolled_7) >> (3))>>16));
+                tree_features_2.set_little_endian(11, 1, (u8)(((unrolled_7) >> (3))>>24));
+                tree_features_2.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+                tree_features_2.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+                tree_features_2.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+                tree_features_2.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+                tree_features_2.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+                tree_features_2.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+                tree_features_2.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+                tree_features_2.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+                tree_features_2.set_little_endian(20, 1, minimum_0 & 0xffull);
+                tree_features_2.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+                tree_features_2.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+                tree_features_2.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+                tree_features_2.set_little_endian(24, 1, (u8)(((unrolled_9) - (squared_4))));
+                tree_features_2.set_little_endian(25, 1, (u8)(((unrolled_9) - (squared_4))>>8));
+                tree_features_2.set_little_endian(26, 1, (u8)(((unrolled_9) - (squared_4))>>16));
+                tree_features_2.set_little_endian(27, 1, (u8)(((unrolled_9) - (squared_4))>>24));
+                int prediction_2 = libnf::decision_tree_predict(state->cpu_tree_1241111330816, (const u32 *)tree_features_2.data);
+                // EP node  85210
                 // BDD node 198:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__197)])
-                vector_cell_24[0] = prediction_6 & 0xffull;
-                libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-                // EP node  29233
+                buffer_t vector_register_1246077374464_value_4(1);
+                vector_register_1246077374464_value_4.set(0, 1, prediction_2 & 0xffull);
+                state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_4);
+                // EP node  87397
                 // BDD node 200:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__197) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                const u8 hdr_1_29233_b8 = prediction_6 & 0xffull;
-                hdr_1[8] = hdr_1_29233_b8;
-                // EP node  32523
+                const u8 hdr_12_87397_b8 = prediction_2 & 0xffull;
+                hdr_12[8] = hdr_12_87397_b8;
+                // EP node  89371
                 // BDD node 202:FORWARD
                 cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
               } else {
-                // EP node  13358
+                // EP node  71109
                 // BDD node 195:if ((Eq (w16 8) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                // EP node  13448
+                // EP node  71309
                 // BDD node 203:if ((Eq (w16 32) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                if ((32) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-                  // EP node  13449
+                if ((32) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+                  // EP node  71310
                   // BDD node 203:if ((Eq (w16 32) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                  // EP node  42016
+                  // EP node  90374
                   // BDD node 259:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-                  u32 unrolled_13 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-                  // EP node  42328
+                  u32 unrolled_10 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+                  // EP node  90878
                   // BDD node 204:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5)), significant_bits:(w32 4))
-                  u32 squared_6 = libnf::approximate_square((unrolled_13) >> (5), 4);
-                  // EP node  42485
+                  u32 squared_5 = libnf::approximate_square((unrolled_10) >> (5), 4);
+                  // EP node  91131
                   // BDD node 260:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-                  u32 unrolled_14 = (vector_value_32) + (squared_2);
-                  // EP node  42643
+                  u32 unrolled_11 = ((u32)value_5.get(0, 4)) + (squared_1);
+                  // EP node  91385
                   // BDD node 261:op_lshr(a:(ReadLSB w32 (w32 0) unrolled__14), b:(w32 1))
-                  u32 unrolled_15 = (unrolled_14) >> (1);
-                  // EP node  42802
+                  u32 unrolled_12 = (unrolled_11) >> (1);
+                  // EP node  91640
                   // BDD node 205:decision_tree_predict(tree:(w64 1240574459904), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__15) (ReadLSB w32 (w32 0) approximate_square__204))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__13) (w32 5))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-                  buffer_t tree_features_7(28);
-                  tree_features_7.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-                  tree_features_7.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-                  tree_features_7.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-                  tree_features_7.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-                  tree_features_7.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-                  tree_features_7.set_little_endian(8, 1, (u8)(((unrolled_13) >> (5))));
-                  tree_features_7.set_little_endian(9, 1, (u8)(((unrolled_13) >> (5))>>8));
-                  tree_features_7.set_little_endian(10, 1, (u8)(((unrolled_13) >> (5))>>16));
-                  tree_features_7.set_little_endian(11, 1, (u8)(((unrolled_13) >> (5))>>24));
-                  tree_features_7.set_little_endian(12, 1, maximum_0 & 0xffull);
-                  tree_features_7.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-                  tree_features_7.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-                  tree_features_7.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-                  tree_features_7.set_little_endian(16, 1, minimum_0 & 0xffull);
-                  tree_features_7.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-                  tree_features_7.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-                  tree_features_7.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-                  tree_features_7.set_little_endian(20, 1, minimum_1 & 0xffull);
-                  tree_features_7.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-                  tree_features_7.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-                  tree_features_7.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-                  tree_features_7.set_little_endian(24, 1, (u8)(((unrolled_15) - (squared_6))));
-                  tree_features_7.set_little_endian(25, 1, (u8)(((unrolled_15) - (squared_6))>>8));
-                  tree_features_7.set_little_endian(26, 1, (u8)(((unrolled_15) - (squared_6))>>16));
-                  tree_features_7.set_little_endian(27, 1, (u8)(((unrolled_15) - (squared_6))>>24));
-                  int prediction_7 = libnf::decision_tree_predict(state->cpu_tree_1240574459904, (const u32 *)tree_features_7.data);
-                  // EP node  43122
+                  buffer_t tree_features_3(28);
+                  tree_features_3.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+                  tree_features_3.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+                  tree_features_3.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+                  tree_features_3.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+                  tree_features_3.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+                  tree_features_3.set_little_endian(8, 1, (u8)(((unrolled_10) >> (5))));
+                  tree_features_3.set_little_endian(9, 1, (u8)(((unrolled_10) >> (5))>>8));
+                  tree_features_3.set_little_endian(10, 1, (u8)(((unrolled_10) >> (5))>>16));
+                  tree_features_3.set_little_endian(11, 1, (u8)(((unrolled_10) >> (5))>>24));
+                  tree_features_3.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+                  tree_features_3.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+                  tree_features_3.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+                  tree_features_3.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+                  tree_features_3.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+                  tree_features_3.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+                  tree_features_3.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+                  tree_features_3.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+                  tree_features_3.set_little_endian(20, 1, minimum_0 & 0xffull);
+                  tree_features_3.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+                  tree_features_3.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+                  tree_features_3.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+                  tree_features_3.set_little_endian(24, 1, (u8)(((unrolled_12) - (squared_5))));
+                  tree_features_3.set_little_endian(25, 1, (u8)(((unrolled_12) - (squared_5))>>8));
+                  tree_features_3.set_little_endian(26, 1, (u8)(((unrolled_12) - (squared_5))>>16));
+                  tree_features_3.set_little_endian(27, 1, (u8)(((unrolled_12) - (squared_5))>>24));
+                  int prediction_3 = libnf::decision_tree_predict(state->cpu_tree_1240574459904, (const u32 *)tree_features_3.data);
+                  // EP node  92152
                   // BDD node 206:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__205)])
-                  vector_cell_24[0] = prediction_7 & 0xffull;
-                  libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-                  // EP node  43445
+                  buffer_t vector_register_1246077374464_value_5(1);
+                  vector_register_1246077374464_value_5.set(0, 1, prediction_3 & 0xffull);
+                  state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_5);
+                  // EP node  92667
                   // BDD node 208:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__205) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                  const u8 hdr_1_43445_b8 = prediction_7 & 0xffull;
-                  hdr_1[8] = hdr_1_43445_b8;
-                  // EP node  43770
+                  const u8 hdr_12_92667_b8 = prediction_3 & 0xffull;
+                  hdr_12[8] = hdr_12_92667_b8;
+                  // EP node  93184
                   // BDD node 210:FORWARD
                   cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
                 } else {
-                  // EP node  13450
+                  // EP node  71311
                   // BDD node 203:if ((Eq (w16 32) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                  // EP node  13543
+                  // EP node  71514
                   // BDD node 211:if ((Eq (w16 256) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                  if ((256) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-                    // EP node  13544
+                  if ((256) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+                    // EP node  71515
                     // BDD node 211:if ((Eq (w16 256) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                    // EP node  43934
+                    // EP node  93444
                     // BDD node 262:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-                    u32 unrolled_16 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-                    // EP node  44262
+                    u32 unrolled_13 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+                    // EP node  93964
                     // BDD node 212:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8)), significant_bits:(w32 4))
-                    u32 squared_7 = libnf::approximate_square((u32)((unrolled_16>>8) & 0xffffffull), 4);
-                    // EP node  44427
+                    u32 squared_6 = libnf::approximate_square((u32)((unrolled_13>>8) & 0xffffffull), 4);
+                    // EP node  94225
                     // BDD node 263:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-                    u32 unrolled_17 = (vector_value_32) + (squared_2);
-                    // EP node  44593
+                    u32 unrolled_14 = ((u32)value_5.get(0, 4)) + (squared_1);
+                    // EP node  94487
                     // BDD node 264:op_lshr(a:(ReadLSB w32 (w32 0) unrolled__17), b:(w32 4))
-                    u32 unrolled_18 = (unrolled_17) >> (4);
-                    // EP node  44760
+                    u32 unrolled_15 = (unrolled_14) >> (4);
+                    // EP node  94750
                     // BDD node 213:decision_tree_predict(tree:(w64 1240842895360), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__18) (ReadLSB w32 (w32 0) approximate_square__212))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__16) (w32 8))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-                    buffer_t tree_features_8(28);
-                    tree_features_8.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-                    tree_features_8.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-                    tree_features_8.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-                    tree_features_8.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-                    tree_features_8.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-                    tree_features_8.set_little_endian(8, 1, (unrolled_16>>8) & 0xffull);
-                    tree_features_8.set_little_endian(9, 1, (unrolled_16>>16) & 0xffull);
-                    tree_features_8.set_little_endian(10, 1, (unrolled_16>>24) & 0xffull);
-                    tree_features_8.set_little_endian(11, 1, (u8)(((u32)((unrolled_16>>8) & 0xffffffull))>>24));
-                    tree_features_8.set_little_endian(12, 1, maximum_0 & 0xffull);
-                    tree_features_8.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-                    tree_features_8.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-                    tree_features_8.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-                    tree_features_8.set_little_endian(16, 1, minimum_0 & 0xffull);
-                    tree_features_8.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-                    tree_features_8.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-                    tree_features_8.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-                    tree_features_8.set_little_endian(20, 1, minimum_1 & 0xffull);
-                    tree_features_8.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-                    tree_features_8.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-                    tree_features_8.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-                    tree_features_8.set_little_endian(24, 1, (u8)(((unrolled_18) - (squared_7))));
-                    tree_features_8.set_little_endian(25, 1, (u8)(((unrolled_18) - (squared_7))>>8));
-                    tree_features_8.set_little_endian(26, 1, (u8)(((unrolled_18) - (squared_7))>>16));
-                    tree_features_8.set_little_endian(27, 1, (u8)(((unrolled_18) - (squared_7))>>24));
-                    int prediction_8 = libnf::decision_tree_predict(state->cpu_tree_1240842895360, (const u32 *)tree_features_8.data);
-                    // EP node  45096
+                    buffer_t tree_features_4(28);
+                    tree_features_4.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+                    tree_features_4.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+                    tree_features_4.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+                    tree_features_4.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+                    tree_features_4.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+                    tree_features_4.set_little_endian(8, 1, (unrolled_13>>8) & 0xffull);
+                    tree_features_4.set_little_endian(9, 1, (unrolled_13>>16) & 0xffull);
+                    tree_features_4.set_little_endian(10, 1, (unrolled_13>>24) & 0xffull);
+                    tree_features_4.set_little_endian(11, 1, (u8)(((u32)((unrolled_13>>8) & 0xffffffull))>>24));
+                    tree_features_4.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+                    tree_features_4.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+                    tree_features_4.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+                    tree_features_4.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+                    tree_features_4.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+                    tree_features_4.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+                    tree_features_4.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+                    tree_features_4.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+                    tree_features_4.set_little_endian(20, 1, minimum_0 & 0xffull);
+                    tree_features_4.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+                    tree_features_4.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+                    tree_features_4.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+                    tree_features_4.set_little_endian(24, 1, (u8)(((unrolled_15) - (squared_6))));
+                    tree_features_4.set_little_endian(25, 1, (u8)(((unrolled_15) - (squared_6))>>8));
+                    tree_features_4.set_little_endian(26, 1, (u8)(((unrolled_15) - (squared_6))>>16));
+                    tree_features_4.set_little_endian(27, 1, (u8)(((unrolled_15) - (squared_6))>>24));
+                    int prediction_4 = libnf::decision_tree_predict(state->cpu_tree_1240842895360, (const u32 *)tree_features_4.data);
+                    // EP node  95278
                     // BDD node 214:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__213)])
-                    vector_cell_24[0] = prediction_8 & 0xffull;
-                    libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-                    // EP node  45435
+                    buffer_t vector_register_1246077374464_value_6(1);
+                    vector_register_1246077374464_value_6.set(0, 1, prediction_4 & 0xffull);
+                    state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_6);
+                    // EP node  95809
                     // BDD node 216:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__213) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                    const u8 hdr_1_45435_b8 = prediction_8 & 0xffull;
-                    hdr_1[8] = hdr_1_45435_b8;
-                    // EP node  45776
+                    const u8 hdr_12_95809_b8 = prediction_4 & 0xffull;
+                    hdr_12[8] = hdr_12_95809_b8;
+                    // EP node  96342
                     // BDD node 218:FORWARD
                     cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
                   } else {
-                    // EP node  13545
+                    // EP node  71516
                     // BDD node 211:if ((Eq (w16 256) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                    // EP node  13641
+                    // EP node  71722
                     // BDD node 219:if ((Eq (w16 512) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                    if ((512) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-                      // EP node  13642
+                    if ((512) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+                      // EP node  71723
                       // BDD node 219:if ((Eq (w16 512) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                      // EP node  45948
+                      // EP node  96610
                       // BDD node 265:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-                      u32 unrolled_19 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-                      // EP node  46292
+                      u32 unrolled_16 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+                      // EP node  97146
                       // BDD node 220:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9)), significant_bits:(w32 4))
-                      u32 squared_8 = libnf::approximate_square((unrolled_19) >> (9), 4);
-                      // EP node  46465
+                      u32 squared_7 = libnf::approximate_square((unrolled_16) >> (9), 4);
+                      // EP node  97415
                       // BDD node 266:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-                      u32 unrolled_20 = (vector_value_32) + (squared_2);
-                      // EP node  46639
+                      u32 unrolled_17 = ((u32)value_5.get(0, 4)) + (squared_1);
+                      // EP node  97685
                       // BDD node 267:op_lshr(a:(ReadLSB w32 (w32 0) unrolled__20), b:(w32 5))
-                      u32 unrolled_21 = (unrolled_20) >> (5);
-                      // EP node  46814
+                      u32 unrolled_18 = (unrolled_17) >> (5);
+                      // EP node  97956
                       // BDD node 221:decision_tree_predict(tree:(w64 1240238915584), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__21) (ReadLSB w32 (w32 0) approximate_square__220))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__19) (w32 9))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-                      buffer_t tree_features_9(28);
-                      tree_features_9.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-                      tree_features_9.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-                      tree_features_9.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-                      tree_features_9.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-                      tree_features_9.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-                      tree_features_9.set_little_endian(8, 1, (u8)(((unrolled_19) >> (9))));
-                      tree_features_9.set_little_endian(9, 1, (u8)(((unrolled_19) >> (9))>>8));
-                      tree_features_9.set_little_endian(10, 1, (u8)(((unrolled_19) >> (9))>>16));
-                      tree_features_9.set_little_endian(11, 1, (u8)(((unrolled_19) >> (9))>>24));
-                      tree_features_9.set_little_endian(12, 1, maximum_0 & 0xffull);
-                      tree_features_9.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-                      tree_features_9.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-                      tree_features_9.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-                      tree_features_9.set_little_endian(16, 1, minimum_0 & 0xffull);
-                      tree_features_9.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-                      tree_features_9.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-                      tree_features_9.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-                      tree_features_9.set_little_endian(20, 1, minimum_1 & 0xffull);
-                      tree_features_9.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-                      tree_features_9.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-                      tree_features_9.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-                      tree_features_9.set_little_endian(24, 1, (u8)(((unrolled_21) - (squared_8))));
-                      tree_features_9.set_little_endian(25, 1, (u8)(((unrolled_21) - (squared_8))>>8));
-                      tree_features_9.set_little_endian(26, 1, (u8)(((unrolled_21) - (squared_8))>>16));
-                      tree_features_9.set_little_endian(27, 1, (u8)(((unrolled_21) - (squared_8))>>24));
-                      int prediction_9 = libnf::decision_tree_predict(state->cpu_tree_1240238915584, (const u32 *)tree_features_9.data);
-                      // EP node  47166
+                      buffer_t tree_features_5(28);
+                      tree_features_5.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+                      tree_features_5.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+                      tree_features_5.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+                      tree_features_5.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+                      tree_features_5.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+                      tree_features_5.set_little_endian(8, 1, (u8)(((unrolled_16) >> (9))));
+                      tree_features_5.set_little_endian(9, 1, (u8)(((unrolled_16) >> (9))>>8));
+                      tree_features_5.set_little_endian(10, 1, (u8)(((unrolled_16) >> (9))>>16));
+                      tree_features_5.set_little_endian(11, 1, (u8)(((unrolled_16) >> (9))>>24));
+                      tree_features_5.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+                      tree_features_5.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+                      tree_features_5.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+                      tree_features_5.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+                      tree_features_5.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+                      tree_features_5.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+                      tree_features_5.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+                      tree_features_5.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+                      tree_features_5.set_little_endian(20, 1, minimum_0 & 0xffull);
+                      tree_features_5.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+                      tree_features_5.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+                      tree_features_5.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+                      tree_features_5.set_little_endian(24, 1, (u8)(((unrolled_18) - (squared_7))));
+                      tree_features_5.set_little_endian(25, 1, (u8)(((unrolled_18) - (squared_7))>>8));
+                      tree_features_5.set_little_endian(26, 1, (u8)(((unrolled_18) - (squared_7))>>16));
+                      tree_features_5.set_little_endian(27, 1, (u8)(((unrolled_18) - (squared_7))>>24));
+                      int prediction_5 = libnf::decision_tree_predict(state->cpu_tree_1240238915584, (const u32 *)tree_features_5.data);
+                      // EP node  98500
                       // BDD node 222:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__221)])
-                      vector_cell_24[0] = prediction_9 & 0xffull;
-                      libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-                      // EP node  47521
+                      buffer_t vector_register_1246077374464_value_7(1);
+                      vector_register_1246077374464_value_7.set(0, 1, prediction_5 & 0xffull);
+                      state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_7);
+                      // EP node  99047
                       // BDD node 224:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__221) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                      const u8 hdr_1_47521_b8 = prediction_9 & 0xffull;
-                      hdr_1[8] = hdr_1_47521_b8;
-                      // EP node  47878
+                      const u8 hdr_12_99047_b8 = prediction_5 & 0xffull;
+                      hdr_12[8] = hdr_12_99047_b8;
+                      // EP node  99596
                       // BDD node 226:FORWARD
                       cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
                     } else {
-                      // EP node  13643
+                      // EP node  71724
                       // BDD node 219:if ((Eq (w16 512) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                      // EP node  13944
+                      // EP node  72355
                       // BDD node 227:if ((Eq (w16 2048) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                      if ((2048) == ((u16)(((1) + ((u16)(vector_value_26)))))) {
-                        // EP node  13945
+                      if ((2048) == ((u16)(((1) + ((u16)(bswap16(cpu_hdr_extra->vector_data__159))))))) {
+                        // EP node  72356
                         // BDD node 227:if ((Eq (w16 2048) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                        // EP node  48597
+                        // EP node  100699
                         // BDD node 268:op_add(a:(ReadLSB w32 (w32 0) vector_data__161), b:(ZExt w32 (ReadMSB w16 (w32 258) packet_chunks)))
-                        u32 unrolled_22 = (vector_value_27) + ((u16)(bswap16(*(u16*)(hdr_1 + 2))));
-                        // EP node  49323
+                        u32 unrolled_19 = (bswap32(cpu_hdr_extra->vector_data__161)) + ((u16)(bswap16(*(u16*)(hdr_12 + 2))));
+                        // EP node  101809
                         // BDD node 228:approximate_square(x:(LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11)), significant_bits:(w32 4))
-                        u32 squared_9 = libnf::approximate_square((unrolled_22) >> (11), 4);
-                        // EP node  49690
+                        u32 squared_8 = libnf::approximate_square((unrolled_19) >> (11), 4);
+                        // EP node  102368
                         // BDD node 269:op_add(a:(ReadLSB w32 (w32 0) vector_data__173), b:(ReadLSB w32 (w32 0) approximate_square__174))
-                        u32 unrolled_23 = (vector_value_32) + (squared_2);
-                        // EP node  50060
+                        u32 unrolled_20 = ((u32)value_5.get(0, 4)) + (squared_1);
+                        // EP node  102930
                         // BDD node 270:op_lshr(a:(ReadLSB w32 (w32 0) unrolled__23), b:(w32 7))
-                        u32 unrolled_24 = (unrolled_23) >> (7);
-                        // EP node  50433
+                        u32 unrolled_21 = (unrolled_20) >> (7);
+                        // EP node  103495
                         // BDD node 229:decision_tree_predict(tree:(w64 1241178439680), features:(w64 1650559287296)[(Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))))))))))))))))))))))))))) -> (Concat w224 (Extract w8 24 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w216 (Extract w8 16 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w208 (Extract w8 8 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w200 (Extract w8 0 (Sub w32 (ReadLSB w32 (w32 0) unrolled__24) (ReadLSB w32 (w32 0) approximate_square__228))) (Concat w192 (Read w8 (w32 3) min__177) (Concat w184 (Read w8 (w32 2) min__177) (Concat w176 (Read w8 (w32 1) min__177) (Concat w168 (Read w8 (w32 0) min__177) (Concat w160 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w152 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w144 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w136 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) min__164))) (Concat w128 (Extract w8 24 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w120 (Extract w8 16 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w112 (Extract w8 8 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w104 (Extract w8 0 (ZExt w32 (ReadLSB w16 (w32 0) max__167))) (Concat w96 (Extract w8 24 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w88 (Extract w8 16 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w80 (Extract w8 8 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w72 (Extract w8 0 (LShr w32 (ReadLSB w32 (w32 0) unrolled__22) (w32 11))) (Concat w64 (Extract w8 24 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w56 (Extract w8 16 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w48 (Extract w8 8 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (Concat w40 (Extract w8 0 (ZExt w32 (Extract w8 0 (Add w32 (ZExt w32 (Read w8 (w32 0) vector_data__171)) (ZExt w32 (Eq (w32 5) (ReadLSB w32 (w32 0) unrolled__2))))))) (ZExt w32 (Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2))))))))))))))))))))))))))))))])
-                        buffer_t tree_features_10(28);
-                        tree_features_10.set_little_endian(0, 4, (u16)((u16)((((u16)(vector_value_30)) + ((bool)((3) == (unrolled_2)))))));
-                        tree_features_10.set_little_endian(4, 1, (u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2))))));
-                        tree_features_10.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>8));
-                        tree_features_10.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>16));
-                        tree_features_10.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)(vector_value_31)) + ((bool)((5) == (unrolled_2)))))))>>24));
-                        tree_features_10.set_little_endian(8, 1, (u8)(((unrolled_22) >> (11))));
-                        tree_features_10.set_little_endian(9, 1, (u8)(((unrolled_22) >> (11))>>8));
-                        tree_features_10.set_little_endian(10, 1, (u8)(((unrolled_22) >> (11))>>16));
-                        tree_features_10.set_little_endian(11, 1, (u8)(((unrolled_22) >> (11))>>24));
-                        tree_features_10.set_little_endian(12, 1, maximum_0 & 0xffull);
-                        tree_features_10.set_little_endian(13, 1, (maximum_0>>8) & 0xffull);
-                        tree_features_10.set_little_endian(14, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>16));
-                        tree_features_10.set_little_endian(15, 1, (u8)(((u16)(maximum_0 & 0xffffull))>>24));
-                        tree_features_10.set_little_endian(16, 1, minimum_0 & 0xffull);
-                        tree_features_10.set_little_endian(17, 1, (minimum_0>>8) & 0xffull);
-                        tree_features_10.set_little_endian(18, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>16));
-                        tree_features_10.set_little_endian(19, 1, (u8)(((u16)(minimum_0 & 0xffffull))>>24));
-                        tree_features_10.set_little_endian(20, 1, minimum_1 & 0xffull);
-                        tree_features_10.set_little_endian(21, 1, (minimum_1>>8) & 0xffull);
-                        tree_features_10.set_little_endian(22, 1, (minimum_1>>16) & 0xffull);
-                        tree_features_10.set_little_endian(23, 1, (minimum_1>>24) & 0xffull);
-                        tree_features_10.set_little_endian(24, 1, (u8)(((unrolled_24) - (squared_9))));
-                        tree_features_10.set_little_endian(25, 1, (u8)(((unrolled_24) - (squared_9))>>8));
-                        tree_features_10.set_little_endian(26, 1, (u8)(((unrolled_24) - (squared_9))>>16));
-                        tree_features_10.set_little_endian(27, 1, (u8)(((unrolled_24) - (squared_9))>>24));
-                        int prediction_10 = libnf::decision_tree_predict(state->cpu_tree_1241178439680, (const u32 *)tree_features_10.data);
-                        // EP node  50997
+                        buffer_t tree_features_6(28);
+                        tree_features_6.set_little_endian(0, 4, (u16)((u16)((((u16)(bswap16(cpu_hdr_extra->vector_data__169))) + ((bool)((3) == (bswap32(cpu_hdr_extra->unrolled__2))))))));
+                        tree_features_6.set_little_endian(4, 1, (u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2)))))));
+                        tree_features_6.set_little_endian(5, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>8));
+                        tree_features_6.set_little_endian(6, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>16));
+                        tree_features_6.set_little_endian(7, 1, (u8)(((u8)((u8)((((u8)((u8)value_4.get(0, 1))) + ((bool)((5) == (bswap32(cpu_hdr_extra->unrolled__2))))))))>>24));
+                        tree_features_6.set_little_endian(8, 1, (u8)(((unrolled_19) >> (11))));
+                        tree_features_6.set_little_endian(9, 1, (u8)(((unrolled_19) >> (11))>>8));
+                        tree_features_6.set_little_endian(10, 1, (u8)(((unrolled_19) >> (11))>>16));
+                        tree_features_6.set_little_endian(11, 1, (u8)(((unrolled_19) >> (11))>>24));
+                        tree_features_6.set_little_endian(12, 1, bswap32(cpu_hdr_extra->max__167) & 0xffull);
+                        tree_features_6.set_little_endian(13, 1, (bswap32(cpu_hdr_extra->max__167)>>8) & 0xffull);
+                        tree_features_6.set_little_endian(14, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>16));
+                        tree_features_6.set_little_endian(15, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->max__167) & 0xffffull))>>24));
+                        tree_features_6.set_little_endian(16, 1, bswap32(cpu_hdr_extra->min__164) & 0xffull);
+                        tree_features_6.set_little_endian(17, 1, (bswap32(cpu_hdr_extra->min__164)>>8) & 0xffull);
+                        tree_features_6.set_little_endian(18, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>16));
+                        tree_features_6.set_little_endian(19, 1, (u8)(((u16)(bswap32(cpu_hdr_extra->min__164) & 0xffffull))>>24));
+                        tree_features_6.set_little_endian(20, 1, minimum_0 & 0xffull);
+                        tree_features_6.set_little_endian(21, 1, (minimum_0>>8) & 0xffull);
+                        tree_features_6.set_little_endian(22, 1, (minimum_0>>16) & 0xffull);
+                        tree_features_6.set_little_endian(23, 1, (minimum_0>>24) & 0xffull);
+                        tree_features_6.set_little_endian(24, 1, (u8)(((unrolled_21) - (squared_8))));
+                        tree_features_6.set_little_endian(25, 1, (u8)(((unrolled_21) - (squared_8))>>8));
+                        tree_features_6.set_little_endian(26, 1, (u8)(((unrolled_21) - (squared_8))>>16));
+                        tree_features_6.set_little_endian(27, 1, (u8)(((unrolled_21) - (squared_8))>>24));
+                        int prediction_6 = libnf::decision_tree_predict(state->cpu_tree_1241178439680, (const u32 *)tree_features_6.data);
+                        // EP node  104347
                         // BDD node 230:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) decision_tree_prediction__229)])
-                        vector_cell_24[0] = prediction_10 & 0xffull;
-                        libnf::vector_return(state->cpu_vector_1246077374464, (hash_0) & (65535), vector_cell_24);
-                        // EP node  51568
+                        buffer_t vector_register_1246077374464_value_8(1);
+                        vector_register_1246077374464_value_8.set(0, 1, prediction_6 & 0xffull);
+                        state->vector_register_1246077374464.put((bswap32(cpu_hdr_extra->hash__41)) & (65535), vector_register_1246077374464_value_8);
+                        // EP node  105206
                         // BDD node 232:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) decision_tree_prediction__229) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                        const u8 hdr_1_51568_b8 = prediction_10 & 0xffull;
-                        hdr_1[8] = hdr_1_51568_b8;
-                        // EP node  51951
+                        const u8 hdr_12_105206_b8 = prediction_6 & 0xffull;
+                        hdr_12[8] = hdr_12_105206_b8;
+                        // EP node  105781
                         // BDD node 234:FORWARD
                         cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
                       } else {
-                        // EP node  13946
+                        // EP node  72357
                         // BDD node 227:if ((Eq (w16 2048) (Extract w16 0 (Add w32 (w32 1) (ZExt w32 (ReadLSB w16 (w32 0) vector_data__159)))))
-                        // EP node  14048
+                        // EP node  72569
                         // BDD node 235:vector_return(vector:(w64 1246077374464), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1240167612416)[(Read w8 (w32 0) vector_data__142)])
-                        // EP node  14363
+                        // EP node  73214
                         // BDD node 237:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) vector_data__142) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-                        const u8 hdr_1_14363_b8 = vector_value_24;
-                        hdr_1[8] = hdr_1_14363_b8;
-                        // EP node  14576
+                        const u8 hdr_12_73214_b8 = cpu_hdr_extra->vector_data__142;
+                        hdr_12[8] = hdr_12_73214_b8;
+                        // EP node  73647
                         // BDD node 239:FORWARD
                         cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
                       }
@@ -1455,15 +1256,13 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
         }
       }
     } else {
-      // EP node  431
-      // BDD node 40:if ((Eq (w32 0) (ReadLSB w32 (w32 0) cache_has_this_key__39))
-      // EP node  3694
-      // BDD node 241:packet_return_chunk(p:(w64 1246345818224), the_chunk:(w64 1101625557248)[(Concat w160 (Read w8 (w32 275) packet_chunks) (Concat w152 (Read w8 (w32 274) packet_chunks) (Concat w144 (Read w8 (w32 273) packet_chunks) (Concat w136 (Read w8 (w32 272) packet_chunks) (Concat w128 (Read w8 (w32 271) packet_chunks) (Concat w120 (Read w8 (w32 270) packet_chunks) (Concat w112 (Read w8 (w32 269) packet_chunks) (Concat w104 (Read w8 (w32 268) packet_chunks) (Concat w96 (Read w8 (w32 267) packet_chunks) (Concat w88 (Read w8 (w32 266) packet_chunks) (Concat w80 (Read w8 (w32 265) packet_chunks) (Concat w72 (Read w8 (w32 0) cache_value__39) (ReadLSB w64 (w32 256) packet_chunks)))))))))))))])
-      const u8 hdr_1_3694_b8 = cache_value_0 & 0xffull;
-      hdr_1[8] = hdr_1_3694_b8;
-      // EP node  3815
-      // BDD node 243:FORWARD
-      cpu_hdr->egress_dev = bswap16(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull);
+      // EP node  18329
+      // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+      // EP node  18330
+      // BDD node 170:vector_return(vector:(w64 1252788273152), index:(And w32 (ReadLSB w32 (w32 0) hash__41) (w32 65535)), value:(w64 1239768104960)[(Extract w16 0 (Add w32 (ZExt w32 (ReadLSB w16 (w32 0) vector_data__169)) (ZExt w32 (Eq (w32 3) (ReadLSB w32 (w32 0) unrolled__2)))))])
+      result.abort_transaction = true;
+      cpu_hdr->trigger_dataplane_execution = 1;
+      return result;
     }
   }
 

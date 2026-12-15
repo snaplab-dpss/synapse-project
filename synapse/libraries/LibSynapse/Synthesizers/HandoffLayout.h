@@ -34,6 +34,10 @@ struct handoff_layout_t {
   // believes cannot be live at the same time, so on a recirculated packet the word reaches the
   // controller with those bits set. The controller reads the whole word, so it has to drop them.
   std::unordered_set<std::string> bool_symbols;
+  // The cpu header field each hand-off ships each symbol in, as the data plane declares a field per
+  // variable holding a value: two symbols may share one (one table's result, read on several
+  // paths), and one symbol name may be in different fields at different hand-offs.
+  std::unordered_map<ep_node_id_t, std::unordered_map<std::string, std::string>> cpu_symbol_field; // hand-off -> symbol -> field
 };
 
 } // namespace LibSynapse

@@ -1,24 +1,20 @@
 {
   "bdd": "netbeacon.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 770,
-    "num_phase1_speculations": 61076,
-    "num_phase2_speculations": 180,
-    "num_speculated_modules": 1188308,
-    "time_per_instantiation_us": 88,
-    "time_per_speculation_us": 13,
-    "total_time_spent_generating_execution_plans_us": 68068,
-    "total_time_spent_speculating_us": 16421467
+    "num_execution_plans_generated": 1100,
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 926,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 1018838,
+    "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
-        "description": "70.40 Kbps (100.00 pps)",
+        "description": "7.16 Mbps (10.17 Kpps)",
         "name": "Tput"
-      },
-      {
-        "description": "0.00 bps (0.00 pps)",
-        "name": "Spec"
       }
     ],
     "score": [
@@ -26,7 +22,7 @@
       0,
       0,
       0,
-      11,
+      109,
       240
     ]
   },
@@ -53,35 +49,35 @@
     },
     {
       "addr": 1248493297664,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1247151116288,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1249298608128,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1239902846976,
-      "implementation": "Controller::Cache"
+      "implementation": "Tofino::CacheTable"
     },
     {
       "addr": 1240708677632,
-      "implementation": "Controller::DecisionTree"
+      "implementation": "Tofino::DecisionTreeTables"
     },
     {
       "addr": 1253593575424,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1240440242176,
-      "implementation": "Controller::DecisionTree"
+      "implementation": "Tofino::DecisionTreeTables"
     },
     {
       "addr": 1246077374464,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1241111330816,
@@ -89,19 +85,19 @@
     },
     {
       "addr": 1252788273152,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1246882680832,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1251446091776,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1250372345856,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1240238915584,
@@ -109,7 +105,7 @@
     },
     {
       "addr": 1247956430848,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1240574459904,
@@ -117,7 +113,7 @@
     },
     {
       "addr": 1252251402240,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     }
   ],
   "name": "gallium-netbeacon",
@@ -722,7 +718,7 @@
         "node_id": 121
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 74
       },
       {
@@ -730,11 +726,11 @@
         "node_id": 175
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 51
       },
       {
-        "avg": 0.0,
+        "avg": 5.0,
         "node_id": 247
       },
       {
@@ -742,7 +738,7 @@
         "node_id": 120
       },
       {
-        "avg": 0.0,
+        "avg": 5.0,
         "node_id": 246
       },
       {
@@ -750,63 +746,63 @@
         "node_id": 119
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 145
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 138
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 50
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 144
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 137
       },
       {
-        "avg": 0.0,
+        "avg": 5.0,
         "node_id": 49
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 143
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 136
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 89
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 48
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 142
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 135
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 147
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 88
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 47
       },
       {
@@ -814,7 +810,7 @@
         "node_id": 174
       },
       {
-        "avg": 0.0,
+        "avg": 24.0,
         "node_id": 159
       },
       {
@@ -822,11 +818,11 @@
         "node_id": 32
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 41
       },
       {
-        "avg": 0.0,
+        "avg": 8.0,
         "node_id": 168
       },
       {
@@ -838,15 +834,15 @@
         "node_id": 117
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 40
       },
       {
-        "avg": 0.0,
+        "avg": 10.0,
         "node_id": 167
       },
       {
-        "avg": 0.0,
+        "avg": 12.0,
         "node_id": 243
       },
       {
@@ -854,7 +850,7 @@
         "node_id": 116
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 98
       },
       {
@@ -862,11 +858,11 @@
         "node_id": 39
       },
       {
-        "avg": 0.0,
+        "avg": 18.0,
         "node_id": 166
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 242
       },
       {
@@ -874,7 +870,7 @@
         "node_id": 115
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 97
       },
       {
@@ -882,11 +878,11 @@
         "node_id": 38
       },
       {
-        "avg": 0.0,
+        "avg": 9.0,
         "node_id": 165
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 241
       },
       {
@@ -894,31 +890,31 @@
         "node_id": 114
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 94
       },
       {
-        "avg": 3.0,
+        "avg": 5.0,
         "node_id": 35
       },
       {
-        "avg": 0.0,
+        "avg": 11.0,
         "node_id": 162
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 96
       },
       {
-        "avg": 4.0,
+        "avg": 7.0,
         "node_id": 37
       },
       {
-        "avg": 0.0,
+        "avg": 11.0,
         "node_id": 164
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 240
       },
       {
@@ -934,7 +930,7 @@
         "node_id": 118
       },
       {
-        "avg": 0.0,
+        "avg": 12.0,
         "node_id": 160
       },
       {
@@ -942,15 +938,15 @@
         "node_id": 33
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 42
       },
       {
-        "avg": 0.0,
+        "avg": 14.0,
         "node_id": 169
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 93
       },
       {
@@ -958,35 +954,35 @@
         "node_id": 34
       },
       {
-        "avg": 0.0,
+        "avg": 22.0,
         "node_id": 161
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 154
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 95
       },
       {
-        "avg": 3.0,
+        "avg": 7.0,
         "node_id": 36
       },
       {
-        "avg": 0.0,
+        "avg": 20.0,
         "node_id": 163
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 92
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 91
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 90
       },
       {
@@ -994,19 +990,19 @@
         "node_id": 31
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 158
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 43
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 170
       },
       {
-        "avg": 0.0,
+        "avg": 5.0,
         "node_id": 44
       },
       {
@@ -1014,11 +1010,11 @@
         "node_id": 171
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 139
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 45
       },
       {
@@ -1026,11 +1022,11 @@
         "node_id": 172
       },
       {
-        "avg": 0.0,
+        "avg": 12.0,
         "node_id": 140
       },
       {
-        "avg": 0.0,
+        "avg": 8.0,
         "node_id": 46
       },
       {
@@ -1038,35 +1034,35 @@
         "node_id": 173
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 146
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 87
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 134
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 141
       },
       {
-        "avg": 0.0,
+        "avg": 5.0,
         "node_id": 52
       },
       {
-        "avg": 0.0,
+        "avg": 28.0,
         "node_id": 60
       },
       {
-        "avg": 0.0,
+        "avg": 16.0,
         "node_id": 99
       },
       {
-        "avg": 0.0,
+        "avg": 6.0,
         "node_id": 107
       },
       {
@@ -1074,23 +1070,23 @@
         "node_id": 148
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 155
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 53
       },
       {
-        "avg": 0.0,
+        "avg": 8.0,
         "node_id": 61
       },
       {
-        "avg": 0.0,
+        "avg": 16.0,
         "node_id": 100
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 108
       },
       {
@@ -1098,19 +1094,19 @@
         "node_id": 149
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 156
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 54
       },
       {
-        "avg": 0.0,
+        "avg": 26.0,
         "node_id": 62
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 101
       },
       {
@@ -1122,19 +1118,19 @@
         "node_id": 150
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 157
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 55
       },
       {
-        "avg": 0.0,
+        "avg": 13.0,
         "node_id": 63
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 102
       },
       {
@@ -1146,15 +1142,15 @@
         "node_id": 151
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 56
       },
       {
-        "avg": 0.0,
+        "avg": 24.0,
         "node_id": 64
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 103
       },
       {
@@ -1166,15 +1162,15 @@
         "node_id": 152
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 57
       },
       {
-        "avg": 0.0,
+        "avg": 12.0,
         "node_id": 65
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 104
       },
       {
@@ -1186,69 +1182,69 @@
         "node_id": 153
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 58
       },
       {
-        "avg": 0.0,
+        "avg": 22.0,
         "node_id": 66
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 105
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 59
       },
       {
-        "avg": 0.0,
+        "avg": 6.5,
         "node_id": 67
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 106
       },
       {
-        "avg": 0.0,
+        "avg": 8.0,
         "node_id": 248
       },
       {
-        "avg": 0.0,
+        "avg": 20.0,
         "node_id": 68
       },
       {
-        "avg": 0.0,
+        "avg": 10.0,
         "node_id": 69
       },
       {
-        "avg": 0.0,
+        "avg": 18.0,
         "node_id": 70
       },
       {
-        "avg": 0.0,
+        "avg": 9.0,
         "node_id": 71
       },
       {
-        "avg": 0.0,
+        "avg": 14.0,
         "node_id": 72
       },
       {
-        "avg": 0.0,
+        "avg": 8.0,
         "node_id": 73
       }
     ],
-    "backtracks": 0,
-    "branching_factor": 1.1125,
-    "elapsed_time_seconds": 32,
+    "backtracks": 2,
+    "branching_factor": 3.6479166666666667,
+    "elapsed_time_seconds": 12,
     "finished_eps": 1,
-    "log10_design_space": 5,
-    "ss_size": 770,
-    "steps": 241,
-    "unfinished_eps": 529
+    "log10_design_space": 76,
+    "ss_size": 1100,
+    "steps": 251,
+    "unfinished_eps": 849
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 70400,
-  "tput_estimation_pps": 100
+  "tput_estimation_bps": 7159680,
+  "tput_estimation_pps": 10170
 }

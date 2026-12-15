@@ -307,6 +307,8 @@ public:
   static bool reads_old_cell_later(const LibBDD::Call *vector_return);
   static bool reads_written_cell_later(const LibBDD::Call *vector_return);
   static bool is_absorbed_by_register_modification(const BDDNode *node);
+  // The vector_return whose register action computes this min/max (is_absorbed_by_register_modification).
+  static const LibBDD::Call *absorbing_return(const BDDNode *node);
 
   // ======================================================================
   //  Decision Tree Tables
