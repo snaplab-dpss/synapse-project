@@ -1834,6 +1834,12 @@ bool simplify_cmp_zext_eq_size(klee::ref<klee::Expr> expr, klee::ref<klee::Expr>
   klee::ref<klee::Expr> kids[2] = {lhs, rhs};
   out                           = expr->rebuild(kids);
 
+  // A comparison is one bit whatever its operands, but a bitwise Or or And is as wide as they
+  // are: Or(ZExt(a), ZExt(b)) is ZExt(Or(a, b)), and its readers still take its full width.
+  if (out->getWidth() < expr->getWidth()) {
+    out = solver_toolbox.exprBuilder->ZExt(out, expr->getWidth());
+  }
+
   return true;
 }
 
