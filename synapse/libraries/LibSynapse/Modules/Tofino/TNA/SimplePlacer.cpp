@@ -281,61 +281,56 @@ PlacementResult find_placements_reg(const Pipeline &pipeline, const Register *re
     return PlacementStatus::UnmetDependencies;
   }
 
-  bits_t requested_sram     = align_to_byte(reg->get_consumed_sram());
-  bits_t requested_map_ram  = align_to_byte(requested_sram);
-  bits_t requested_xbar     = align_to_byte(reg->index_size);
-  int requested_logical_ids = reg->get_num_logical_ids();
-  // One per part, and the parts stay together: the stage a register is in is one stage.
-  const int requested_alus = static_cast<int>(reg->get_num_parts());
+  // A register too large for one P4 register is emitted as several, its parts, each holding a
+  // range of the index (split_registers_into_parts). Part by part, each goes in the first stage
+  // from the soonest on with room for it: a register larger than one stage goes on in the
+  // following ones, like a table, and its readers wait for
+  // the last of them (get_soonest_stage_satisfying_all_dependencies). A stage holding parts
+  // matches on the index once and gives the register's tables their logical ids once.
+  const std::vector<bits_t> parts = reg->get_parts_sram();
+  const bits_t xbar               = align_to_byte(reg->index_size);
+  const int logical_ids           = reg->get_num_logical_ids();
 
   std::vector<Placement> placements;
+  size_t next_part = 0;
 
   for (const Stage &stage : pipeline.resources->stages) {
-    if (stage.stage_id < soonest_stage_id) {
+    if (next_part == parts.size()) {
+      break;
+    }
+    if (stage.stage_id < soonest_stage_id || xbar > stage.available_exact_match_xbar || logical_ids > stage.available_logical_ids) {
       continue;
     }
 
-    // Note that for tables we can span them across multiple stages, but we
-    // can't do that with registers.
-    if (requested_sram > stage.available_sram) {
-      continue;
-    }
-
-    if (requested_map_ram > stage.available_map_ram) {
-      continue;
-    }
-
-    if (requested_xbar > stage.available_exact_match_xbar) {
-      continue;
-    }
-
-    if (requested_logical_ids > stage.available_logical_ids) {
-      continue;
-    }
-
-    if (requested_alus > stage.available_stateful_alus) {
-      continue;
-    }
-
-    const Placement placement = {
+    Placement placement = {
         .stage_id      = stage.stage_id,
-        .sram          = requested_sram,
+        .sram          = 0,
         .tcam          = 0,
-        .map_ram       = requested_map_ram,
-        .xbar          = requested_xbar,
-        .logical_ids   = requested_logical_ids,
-        .stateful_alus = requested_alus,
+        .map_ram       = 0,
+        .xbar          = xbar,
+        .logical_ids   = logical_ids,
+        .stateful_alus = 0,
         .obj           = reg->id,
         .type          = reg->type,
     };
+    while (next_part < parts.size()) {
+      const bits_t sram = align_to_byte(parts[next_part]);
+      if (placement.sram + sram > stage.available_sram || placement.map_ram + sram > stage.available_map_ram ||
+          placement.stateful_alus + 1 > stage.available_stateful_alus) {
+        break;
+      }
+      placement.sram += sram;
+      placement.map_ram += sram;
+      placement.stateful_alus++;
+      next_part++;
+    }
 
-    requested_sram = 0;
-    placements.push_back(placement);
-
-    break;
+    if (placement.stateful_alus > 0) {
+      placements.push_back(placement);
+    }
   }
 
-  if (requested_sram > 0) {
+  if (next_part < parts.size()) {
     return PlacementStatus::TooLarge;
   }
 

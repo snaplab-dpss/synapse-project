@@ -100,6 +100,7 @@ struct Register : public DS {
   bits_t get_entry_size() const;
   u32 get_part_capacity() const;
   u32 get_num_parts() const;
+  std::vector<bits_t> get_parts_sram() const;
   bool is_too_large() const { return get_num_parts() > 1 && !may_be_in_parts; }
   u32 get_num_logical_ids() const;
 

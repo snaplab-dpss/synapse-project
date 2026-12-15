@@ -77,6 +77,30 @@ ds_relationships_t get_ds_relationships(const Pipeline &pipeline, const DS *targ
   return ds_relationships;
 }
 
+// A register too large for one P4 register is emitted as several, its parts, each holding a
+// power-of-two range of the index (split_registers_into_parts). The solver sees so many full
+// parts, and the last one apart when the entries do not fill it. Each part is whole in one
+// stage; the parts may sit in different stages.
+struct register_parts_t {
+  u32 full;
+  bool partial;
+  bits_t full_sram;
+  bits_t partial_sram;
+};
+
+register_parts_t register_parts(const Register *reg) {
+  const std::vector<bits_t> sram = reg->get_parts_sram();
+  const u32 part_capacity        = reg->get_part_capacity();
+  const u32 full                 = reg->capacity / part_capacity;
+  const bool partial             = reg->capacity % part_capacity != 0;
+  return {
+      .full         = full,
+      .partial      = partial,
+      .full_sram    = full > 0 ? align_to_byte(sram.front()) : 0,
+      .partial_sram = partial ? align_to_byte(sram.back()) : 0,
+  };
+}
+
 } // namespace
 
 #ifdef USE_GUROBI_SOLVER
@@ -115,6 +139,9 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   std::map<DS_ID, GRBVar> l_t;
   std::map<std::pair<int, DS_ID>, GRBVar> f_s_t_aux;
   std::map<std::pair<int, DS_ID>, GRBVar> l_s_t_aux;
+  // A register's full parts in each stage, and whether its partial last part is there.
+  std::map<std::pair<int, DS_ID>, GRBVar> full_parts_s_t;
+  std::map<std::pair<int, DS_ID>, GRBVar> partial_part_s_t;
 
   for (int s = 0; s < TotalStages; s++) {
     for (const DS *ds : ds_relationships.primitive_data_structures) {
@@ -181,8 +208,9 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       can_span_multiple_stages = true;
     } break;
     case DSType::Register: {
-      const Register *reg = dynamic_cast<const Register *>(ds);
-      capacity            = reg->capacity;
+      const Register *reg      = dynamic_cast<const Register *>(ds);
+      capacity                 = reg->capacity;
+      can_span_multiple_stages = true;
     } break;
     case DSType::Meter: {
       const Meter *meter = dynamic_cast<const Meter *>(ds);
@@ -228,6 +256,27 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       }
       model.addConstr(p_sum == 1, "p_sum_" + ds->id);
     }
+
+    if (ds->type == DSType::Register) {
+      const register_parts_t parts = register_parts(dynamic_cast<const Register *>(ds));
+      GRBLinExpr full_sum          = 0;
+      GRBLinExpr partial_sum       = 0;
+      for (int s = 0; s < TotalStages; s++) {
+        const std::string suffix = "_" + std::to_string(s) + "_" + ds->id;
+        GRBVar full              = model.addVar(0, parts.full, 0, GRB_INTEGER, "full_parts" + suffix);
+        GRBVar partial           = model.addVar(0, parts.partial ? 1 : 0, 0, GRB_INTEGER, "partial_part" + suffix);
+        full_parts_s_t.insert({{s, ds->id}, full});
+        partial_part_s_t.insert({{s, ds->id}, partial});
+        full_sum    = full_sum + full;
+        partial_sum = partial_sum + partial;
+        // A stage is used exactly when it holds a part.
+        const GRBVar &p = p_s_t.at({s, ds->id});
+        model.addConstr(full + partial <= (parts.full + 1) * p, "parts_need_p" + suffix);
+        model.addConstr(full + partial >= p, "p_needs_parts" + suffix);
+      }
+      model.addConstr(full_sum == parts.full, "full_parts_" + ds->id);
+      model.addConstr(partial_sum == (parts.partial ? 1 : 0), "partial_part_" + ds->id);
+    }
   }
 
   // ***************************
@@ -262,13 +311,11 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_logical_ids_used       = 1;
       } break;
       case DSType::Register: {
-        const Register *reg       = dynamic_cast<const Register *>(ds);
-        ds_sram_per_entry_used    = align_to_byte(reg->get_consumed_sram() / reg->capacity);
-        ds_tcam_per_entry_used    = 0;
-        ds_map_ram_per_entry_used = align_to_byte(reg->get_consumed_sram() / reg->capacity);
-        ds_xbar_used              = align_to_byte(reg->index_size);
-        ds_logical_ids_used       = reg->get_num_logical_ids();
-        ds_stateful_alus_used     = reg->get_num_parts();
+        // Its memory and stateful ALUs go by the parts in the stage (below), the index match and
+        // the logical ids by the stage being used.
+        const Register *reg = dynamic_cast<const Register *>(ds);
+        ds_xbar_used        = align_to_byte(reg->index_size);
+        ds_logical_ids_used = reg->get_num_logical_ids();
       } break;
       case DSType::Meter: {
         const Meter *meter        = dynamic_cast<const Meter *>(ds);
@@ -326,6 +373,16 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
       stateful_alus_used_per_stage[s]   = stateful_alus_used_per_stage[s] + p * ds_stateful_alus_used;
+
+      if (ds->type == DSType::Register) {
+        const register_parts_t parts    = register_parts(dynamic_cast<const Register *>(ds));
+        const GRBVar &full              = full_parts_s_t.at({s, ds->id});
+        const GRBVar &partial           = partial_part_s_t.at({s, ds->id});
+        const GRBLinExpr sram           = full * static_cast<double>(parts.full_sram) + partial * static_cast<double>(parts.partial_sram);
+        sram_used_per_stage[s]          = sram_used_per_stage[s] + sram;
+        map_ram_used_per_stage[s]       = map_ram_used_per_stage[s] + sram;
+        stateful_alus_used_per_stage[s] = stateful_alus_used_per_stage[s] + full + partial;
+      }
     }
 
     model.addConstr(sram_used_per_stage[s] <= TotalSRAMPerStage, "sram_used_per_stage_" + std::to_string(s));
@@ -482,6 +539,9 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   std::map<DS_ID, z3::expr> l_t;
   std::map<std::pair<int, DS_ID>, z3::expr> f_s_t_aux;
   std::map<std::pair<int, DS_ID>, z3::expr> l_s_t_aux;
+  // A register's full parts in each stage, and whether its partial last part is there.
+  std::map<std::pair<int, DS_ID>, z3::expr> full_parts_s_t;
+  std::map<std::pair<int, DS_ID>, z3::expr> partial_part_s_t;
 
   for (int s = 0; s < TotalStages; s++) {
     for (const DS *ds : ds_relationships.primitive_data_structures) {
@@ -562,8 +622,9 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       can_span_multiple_stages = true;
     } break;
     case DSType::Register: {
-      const Register *reg = dynamic_cast<const Register *>(ds);
-      capacity            = ctx.int_val(reg->capacity);
+      const Register *reg      = dynamic_cast<const Register *>(ds);
+      capacity                 = ctx.int_val(reg->capacity);
+      can_span_multiple_stages = true;
     } break;
     case DSType::Meter: {
       const Meter *meter = dynamic_cast<const Meter *>(ds);
@@ -609,6 +670,29 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       }
       solver.add(p_sum <= 1);
     }
+
+    if (ds->type == DSType::Register) {
+      const register_parts_t parts = register_parts(dynamic_cast<const Register *>(ds));
+      z3::expr full_sum            = ctx.int_val(0);
+      z3::expr partial_sum         = ctx.int_val(0);
+      for (int s = 0; s < TotalStages; s++) {
+        const std::string suffix = "_" + std::to_string(s) + "_" + ds->id;
+        z3::expr full            = ctx.int_const(("full_parts" + suffix).c_str());
+        z3::expr partial         = ctx.int_const(("partial_part" + suffix).c_str());
+        full_parts_s_t.insert({{s, ds->id}, full});
+        partial_part_s_t.insert({{s, ds->id}, partial});
+        solver.add(full >= 0 && full <= ctx.int_val(parts.full));
+        solver.add(partial >= 0 && partial <= ctx.int_val(parts.partial ? 1 : 0));
+        full_sum    = full_sum + full;
+        partial_sum = partial_sum + partial;
+        // A stage is used exactly when it holds a part.
+        const z3::expr p = p_s_t.at({s, ds->id});
+        solver.add(full + partial <= ctx.int_val(parts.full + 1) * p);
+        solver.add(full + partial >= p);
+      }
+      solver.add(full_sum == ctx.int_val(parts.full));
+      solver.add(partial_sum == ctx.int_val(parts.partial ? 1 : 0));
+    }
   }
 
   // ***************************
@@ -643,13 +727,11 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
         ds_logical_ids_used       = ctx.int_val(1);
       } break;
       case DSType::Register: {
-        const Register *reg       = dynamic_cast<const Register *>(ds);
-        ds_sram_per_entry_used    = ctx.int_val(align_to_byte(reg->get_consumed_sram() / reg->capacity));
-        ds_tcam_per_entry_used    = ctx.int_val(0);
-        ds_map_ram_per_entry_used = ctx.int_val(align_to_byte(reg->get_consumed_sram() / reg->capacity));
-        ds_xbar_used              = ctx.int_val(align_to_byte(reg->index_size));
-        ds_logical_ids_used       = ctx.int_val(reg->get_num_logical_ids());
-        ds_stateful_alus_used     = ctx.int_val(reg->get_num_parts());
+        // Its memory and stateful ALUs go by the parts in the stage (below), the index match and
+        // the logical ids by the stage being used.
+        const Register *reg = dynamic_cast<const Register *>(ds);
+        ds_xbar_used        = ctx.int_val(align_to_byte(reg->index_size));
+        ds_logical_ids_used = ctx.int_val(reg->get_num_logical_ids());
       } break;
       case DSType::Meter: {
         const Meter *meter        = dynamic_cast<const Meter *>(ds);
@@ -707,6 +789,16 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
       logical_ids_used_per_stage[s]     = logical_ids_used_per_stage[s] + p * ds_logical_ids_used;
       hash_dist_units_used_per_stage[s] = hash_dist_units_used_per_stage[s] + p * ds_hash_dist_units_used;
       stateful_alus_used_per_stage[s]   = stateful_alus_used_per_stage[s] + p * ds_stateful_alus_used;
+
+      if (ds->type == DSType::Register) {
+        const register_parts_t parts    = register_parts(dynamic_cast<const Register *>(ds));
+        const z3::expr full             = full_parts_s_t.at({s, ds->id});
+        const z3::expr partial          = partial_part_s_t.at({s, ds->id});
+        const z3::expr sram             = full * ctx.int_val(parts.full_sram) + partial * ctx.int_val(parts.partial_sram);
+        sram_used_per_stage[s]          = sram_used_per_stage[s] + sram;
+        map_ram_used_per_stage[s]       = map_ram_used_per_stage[s] + sram;
+        stateful_alus_used_per_stage[s] = stateful_alus_used_per_stage[s] + full + partial;
+      }
     }
 
     solver.add(sram_used_per_stage[s] <= TotalSRAMPerStage);

@@ -24,8 +24,22 @@ Register::Register(const Register &other)
 DS *Register::clone() const { return new Register(*this); }
 
 bits_t Register::get_consumed_sram() const {
-  bits_t spare_sram_block = 1024 * 128;
-  return (paired ? 2 : 1) * value_size * capacity + get_num_parts() * spare_sram_block;
+  bits_t total = 0;
+  for (const bits_t part : get_parts_sram()) {
+    total += part;
+  }
+  return total;
+}
+
+std::vector<bits_t> Register::get_parts_sram() const {
+  constexpr bits_t spare_sram_block = 1024 * 128;
+  const u32 part_capacity           = get_part_capacity();
+  std::vector<bits_t> parts;
+  for (u32 first = 0; first < capacity; first += part_capacity) {
+    const u32 entries = std::min(part_capacity, capacity - first);
+    parts.push_back((paired ? 2 : 1) * value_size * entries + spare_sram_block);
+  }
+  return parts;
 }
 
 bits_t Register::get_entry_size() const {
