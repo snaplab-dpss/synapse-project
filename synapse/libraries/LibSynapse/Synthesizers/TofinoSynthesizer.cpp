@@ -5370,6 +5370,22 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     std::optional<var_t> var = ingress_vars.get(symbol.expr);
 
     if (!var) {
+      // A paired register cell comes back from its register action as its two halves, each a
+      // variable of its own: the cell is shipped as them side by side, the high half first, each
+      // as the controller reads a number (packet bytes held in wire order swapped).
+      const bits_t width = symbol.expr->getWidth();
+      const std::optional<var_t> low =
+          width % 2 == 0 ? ingress_vars.get(solver_toolbox.exprBuilder->Extract(symbol.expr, 0, width / 2)) : std::nullopt;
+      const std::optional<var_t> high =
+          width % 2 == 0 ? ingress_vars.get(solver_toolbox.exprBuilder->Extract(symbol.expr, width / 2, width / 2)) : std::nullopt;
+      if (low && high && low->size == width / 2 && high->size == width / 2 && !low->is_header_field && !high->is_header_field) {
+        const var_t cell("hdr.cpu." + symbol.name, symbol.expr, width, false, false, false);
+        cpu_hdr_vars.push(cell);
+        const auto as_number = [](const var_t &half) { return half.holds_bytes ? Transpiler::swap_endianness(half.name, half.size) : half.name; };
+        ingress_apply.indent();
+        ingress_apply << cell.name << " = " << as_number(*high) << " ++ " << as_number(*low) << ";\n";
+        continue;
+      }
       dbg_vars();
       panic("Variable %s not found in stack", expr_to_string(symbol.expr, true).c_str());
     }
