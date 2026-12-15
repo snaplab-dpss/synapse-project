@@ -56,7 +56,7 @@ NFS = [
         DATA_DIR / "tput_synapse_kvs.csv",
         [Solution("NetCache", DATA_DIR / "tput_netcache.csv"), Solution("Switcharoo", DATA_DIR / "tput_switcharoo.csv")],
     ),
-    NF("HLL", DATA_DIR / "tput_gallium_hyperloglog.csv", DATA_DIR / "tput_synapse_hyperloglog.csv", [Solution("BeauCoup", DATA_DIR / "tput_hyperloglog.csv")]),
+    NF("HLL", DATA_DIR / "tput_gallium_hyperloglog.csv", DATA_DIR / "tput_synapse_hyperloglog.csv", [Solution("HyperLogLog", DATA_DIR / "tput_hyperloglog.csv")]),
     NF("SC", DATA_DIR / "tput_gallium_smartcookie.csv", DATA_DIR / "tput_synapse_smartcookie.csv", [Solution("SmartCookie", DATA_DIR / "tput_smartcookie.csv")]),
     NF("M4", DATA_DIR / "tput_gallium_meta4.csv", DATA_DIR / "tput_synapse_meta4.csv", [Solution("Meta4", DATA_DIR / "tput_meta4.csv")]),
     NF("NB", DATA_DIR / "tput_gallium_netbeacon.csv", DATA_DIR / "tput_synapse_netbeacon.csv", [Solution("NetBeacon", DATA_DIR / "tput_netbeacon.csv")]),

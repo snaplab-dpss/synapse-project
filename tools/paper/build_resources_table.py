@@ -337,7 +337,7 @@ if __name__ == "__main__":
         hyperloglog_rows: list[ComparisonRow] = [
             ("Gallium", parse_tofino_resources_file(gallium_hyperloglog_resources_file)),
             ("Tessera", avg_resources_per_nf["hyperloglog"]),
-            ("BeauCoup", parse_tofino_resources_file(hyperloglog_resources_file)),
+            ("HyperLogLog", parse_tofino_resources_file(hyperloglog_resources_file)),
         ]
 
         comparison_groups.append((NF_LABELS.get("hyperloglog", "hyperloglog".upper()), hyperloglog_rows))
