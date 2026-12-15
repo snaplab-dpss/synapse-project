@@ -458,6 +458,11 @@ NFS = [
 ]
 
 
+def nf_key(nf: SynapseNF) -> str:
+    """What --nfs selects by: a gallium program's name, or the NF a synapse solution was synthesized for."""
+    return nf.name if nf.name.startswith("gallium-") else nf.name.split("-f")[0]
+
+
 def controller_args(config: dict, nf: SynapseNF) -> list[tuple[str, Union[str, int, float]]]:
     return [("--nf-dir", str(Path(config["repo"]["switch_dut"]) / nf.nf_dir))] if nf.nf_dir else []
 
@@ -680,6 +685,7 @@ def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument("-c", "--config-file", type=Path, default=EVAL_DIR / "experiment_config.toml", help="Path to config file")
+    parser.add_argument("--nfs", nargs="+", choices=sorted({nf_key(nf) for nf in NFS}), help="The programs to sweep (a synapse NF runs all its solutions); all of them if omitted")
 
     args = parser.parse_args()
 
@@ -711,7 +717,7 @@ def main():
     # The domains file as pktgen sees it, in its own copy of the repo.
     domains = str(Path(config["repo"]["pktgen"]) / DOMAINS_FILE_IN_REPO)
 
-    for synapse_nf in NFS:
+    for synapse_nf in [nf for nf in NFS if args.nfs is None or nf_key(nf) in args.nfs]:
         broadcast = synapse_nf.broadcast(tg_dut_ports)
         symmetric = synapse_nf.symmetric(tg_dut_ports)
         route = synapse_nf.route(tg_dut_ports)
