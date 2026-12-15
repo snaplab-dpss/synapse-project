@@ -2,23 +2,19 @@
   "bdd": "hyperloglog.bdd",
   "global_stats": {
     "num_execution_plans_generated": 156,
-    "num_phase1_speculations": 2116,
-    "num_phase2_speculations": 15,
-    "num_speculated_modules": 44728,
-    "time_per_instantiation_us": 219,
-    "time_per_speculation_us": 37,
-    "total_time_spent_generating_execution_plans_us": 34260,
-    "total_time_spent_speculating_us": 1695387
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 449,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 70114,
+    "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
         "description": "70.40 Kbps (100.00 pps)",
         "name": "Tput"
-      },
-      {
-        "description": "0.00 bps (0.00 pps)",
-        "name": "Spec"
       }
     ],
     "score": [
@@ -536,7 +532,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 1.216867469879518,
-    "elapsed_time_seconds": 2,
+    "elapsed_time_seconds": 0,
     "finished_eps": 1,
     "log10_design_space": 3,
     "ss_size": 156,

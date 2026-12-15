@@ -2,23 +2,19 @@
   "bdd": "psd.bdd",
   "global_stats": {
     "num_execution_plans_generated": 190,
-    "num_phase1_speculations": 15430,
-    "num_phase2_speculations": 159,
-    "num_speculated_modules": 188876,
-    "time_per_instantiation_us": 946,
-    "time_per_speculation_us": 90,
-    "total_time_spent_generating_execution_plans_us": 179842,
-    "total_time_spent_speculating_us": 17100364
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 1363,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 259133,
+    "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
         "description": "492.10 Kbps (699.00 pps)",
         "name": "Tput"
-      },
-      {
-        "description": "352.00 Kbps (500.00 pps)",
-        "name": "Spec"
       }
     ],
     "score": [
@@ -512,7 +508,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 2.3986486486486487,
-    "elapsed_time_seconds": 18,
+    "elapsed_time_seconds": 0,
     "finished_eps": 1,
     "log10_design_space": 17,
     "ss_size": 190,

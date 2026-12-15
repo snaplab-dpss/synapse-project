@@ -2,23 +2,19 @@
   "bdd": "horuseye.bdd",
   "global_stats": {
     "num_execution_plans_generated": 106,
-    "num_phase1_speculations": 4146,
-    "num_phase2_speculations": 48,
-    "num_speculated_modules": 61334,
-    "time_per_instantiation_us": 372,
-    "time_per_speculation_us": 26,
-    "total_time_spent_generating_execution_plans_us": 39465,
-    "total_time_spent_speculating_us": 1619641
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 1535,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 162802,
+    "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
         "description": "70.40 Kbps (100.00 pps)",
         "name": "Tput"
-      },
-      {
-        "description": "0.00 bps (0.00 pps)",
-        "name": "Spec"
       }
     ],
     "score": [
@@ -496,7 +492,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 1.3529411764705883,
-    "elapsed_time_seconds": 2,
+    "elapsed_time_seconds": 0,
     "finished_eps": 1,
     "log10_design_space": 5,
     "ss_size": 106,

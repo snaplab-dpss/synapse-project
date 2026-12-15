@@ -16,7 +16,6 @@ Args:
 Winner:
   Score: <0,0,0,0,50,65>
   Tput: 1.18 Tbps (1.68 Gpps)
-  Spec: 1.18 Tbps (1.68 Gpps)
 
 Stateful Implementations:
   1248761733120: Tofino::VectorRegister
@@ -26,7 +25,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       21 seconds
+  Elapsed time:       1 seconds
   Steps:              67
   Backtracks:         0
   Search space size:  204
@@ -103,9 +102,9 @@ Search Metadata:
     Node 154: 2
 
 Global Stats:
-  Num phase 1 speculations: 15'551 (100%)
-  Num phase 2 speculations: 209 (1.34397%)
-  Num speculated modules:   174'298
+  Num phase 1 speculations: 0 (0%)
+  Num phase 2 speculations: 0 (0%)
+  Num speculated modules:   0
   Num EPs generated:        204
 
 Switch placement:

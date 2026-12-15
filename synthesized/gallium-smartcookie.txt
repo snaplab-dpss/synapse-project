@@ -16,14 +16,13 @@ Args:
 Winner:
   Score: <0,0,0,0,119,456>
   Tput: 901.12 Kbps (1.28 Kpps)
-  Spec: 704.00 Kbps (1.00 Kpps)
 
 Stateful Implementations:
   1247687987200: Tofino::VectorRegister
   1249835474944: Tofino::BloomFilter
 
 Search Metadata:
-  Elapsed time:       184 seconds
+  Elapsed time:       6 seconds
   Steps:              490
   Backtracks:         1
   Search space size:  2'489
@@ -491,9 +490,9 @@ Search Metadata:
     Node 52: 0
 
 Global Stats:
-  Num phase 1 speculations: 179'172 (100%)
-  Num phase 2 speculations: 4'795 (2.6762%)
-  Num speculated modules:   2'437'336
+  Num phase 1 speculations: 0 (0%)
+  Num phase 2 speculations: 0 (0%)
+  Num speculated modules:   0
   Num EPs generated:        2'489
 
 Switch placement:

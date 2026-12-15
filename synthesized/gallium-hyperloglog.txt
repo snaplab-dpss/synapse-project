@@ -16,7 +16,6 @@ Args:
 Winner:
   Score: <0,0,0,0,8,83>
   Tput: 70.40 Kbps (100.00 pps)
-  Spec: 0.00 bps (0.00 pps)
 
 Stateful Implementations:
   1251982962688: Controller::Vector
@@ -24,7 +23,7 @@ Stateful Implementations:
   1249835474944: Controller::Vector
 
 Search Metadata:
-  Elapsed time:       2 seconds
+  Elapsed time:       0 seconds
   Steps:              84
   Backtracks:         0
   Search space size:  156
@@ -119,9 +118,9 @@ Search Metadata:
     Node 61: 0
 
 Global Stats:
-  Num phase 1 speculations: 2'116 (100%)
-  Num phase 2 speculations: 15 (0.708885%)
-  Num speculated modules:   44'728
+  Num phase 1 speculations: 0 (0%)
+  Num phase 2 speculations: 0 (0%)
+  Num speculated modules:   0
   Num EPs generated:        156
 
 Switch placement:

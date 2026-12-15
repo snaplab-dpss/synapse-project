@@ -2,23 +2,19 @@
   "bdd": "smartcookie.bdd",
   "global_stats": {
     "num_execution_plans_generated": 2489,
-    "num_phase1_speculations": 179172,
-    "num_phase2_speculations": 4795,
-    "num_speculated_modules": 2437336,
-    "time_per_instantiation_us": 211,
-    "time_per_speculation_us": 64,
-    "total_time_spent_generating_execution_plans_us": 525356,
-    "total_time_spent_speculating_us": 156822404
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 295,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 736142,
+    "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
         "description": "901.12 Kbps (1.28 Kpps)",
         "name": "Tput"
-      },
-      {
-        "description": "704.00 Kbps (1.00 Kpps)",
-        "name": "Spec"
       }
     ],
     "score": [
@@ -2029,7 +2025,7 @@
     ],
     "backtracks": 1,
     "branching_factor": 2.7094298245614037,
-    "elapsed_time_seconds": 184,
+    "elapsed_time_seconds": 6,
     "finished_eps": 1,
     "log10_design_space": 112,
     "ss_size": 2489,
