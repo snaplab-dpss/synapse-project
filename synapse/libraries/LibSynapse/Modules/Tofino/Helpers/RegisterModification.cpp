@@ -14,8 +14,6 @@ using LibCore::solver_toolbox;
 
 namespace {
 
-constexpr const bits_t MAX_CELL_BITS = 32;
-
 // Whether `node` reads the symbol in any of its expressions.
 bool node_reads(const BDDNode *node, const std::string &symbol) {
   if (node->get_type() == BDDNodeType::Branch) {
@@ -109,7 +107,7 @@ std::optional<register_modification_t> min_max_of_cell(klee::ref<klee::Expr> cel
 
 } // namespace
 
-std::optional<register_modification_t> TofinoModuleFactory::get_register_modification(const Call *vector_return) {
+std::optional<register_modification_t> TofinoModuleFactory::get_register_modification(const TNA &tna, const Call *vector_return) {
   if (vector_return->get_call().function_name != "vector_return" || !vector_return->is_vector_write()) {
     return {};
   }
@@ -121,7 +119,7 @@ std::optional<register_modification_t> TofinoModuleFactory::get_register_modific
 
   klee::ref<klee::Expr> cell    = vector_borrow->get_call().extra_vars.at("borrowed_cell").second;
   klee::ref<klee::Expr> written = vector_return->get_call().args.at("value").in;
-  if (cell->getWidth() > MAX_CELL_BITS || written->getWidth() != cell->getWidth()) {
+  if (cell->getWidth() > tna.tna_config.properties.max_salu_size || written->getWidth() != cell->getWidth()) {
     return {};
   }
 
@@ -154,9 +152,11 @@ std::optional<register_modification_t> TofinoModuleFactory::get_register_modific
   return modification;
 }
 
-bool TofinoModuleFactory::is_absorbed_by_register_modification(const BDDNode *node) { return get_vector_return_computing_min_max(node) != nullptr; }
+bool TofinoModuleFactory::is_absorbed_by_register_modification(const TNA &tna, const BDDNode *node) {
+  return get_vector_return_computing_min_max(tna, node) != nullptr;
+}
 
-const Call *TofinoModuleFactory::get_vector_return_computing_min_max(const BDDNode *node) {
+const Call *TofinoModuleFactory::get_vector_return_computing_min_max(const TNA &tna, const BDDNode *node) {
   if (node->get_type() != BDDNodeType::Call) {
     return nullptr;
   }
@@ -171,7 +171,7 @@ const Call *TofinoModuleFactory::get_vector_return_computing_min_max(const BDDNo
     if (call_node->get_call().function_name != "vector_return") {
       continue;
     }
-    const std::optional<register_modification_t> modification = get_register_modification(call_node);
+    const std::optional<register_modification_t> modification = get_register_modification(tna, call_node);
     if (modification && modification->absorbed == node) {
       return call_node;
     }

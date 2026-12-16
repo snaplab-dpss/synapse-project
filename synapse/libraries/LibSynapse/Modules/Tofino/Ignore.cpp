@@ -100,7 +100,7 @@ bool should_ignore(const Context &ctx, const BDDNode *node) {
   }
 
   // A min/max of a borrowed cell that the return after it writes back is that return's register action.
-  if (TofinoModuleFactory::is_absorbed_by_register_modification(node)) {
+  if (TofinoModuleFactory::is_absorbed_by_register_modification(ctx.get_target_ctx<TofinoContext>()->get_tna(), node)) {
     return true;
   }
 

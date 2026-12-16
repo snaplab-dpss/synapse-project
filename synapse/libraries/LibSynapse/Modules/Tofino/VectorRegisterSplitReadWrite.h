@@ -22,9 +22,6 @@ class VectorRegisterSplitReadWriteFactory : public TofinoModuleFactory {
 public:
   VectorRegisterSplitReadWriteFactory() : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterSplitReadWrite, "VectorRegisterSplitReadWrite") {}
 
-  // Pattern-level check only (no data-structure placement / usage checks): would this
-  // module claim `node` (a vector_borrow with a conditional write)? Used by
-  // VectorRegisterLookup to decide whether to leave such a borrow to this module.
   static bool matches_pattern(const EP *ep, const BDDNode *node);
 
 protected:

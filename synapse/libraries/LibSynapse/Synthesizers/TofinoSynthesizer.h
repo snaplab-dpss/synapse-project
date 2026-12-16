@@ -688,10 +688,19 @@ private:
   std::unordered_map<DS_ID, u32> register_capacity;           // Register -> cells.
   std::unordered_map<code_t, register_site_t> register_sites; // Executing action -> site.
 
+  // A register executed at a constant index is executed in the apply block itself, and given an
+  // executing action only if it turns out to be executed from several places.
+  struct inline_execute_t {
+    code_t statement;
+    code_t exec_action;
+  };
+  std::vector<inline_execute_t> inline_executes;
+
   // A register executed from several places gets one table: bf-p4c otherwise splits it across
   // stages and misplaces or miscompiles it (tofino/experiments/salu-split-shared). See
   // TofinoRegisterTables.cpp.
   code_t one_table_per_register(const code_t &program) const;
+  code_t name_inline_executes_of_shared_registers(const code_t &program) const;
   // A register with more entries than one register holds is written as several, the index's high
   // bits choosing among them (tofino/experiments/register-capacity). See TofinoRegisterTables.cpp.
   struct register_parts_t {

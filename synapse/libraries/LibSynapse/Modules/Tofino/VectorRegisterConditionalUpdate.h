@@ -82,8 +82,6 @@ public:
   VectorRegisterConditionalUpdateFactory()
       : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterConditionalUpdate, "VectorRegisterConditionalUpdate") {}
 
-  // Would this module claim `node`, whatever the state of the plan? The modules that read or
-  // ignore a vector_borrow on its own leave such a borrow alone.
   static bool matches_pattern(const EP *ep, const BDDNode *node);
 
 protected:

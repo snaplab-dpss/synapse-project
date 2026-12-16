@@ -49,6 +49,13 @@ enum class RegisterActionType {
   IncOrSwap,
 };
 
+enum class RegisterModificationKind {
+  Add,   // cell + operand; the action returns the cell as it was
+  Min,   // min(cell, operand); the action returns the new cell
+  Max,   // max(cell, operand); the action returns the new cell
+  Write, // operand, whatever the cell held; the action returns the cell as it was
+};
+
 enum class RegisterActionOutValueSize { SameAsStoredValue, Bool, UInt8, UInt16, UInt32 };
 
 const std::unordered_map<RegisterActionType, RegisterActionOutValueSize> register_action_types_with_out_value = {

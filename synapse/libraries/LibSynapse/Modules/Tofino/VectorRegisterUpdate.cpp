@@ -74,7 +74,7 @@ std::optional<spec_impl_t> VectorRegisterUpdateFactory::speculate(const EP *ep, 
   }
 
   // An update that must hand back the cell as it was, or its min/max, is another module's.
-  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
+  if (VectorRegisterModifyFactory::takes(get_tna(ep), vector_return, value_fits(vector_return))) {
     return {};
   }
 
@@ -87,6 +87,10 @@ std::optional<spec_impl_t> VectorRegisterUpdateFactory::speculate(const EP *ep, 
   }
 
   if (!write_value_is_compatible(vector_register_data)) {
+    return {};
+  }
+
+  if (is_update_forbidden_after_separate_read(ep, speculations, vector_return)) {
     return {};
   }
 
@@ -128,7 +132,7 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
   }
 
   // An update that must hand back the cell as it was, or its min/max, is another module's.
-  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
+  if (VectorRegisterModifyFactory::takes(get_tna(ep), vector_return, value_fits(vector_return))) {
     return {};
   }
 
@@ -141,6 +145,10 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
 
   if (!write_value_is_compatible(vector_register_data)) {
     return {};
+  }
+
+  if (is_update_forbidden_after_separate_read(ep, vector_return)) {
+    return decline("the cell was read in an earlier register action");
   }
 
   const std::unordered_set<DS_ID> deps = get_register_access_deps(ep, node, {vector_register_data.index, vector_register_data.write_value});
@@ -192,7 +200,7 @@ std::unique_ptr<Module> VectorRegisterUpdateFactory::create(const BDD *bdd, cons
   }
 
   // An update that must hand back the cell as it was, or its min/max, is another module's.
-  if (VectorRegisterModifyFactory::takes(vector_return, value_fits(vector_return))) {
+  if (VectorRegisterModifyFactory::takes(ctx.get_target_ctx<TofinoContext>()->get_tna(), vector_return, value_fits(vector_return))) {
     return {};
   }
 

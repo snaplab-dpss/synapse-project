@@ -127,7 +127,7 @@ namespace {
 
 // The symbols a Tofino module's data structures stand for: its node's own, and for a
 // vector_return (the register update fused with its borrow) the borrowed value too.
-Symbols get_produced_symbols(const Module *module) {
+Symbols get_produced_symbols(const TNA &tna, const Module *module) {
   const BDDNode *node = module->get_node();
   if (!node || node->get_type() != BDDNodeType::Call) {
     return {};
@@ -138,7 +138,7 @@ Symbols get_produced_symbols(const Module *module) {
     if (const Call *vector_borrow = call_node->get_vector_borrow_from_return()) {
       symbols.add(vector_borrow->get_local_symbols());
     }
-    if (const std::optional<register_modification_t> modification = TofinoModuleFactory::get_register_modification(call_node);
+    if (const std::optional<register_modification_t> modification = TofinoModuleFactory::get_register_modification(tna, call_node);
         modification && modification->absorbed) {
       symbols.add(modification->absorbed->get_local_symbols());
     }
@@ -226,6 +226,7 @@ std::unordered_set<DS_ID> TofinoContext::get_stateful_deps(const EP *ep, const B
 
 std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BDDNode *node, const speculations_t *speculations,
                                                           const std::unordered_set<bdd_node_id_t> &skipped) {
+  const TNA &target_tna    = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna();
   const std::string device = ep->get_bdd()->get_device().name;
   std::unordered_set<DS_ID> deps;
   std::unordered_set<std::string> pending; // Read by a condition met so far, producer not met yet.
@@ -285,7 +286,7 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
       }
     }
     bool produces = false;
-    for (const symbol_t &symbol : get_produced_symbols(module).get()) {
+    for (const symbol_t &symbol : get_produced_symbols(target_tna, module).get()) {
       produces |= pending.erase(symbol.name) > 0;
     }
     if (produces) {
@@ -299,6 +300,7 @@ std::unordered_set<bdd_node_id_t> TofinoContext::get_ifs_skipped_by_lookup(const
                                                                            const std::vector<klee::ref<klee::Expr>> &inputs,
                                                                            const std::function<bool(const BDDNode *other_arm)> &conflicts,
                                                                            const speculations_t *speculations, const EPNode *from) {
+  const TNA &target_tna = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna();
   std::unordered_set<std::string> read;
   for (klee::ref<klee::Expr> input : inputs) {
     const std::unordered_set<std::string> names = symbol_t::get_symbols_names(input);
@@ -371,7 +373,7 @@ std::unordered_set<bdd_node_id_t> TofinoContext::get_ifs_skipped_by_lookup(const
         break;
       }
       std::vector<std::string> produced;
-      for (const symbol_t &symbol : get_produced_symbols(module).get()) {
+      for (const symbol_t &symbol : get_produced_symbols(target_tna, module).get()) {
         produced.push_back(symbol.name);
       }
       if (!passes(module->get_node(), module->get_type(), produced)) {
@@ -387,9 +389,10 @@ std::unordered_set<bdd_node_id_t> TofinoContext::get_ifs_skipped_by_lookup(const
 }
 
 std::unordered_set<DS_ID> TofinoContext::get_dataflow_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> value) {
+  const TNA &target_tna                      = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna();
   const std::unordered_set<std::string> read = symbol_t::get_symbols_names(value);
-  return collect_deps(ep, node, [&read](const Module *module) {
-    for (const symbol_t &symbol : get_produced_symbols(module).get()) {
+  return collect_deps(ep, node, [&read, &target_tna](const Module *module) {
+    for (const symbol_t &symbol : get_produced_symbols(target_tna, module).get()) {
       if (read.count(symbol.name)) {
         return true;
       }
@@ -971,9 +974,10 @@ bool TofinoContext::can_place_fast(const DS *ds, const std::unordered_set<DS_ID>
 
 std::unordered_set<DS_ID> TofinoContext::get_dataflow_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> value,
                                                            const speculations_t &speculations) {
+  const TNA &target_tna                      = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna();
   const std::unordered_set<std::string> read = symbol_t::get_symbols_names(value);
-  const auto keep                            = [&read](const Module *module) {
-    for (const symbol_t &symbol : get_produced_symbols(module).get()) {
+  const auto keep                            = [&read, &target_tna](const Module *module) {
+    for (const symbol_t &symbol : get_produced_symbols(target_tna, module).get()) {
       if (read.count(symbol.name)) {
         return true;
       }

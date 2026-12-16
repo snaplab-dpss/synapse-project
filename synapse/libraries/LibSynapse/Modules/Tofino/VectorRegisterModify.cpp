@@ -28,8 +28,9 @@ std::optional<modify_data_t> get_modify_data(const Context &ctx, const BDDNode *
     return {};
   }
 
-  const std::optional<register_modification_t> modification = TofinoModuleFactory::get_register_modification(vector_return);
-  if (!modification || !VectorRegisterModifyFactory::takes(vector_return, VectorRegisterUpdateFactory::value_fits(vector_return))) {
+  const TNA &tna                                            = ctx.get_target_ctx<TofinoContext>()->get_tna();
+  const std::optional<register_modification_t> modification = TofinoModuleFactory::get_register_modification(tna, vector_return);
+  if (!modification || !VectorRegisterModifyFactory::takes(tna, vector_return, VectorRegisterUpdateFactory::value_fits(vector_return))) {
     return {};
   }
 
@@ -74,8 +75,8 @@ RegisterActionType VectorRegisterModify::action_of(RegisterModificationKind kind
   panic("Unknown register modification");
 }
 
-bool VectorRegisterModifyFactory::takes(const Call *vector_return, bool plain_update_fits) {
-  const std::optional<register_modification_t> modification = get_register_modification(vector_return);
+bool VectorRegisterModifyFactory::takes(const TNA &tna, const Call *vector_return, bool plain_update_fits) {
+  const std::optional<register_modification_t> modification = get_register_modification(tna, vector_return);
   if (!modification) {
     return false;
   }
@@ -101,6 +102,10 @@ std::optional<spec_impl_t> VectorRegisterModifyFactory::speculate(const EP *ep, 
   }
 
   if (node->reads_borrowed_value_still_to_be_written(data->modification.operand)) {
+    return {};
+  }
+
+  if (is_update_forbidden_after_separate_read(ep, speculations, dynamic_cast<const Call *>(node))) {
     return {};
   }
 
@@ -137,6 +142,10 @@ std::vector<impl_t> VectorRegisterModifyFactory::process_node(const EP *ep, cons
 
   if (node->reads_borrowed_value_still_to_be_written(data->modification.operand)) {
     return decline("the operand reads a cell no register action has read yet");
+  }
+
+  if (is_update_forbidden_after_separate_read(ep, dynamic_cast<const Call *>(node))) {
+    return decline("the cell was read in an earlier register action");
   }
 
   const std::unordered_set<DS_ID> deps = get_register_access_deps(ep, node, {data->reg.index, data->modification.operand});

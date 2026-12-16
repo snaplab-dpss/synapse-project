@@ -11,7 +11,7 @@ namespace {
 
 // A min/max call this module computes: one that is not part of a register action, on values
 // the data plane can read here.
-const Call *as_min_max(const BDDNode *node) {
+const Call *as_min_max(const TNA &tna, const BDDNode *node) {
   if (node->get_type() != BDDNodeType::Call) {
     return nullptr;
   }
@@ -20,7 +20,7 @@ const Call *as_min_max(const BDDNode *node) {
   if (call.function_name != "min" && call.function_name != "max") {
     return nullptr;
   }
-  if (TofinoModuleFactory::is_absorbed_by_register_modification(node)) {
+  if (TofinoModuleFactory::is_absorbed_by_register_modification(tna, node)) {
     return nullptr;
   }
   if (node->reads_borrowed_value_still_to_be_written(call.args.at("a").expr) ||
@@ -96,7 +96,7 @@ bits_t MinMax::comparison_bits(klee::ref<klee::Expr> a, klee::ref<klee::Expr> b,
 }
 
 std::optional<spec_impl_t> MinMaxFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
-  const Call *call_node = as_min_max(node);
+  const Call *call_node = as_min_max(get_tna(ep), node);
   if (!call_node) {
     return {};
   }
@@ -113,7 +113,7 @@ std::optional<spec_impl_t> MinMaxFactory::speculate(const EP *ep, const BDDNode 
 }
 
 std::vector<impl_t> MinMaxFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {
-  const Call *call_node = as_min_max(node);
+  const Call *call_node = as_min_max(get_tna(ep), node);
   if (!call_node) {
     return {};
   }
@@ -139,7 +139,7 @@ std::vector<impl_t> MinMaxFactory::process_node(const EP *ep, const BDDNode *nod
 }
 
 std::unique_ptr<Module> MinMaxFactory::create(const BDD *bdd, const Context &ctx, const BDDNode *node) const {
-  const Call *call_node = as_min_max(node);
+  const Call *call_node = as_min_max(ctx.get_target_ctx<TofinoContext>()->get_tna(), node);
   if (!call_node) {
     return {};
   }

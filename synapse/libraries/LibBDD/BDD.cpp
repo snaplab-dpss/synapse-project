@@ -1,4 +1,5 @@
 #include <LibBDD/BDD.h>
+#include <LibBDD/Functions.h>
 #include <LibBDD/Unroll.h>
 #include <LibBDD/CallPathsGroups.h>
 #include <LibBDD/Visitors/Visitor.h>
@@ -45,116 +46,6 @@ const std::unordered_set<std::string> routing_functions{
     "packet_send",
     "packet_free",
     "packet_broadcast",
-};
-
-const std::unordered_map<std::string, std::unordered_set<std::string>> symbols_from_call{
-    {"current_time", {"next_time"}},
-    {"packet_receive", {"DEVICE", "pkt_len"}},
-    {"start_time", {}},
-
-    {"packet_borrow_next_chunk", {}},
-    {"packet_return_chunk", {}},
-    {"packet_get_unread_length", {}},
-    {"packet_state_total_length", {}},
-    {"packet_send", {}},
-    {"packet_free", {}},
-
-    {"loop_invariant_consume", {}},
-    {"loop_invariant_produce", {}},
-
-    {"map_allocate", {"map_allocation_succeeded"}},
-    {"map_get", {"map_has_this_key", "allocated_index"}},
-    {"map_put", {}},
-    {"map_erase", {}},
-    {"map_size", {"map_size"}},
-
-    {"vector_allocate", {"vector_alloc_success"}},
-    {"vector_borrow", {"vector_data"}},
-    {"vector_return", {}},
-    {"vector_sample_lt", {"found_sample", "sample_index"}},
-    {"vector_periodic_clear", {"cleared"}},
-    {"vector_inc_or_swap", {"pair_out"}},
-
-    {"dchain_allocate", {"is_dchain_allocated"}},
-    {"dchain_is_index_allocated", {"is_index_allocated"}},
-    {"dchain_allocate_new_index", {"not_out_of_space", "new_index"}},
-    {"dchain_rejuvenate_index", {}},
-    {"dchain_free_index", {}},
-
-    {"cms_allocate", {"cms_allocation_succeeded"}},
-    {"cms_count_min", {"min_estimate"}},
-    {"cms_increment", {}},
-    {"cms_periodic_cleanup", {"cleanup_success"}},
-
-    {"bf_allocate", {"bf_allocation_succeeded"}},
-    {"bf_set", {}},
-    {"bf_query", {"bf_query_estimate"}},
-    {"bf_periodic_cleanup", {"cleanup_success"}},
-
-    {"tb_allocate", {"tb_allocation_succeeded"}},
-    {"tb_is_tracing", {"is_tracing", "index_out"}},
-    {"tb_trace", {"successfuly_tracing", "index_out"}},
-    {"tb_update_and_check", {"pass"}},
-    {"tb_expire", {"number_of_freed_flows"}},
-
-    {"lpm_allocate", {"lpm_alloc_success"}},
-    {"lpm_lookup", {"lpm_lookup_match", "lpm_lookup_result"}},
-    {"lpm_update", {"lpm_update_elem_result"}},
-
-    {"cache_allocate", {"cache_alloc_success"}},
-    {"cache_get", {"cache_has_this_key", "cache_value"}},
-    {"cache_put", {}},
-
-    {"decision_tree_allocate", {"decision_tree_alloc_success"}},
-    {"decision_tree_split", {"decision_tree_split_success", "decision_tree_left", "decision_tree_right"}},
-    {"decision_tree_set_value", {"decision_tree_set_value_success"}},
-    {"decision_tree_from_file", {"decision_tree_load_success"}},
-    {"decision_tree_predict", {"decision_tree_prediction"}},
-
-    {"rte_lcore_count", {"lcores"}},
-    {"rte_ether_addr_hash", {"rte_ether_addr_hash"}},
-
-    {"nf_set_rte_ipv4_udptcp_checksum", {"checksum"}},
-
-    {"expire_items_single_map", {"number_of_freed_flows"}},
-    {"expire_items_single_map_iteratively", {"number_of_freed_flows"}},
-
-    {"cht_fill_cht", {"cht_fill_cht_successful"}},
-    {"cht_find_preferred_available_backend", {"chosen_backend", "prefered_backend_found"}},
-
-    {"hash_obj", {"hash"}},
-    {"hash_obj_symmetric", {"hash"}},
-
-    {"crc32_hasher_init", {}},
-    {"crc32_hasher_hash", {"hash"}},
-
-    {"dns_get_response", {"dns_name", "dns_address", "dns_response_found"}},
-
-    {"count_trailing_zeros", {"trailing_zeros"}},
-    {"find_first_set_bit", {"first_set_bit"}},
-    {"min", {"min"}},
-    {"max", {"max"}},
-    {"rotate_left", {"rotated"}},
-    {"power_of_two", {"power_of_two"}},
-    {"divide", {"quotient"}},
-    {"approximate_square", {"approximate_square"}},
-    {"ln", {"ln"}},
-
-    // Unrolled arithmetic (see Unroll.h).
-    {"op_add", {"unrolled"}},
-    {"op_sub", {"unrolled"}},
-    {"op_mul", {"unrolled"}},
-    {"op_udiv", {"unrolled"}},
-    {"op_sdiv", {"unrolled"}},
-    {"op_urem", {"unrolled"}},
-    {"op_srem", {"unrolled"}},
-    {"op_and", {"unrolled"}},
-    {"op_or", {"unrolled"}},
-    {"op_xor", {"unrolled"}},
-    {"op_not", {"unrolled"}},
-    {"op_shl", {"unrolled"}},
-    {"op_lshr", {"unrolled"}},
-    {"op_ashr", {"unrolled"}},
 };
 
 typedef Symbols (*SymbolsExtractor)(const call_t &call, const Symbols &symbols);
@@ -321,12 +212,7 @@ Symbols get_generated_symbols(const call_t &call, Symbols &symbols, std::unorder
     return extractor_it->second(call, symbols);
   }
 
-  auto base_symbols_it = symbols_from_call.find(call.function_name);
-  if (base_symbols_it == symbols_from_call.end()) {
-    panic("Unable to extrapolate generate symbols from unknown function '%s'", call.function_name.c_str());
-  }
-
-  for (const std::string &base : base_symbols_it->second) {
+  for (const std::string &base : get_function(call.function_name).generated_symbols) {
     std::optional<symbol_t> symbol = get_generated_symbol(call, base);
     if (symbol.has_value()) {
       generated_symbols.add(symbol.value());

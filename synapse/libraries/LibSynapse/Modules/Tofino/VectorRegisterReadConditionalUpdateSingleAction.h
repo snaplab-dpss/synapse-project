@@ -26,14 +26,14 @@ public:
                                                   klee::ref<klee::Expr> _condition, bool _returns_shadow = false,
                                                   klee::ref<klee::Expr> _shadow_symbol = nullptr)
       : TofinoModule(ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction, "VectorRegisterReadConditionalUpdateSingleAction", _node),
-        id(_id), obj(_obj), index(_index), read_value(_read_value), write_value(_write_value), condition(_condition),
-        returns_shadow(_returns_shadow), shadow_symbol(_shadow_symbol) {}
+        id(_id), obj(_obj), index(_index), read_value(_read_value), write_value(_write_value), condition(_condition), returns_shadow(_returns_shadow),
+        shadow_symbol(_shadow_symbol) {}
 
   virtual EPVisitor::Action visit(EPVisitor &visitor, const EP *ep, const EPNode *ep_node) const override { return visitor.visit(ep, ep_node, this); }
 
   virtual Module *clone() const override {
-    Module *cloned = new VectorRegisterReadConditionalUpdateSingleAction(node, id, obj, index, read_value, write_value, condition, returns_shadow,
-                                                                         shadow_symbol);
+    Module *cloned =
+        new VectorRegisterReadConditionalUpdateSingleAction(node, id, obj, index, read_value, write_value, condition, returns_shadow, shadow_symbol);
     return cloned;
   }
 
@@ -54,10 +54,6 @@ public:
   VectorRegisterReadConditionalUpdateSingleActionFactory()
       : TofinoModuleFactory(ModuleType::Tofino_VectorRegisterReadConditionalUpdateSingleAction, "VectorRegisterReadConditionalUpdateSingleAction") {}
 
-  // Shape-level check only (no placement/usage checks, and no symbol-availability check,
-  // which depends on the BDD ordering): is `node` (a vector_borrow with a conditional
-  // write) the kind of borrow this module handles? Used by VectorRegisterLookup to decide
-  // whether to leave such a borrow to this module.
   static bool matches_pattern(const EP *ep, const BDDNode *node);
 
 protected:

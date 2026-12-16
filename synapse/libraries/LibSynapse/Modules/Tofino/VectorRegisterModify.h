@@ -51,7 +51,7 @@ public:
   // Whether this module, not the plain update, implements the return: the plain update cannot
   // (`plain_update_fits` says whether it could write the value), or it could but would not hand
   // back what later nodes read.
-  static bool takes(const LibBDD::Call *vector_return, bool plain_update_fits);
+  static bool takes(const TNA &tna, const LibBDD::Call *vector_return, bool plain_update_fits);
 
 protected:
   virtual std::optional<spec_impl_t> speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const override;

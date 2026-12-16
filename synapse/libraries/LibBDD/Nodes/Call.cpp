@@ -1,4 +1,5 @@
 #include <LibBDD/Nodes/Call.h>
+#include <LibBDD/Functions.h>
 #include <LibBDD/Nodes/Branch.h>
 #include <LibBDD/Nodes/NodeManager.h>
 #include <LibCore/Expr.h>
@@ -253,6 +254,70 @@ bool Call::is_vector_borrow_value_tested_before_return() const {
   });
 
   return tested;
+}
+
+bool Call::is_vector_borrow_value_stored_on_path_of(const Call *vector_return, bool return_adds_atomically) const {
+  std::unordered_set<std::string> derived_symbols{get_local_symbol("vector_data").name};
+
+  const auto is_derived = [&derived_symbols](klee::ref<klee::Expr> expr) {
+    if (expr.isNull()) {
+      return false;
+    }
+    const std::unordered_set<std::string> symbols = symbol_t::get_symbols_names(expr);
+    return std::any_of(symbols.begin(), symbols.end(), [&](const std::string &symbol) { return derived_symbols.contains(symbol); });
+  };
+
+  const auto stores_derived_value = [&](const BDDNode *node) {
+    if (node->get_type() != BDDNodeType::Call) {
+      return false;
+    }
+
+    const Call *call_node = dynamic_cast<const Call *>(node);
+    const call_t &future  = call_node->get_call();
+
+    if (future.function_name == "vector_return") {
+      if (call_node->is_vector_read()) {
+        return false;
+      }
+      // An atomic add reads the cell itself, not what the borrow read.
+      klee::ref<klee::Expr> written                    = future.args.at("value").in;
+      const std::optional<klee::ref<klee::Expr>> delta = call_node == vector_return && return_adds_atomically
+                                                             ? LibCore::get_increment_delta(call.extra_vars.at("borrowed_cell").second, written)
+                                                             : std::nullopt;
+      return is_derived(delta.value_or(written)) || is_derived(future.args.at("index").expr);
+    }
+
+    const bool uses_derived_value = std::any_of(future.args.begin(), future.args.end(),
+                                                [&](const auto &arg) { return is_derived(arg.second.expr) || is_derived(arg.second.in); });
+    if (!uses_derived_value) {
+      return false;
+    }
+
+    for (const symbol_t &symbol : call_node->get_local_symbols().get()) {
+      derived_symbols.insert(symbol.name);
+    }
+
+    return get_function(future.function_name).state_effect == StateEffect::Stores;
+  };
+
+  std::vector<const BDDNode *> nodes_before_return;
+  for (const BDDNode *node = vector_return; node != this; node = node->get_prev()) {
+    assert(node && "The borrow does not precede the return");
+    nodes_before_return.push_back(node);
+  }
+
+  if (std::any_of(nodes_before_return.rbegin(), nodes_before_return.rend(), stores_derived_value)) {
+    return true;
+  }
+
+  bool stored = false;
+  if (vector_return->get_next()) {
+    vector_return->get_next()->visit_nodes([&](const BDDNode *node) {
+      stored = stores_derived_value(node);
+      return stored ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
+    });
+  }
+  return stored;
 }
 
 u32 Call::get_vector_borrow_value_future_usage() const {

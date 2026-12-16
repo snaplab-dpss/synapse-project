@@ -1073,11 +1073,13 @@ void TofinoSynthesizer::emit_register_execute(const code_t &lhs, const code_t &a
   // Constant index: a plain keyless table, which tolerates fused action data -> emit inline
   // exactly as before (no change for the common case / other NFs).
   if (is_constant(index)) {
+    const code_t statement = (lhs.empty() ? "" : lhs + " = ") + call + ";";
     ingress_apply.indent();
-    if (lhs.empty()) {
-      ingress_apply << call << ";\n";
-    } else {
-      ingress_apply << lhs << " = " << call << ";\n";
+    ingress_apply << statement << "\n";
+    if (const auto reg = register_of_action.find(action_name); reg != register_of_action.end() && !in_egress) {
+      const code_t exec_action    = "regexec_" + action_name + "_" + std::to_string(ep_node->get_id());
+      register_sites[exec_action] = {reg->second, register_capacity.at(reg->second), index};
+      inline_executes.push_back({statement, exec_action});
     }
     return;
   }

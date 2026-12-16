@@ -1,9 +1,4 @@
 #include <LibSynapse/Modules/Tofino/VectorRegisterLookup.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterSplitReadWrite.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalUpdateSingleAction.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterReadConditionalIncrement.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterConditionalUpdate.h>
-#include <LibSynapse/Modules/Tofino/VectorRegisterTestAndUpdate.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibBDD/Unroll.h>
 
@@ -149,28 +144,6 @@ vector_register_data_t get_vector_register_data(const Context &ctx, const Call *
   return vector_register_data;
 }
 
-// A conditional-write borrow (read + conditional register write) is handled as a unit
-// by VectorRegisterSplitReadWrite, ...ReadConditionalUpdateSingleAction, ...ReadConditionalIncrement or
-// ...ConditionalUpdate when one of them
-// matches the pattern; claiming such a borrow as a plain read would then orphan the
-// write (dead-ended tied winners). When NONE of them matches (e.g. a port
-// counter: increment gated by the register's own value AND a symbol generated after
-// the borrow), the plain read + a separate VectorRegisterUpdate (with a recirculation)
-// is the only Tofino lowering, so the read must stay claimable here.
-bool fused_module_claims_conditional_write(const EP *ep, const BDDNode *node) {
-  if (VectorRegisterConditionalUpdateFactory::matches_pattern(ep, node) || VectorRegisterTestAndUpdateFactory::matches_pattern(ep, node)) {
-    return true;
-  }
-
-  const Call *vector_borrow = dynamic_cast<const Call *>(node);
-  if (!vector_borrow->get_vector_conditional_write_data().has_value()) {
-    return false;
-  }
-  return VectorRegisterSplitReadWriteFactory::matches_pattern(ep, node) ||
-         VectorRegisterReadConditionalUpdateSingleActionFactory::matches_pattern(ep, node) ||
-         VectorRegisterReadConditionalIncrementFactory::matches_pattern(ep, node);
-}
-
 } // namespace
 
 std::optional<VectorRegisterLookupFactory::cell_comparison_t> VectorRegisterLookupFactory::get_cell_comparison(const Context &ctx,
@@ -218,10 +191,6 @@ std::optional<spec_impl_t> VectorRegisterLookupFactory::speculate(const EP *ep, 
     return {};
   }
 
-  if (fused_module_claims_conditional_write(ep, node)) {
-    return {};
-  }
-
   const vector_register_data_t vector_register_data = get_vector_register_data(ep->get_ctx(), vector_borrow);
 
   if (!speculations.ctx.can_impl_ds(vector_register_data.obj, DSImpl::Tofino_VectorRegister)) {
@@ -262,10 +231,6 @@ std::vector<impl_t> VectorRegisterLookupFactory::process_node(const EP *ep, cons
   const call_t &call    = call_node->get_call();
 
   if (call.function_name != "vector_borrow") {
-    return {};
-  }
-
-  if (fused_module_claims_conditional_write(ep, node)) {
     return {};
   }
 

@@ -141,11 +141,20 @@ effects_t assignment_effects(const code_t &statement) {
   return effects;
 }
 
+void add_reads_of_executed_register_actions(const code_t &statement, const declarations_t &declarations, effects_t &effects) {
+  static const std::regex execute("([A-Za-z0-9_]+)\\.execute\\(");
+  for (std::sregex_iterator it(statement.begin(), statement.end(), execute), end; it != end; ++it) {
+    const auto register_action = declarations.register_action_reads.find((*it)[1].str());
+    if (register_action != declarations.register_action_reads.end()) {
+      effects.reads.insert(register_action->second.begin(), register_action->second.end());
+    }
+  }
+}
+
 declarations_t read_declarations(const std::vector<code_t> &lines) {
   static const std::regex register_action_begin("^\\s*RegisterAction[0-9]*<.*>\\([A-Za-z0-9_]+\\) ([A-Za-z0-9_]+) = \\{\\s*$");
   static const std::regex action_begin("^\\s*action ([A-Za-z0-9_]+)\\((.*)\\) \\{(.*)$");
   static const std::regex table_begin("^\\s*table ([A-Za-z0-9_]+) \\{\\s*$");
-  static const std::regex execute("([A-Za-z0-9_]+)\\.execute\\(");
 
   declarations_t declarations;
 
@@ -193,12 +202,7 @@ declarations_t read_declarations(const std::vector<code_t> &lines) {
           statement.reads   = names_in(pending);
           statement.barrier = false;
         }
-        for (std::sregex_iterator it(pending.begin(), pending.end(), execute), end; it != end; ++it) {
-          const auto register_action = declarations.register_action_reads.find((*it)[1].str());
-          if (register_action != declarations.register_action_reads.end()) {
-            statement.reads.insert(register_action->second.begin(), register_action->second.end());
-          }
-        }
+        add_reads_of_executed_register_actions(pending, declarations, statement);
         effects.add(statement);
         pending.clear();
       }
@@ -290,7 +294,9 @@ effects_t statement_effects(const code_t &statement, const declarations_t &decla
     effects.reads.merge(names_in(m[2].str()));
     return effects;
   }
-  return assignment_effects(statement);
+  effects_t effects = assignment_effects(statement);
+  add_reads_of_executed_register_actions(statement, declarations, effects);
+  return effects;
 }
 
 // Parses the statements of a block from `i` up to the line that closes it (left at `i`).
@@ -604,7 +610,62 @@ bits_t index_field_bits(u32 capacity) {
 
 } // namespace
 
-code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
+code_t TofinoSynthesizer::name_inline_executes_of_shared_registers(const code_t &program) const {
+  static const std::regex exec_call("^\\s*(regexec_[A-Za-z0-9_]+)\\(\\);\\s*$");
+
+  std::vector<code_t> lines;
+  {
+    std::stringstream in(program);
+    for (code_t line; std::getline(in, line);) {
+      lines.push_back(line);
+    }
+  }
+
+  std::map<DS_ID, size_t> places;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (std::regex_match(line, m, exec_call) && register_sites.contains(m[1].str())) {
+      places[register_sites.at(m[1].str()).reg]++;
+    }
+  }
+  for (const inline_execute_t &execute : inline_executes) {
+    places[register_sites.at(execute.exec_action).reg]++;
+  }
+
+  // A local of the apply block is out of an action's sight.
+  std::set<DS_ID> stay_inline;
+  for (const inline_execute_t &execute : inline_executes) {
+    const bool returns_to_local = execute.statement.find(" = ") != code_t::npos && !starts_with(execute.statement, "meta.");
+    if (returns_to_local) {
+      stay_inline.insert(register_sites.at(execute.exec_action).reg);
+    }
+  }
+
+  std::vector<code_t> actions;
+  for (const inline_execute_t &execute : inline_executes) {
+    const DS_ID &reg = register_sites.at(execute.exec_action).reg;
+    if (places.at(reg) < 2 || stay_inline.contains(reg)) {
+      continue;
+    }
+    const auto line = std::find_if(lines.begin(), lines.end(), [&](const code_t &l) { return trim(l) == execute.statement; });
+    assert_or_panic(line != lines.end(), "A register's execute is not in the program: %s", execute.statement.c_str());
+    *line = indent_of(*line) + execute.exec_action + "();";
+    actions.insert(actions.end(), {"  action " + execute.exec_action + "() {", "    " + execute.statement, "  }"});
+  }
+
+  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return starts_with(l, "control Ingress("); });
+  lines.insert(std::find(control, lines.end(), "  apply {"), actions.begin(), actions.end());
+
+  std::stringstream result;
+  for (const code_t &line : lines) {
+    result << line << "\n";
+  }
+  return result.str();
+}
+
+code_t TofinoSynthesizer::one_table_per_register(const code_t &original_program) const {
+  const code_t program = name_inline_executes_of_shared_registers(original_program);
+
   std::vector<code_t> lines;
   {
     std::stringstream in(program);
@@ -811,6 +872,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
     const register_site_t &first = register_sites.at(actions.front());
     const bool same_index =
         std::all_of(actions.begin(), actions.end(), [&](const code_t &a) { return register_sites.at(a).index->compare(*first.index) == 0; });
+    const bool constant_index = same_index && LibCore::is_constant(first.index);
     // Indexed differently at different places, the register gets a field of its own -- shared with
     // the registers indexed like it at the same places, the words of one vector split in several
     // registers (they would otherwise copy the same value into a field each).
@@ -819,9 +881,9 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
       placement.emplace_back(action.substr(action.find(reg) + reg.size()), register_sites.at(action).index);
     }
     code_t field;
-    if (same_index) {
+    if (same_index && !constant_index) {
       field = index_field_for(first.index, first.capacity);
-    } else {
+    } else if (!same_index) {
       for (const auto &[other_placement, other_field] : per_placement_fields) {
         if (other_placement.size() == placement.size() &&
             std::equal(placement.begin(), placement.end(), other_placement.begin(),
@@ -839,7 +901,12 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
       }
     }
     for (size_t k = 0; k < actions.size(); k++) {
-      const code_t &action                = actions[k];
+      const code_t &action = actions[k];
+      if (constant_index) {
+        selector_of[action] = {reg, k + 1};
+        site_prelude[action].push_back(selector + " = " + std::to_string(k + 1) + ";");
+        continue;
+      }
       const std::vector<code_t> arguments = execute_arguments(action);
       const code_t operand                = arguments.front();
       std::smatch m;
@@ -989,7 +1056,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &program) const {
   if (!rank || !schedule(block, *rank)) {
     // The paths need these tables in different orders: no program applies each of them once.
     std::cerr << "warning: one table per register abandoned, the paths order these tables differently: " << (why.empty() ? "(a block)" : why) << "\n";
-    return program;
+    return original_program;
   }
 
   std::vector<code_t> out(rewritten.begin(), rewritten.begin() + begin + 1);

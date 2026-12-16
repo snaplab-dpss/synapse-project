@@ -47,14 +47,6 @@ struct decision_tree_data_t {
   klee::ref<klee::Expr> prediction;
 };
 
-// What a vector_return makes of the cell its borrow read, when that is one register action.
-enum class RegisterModificationKind {
-  Add,   // cell + operand; the action returns the cell as it was
-  Min,   // min(cell, operand); the action returns the new cell
-  Max,   // max(cell, operand); the action returns the new cell
-  Write, // operand, whatever the cell held; the action returns the cell as it was
-};
-
 struct register_modification_t {
   RegisterModificationKind kind;
   klee::ref<klee::Expr> operand; // at the cell's width
@@ -108,6 +100,9 @@ public:
   static bool was_ds_already_used(const EPNode *leaf, DS_ID ds_id);
   static bool was_ds_already_used(const EPNode *leaf, const speculations_t &speculations, const BDDNode *node, addr_t obj, DSImpl ds_impl,
                                   DS_ID ds_id);
+
+  static bool is_update_forbidden_after_separate_read(const EP *ep, const LibBDD::Call *vector_return);
+  static bool is_update_forbidden_after_separate_read(const EP *ep, const speculations_t &speculations, const LibBDD::Call *vector_return);
 
   static const TofinoContext *get_tofino_ctx(const EP *ep);
   static TofinoContext *get_mutable_tofino_ctx(EP *ep);
@@ -286,9 +281,9 @@ public:
   // ======================================================================
 
   // The one register action (add, min, max or write) a borrow..return pair amounts to, if any.
-  static std::optional<register_modification_t> get_register_modification(const LibBDD::Call *vector_return);
-  static bool is_absorbed_by_register_modification(const BDDNode *node);
-  static const LibBDD::Call *get_vector_return_computing_min_max(const BDDNode *node);
+  static std::optional<register_modification_t> get_register_modification(const TNA &tna, const LibBDD::Call *vector_return);
+  static bool is_absorbed_by_register_modification(const TNA &tna, const BDDNode *node);
+  static const LibBDD::Call *get_vector_return_computing_min_max(const TNA &tna, const BDDNode *node);
 
   // ======================================================================
   //  Decision Tree Tables

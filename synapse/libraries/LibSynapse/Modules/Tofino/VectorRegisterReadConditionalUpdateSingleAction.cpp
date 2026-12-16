@@ -286,8 +286,7 @@ bool VectorRegisterReadConditionalUpdateSingleActionFactory::matches_pattern(con
   // Deliberately NO absorbed_symbols_available() check here: that one depends on the
   // current BDD ordering (reorder can move the borrow above a generator the swap needs),
   // and this predicate must answer "is this the kind of borrow this module handles"
-  // independently of ordering, so VectorRegisterLookup never claims it in an ordering
-  // where this module happens to decline (that ordering is simply not viable).
+  // independently of ordering.
   if (!get_tna(ep).is_simple_register_conditional_expr(vcw->conditions, read_symbol)) {
     return false;
   }

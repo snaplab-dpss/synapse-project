@@ -128,7 +128,7 @@ klee::ref<klee::Expr> forwarding_without_controller(const EP *ep, const BDDNode 
   return headers_unchanged ? dst_device : nullptr;
 }
 
-bool has_min_max_not_computed_yet(const EPNode *leaf) {
+bool has_min_max_not_computed_yet(const TNA &tna, const EPNode *leaf) {
   std::unordered_set<LibBDD::bdd_node_id_t> implemented_after;
   for (const EPNode *ep_node = leaf; ep_node; ep_node = ep_node->get_prev()) {
     const Module *module = ep_node->get_module();
@@ -136,7 +136,7 @@ bool has_min_max_not_computed_yet(const EPNode *leaf) {
       continue;
     }
     if (module->get_type() == ModuleType::Tofino_Ignore) {
-      const Call *vector_return = TofinoModuleFactory::get_vector_return_computing_min_max(module->get_node());
+      const Call *vector_return = TofinoModuleFactory::get_vector_return_computing_min_max(tna, module->get_node());
       if (vector_return && !implemented_after.contains(vector_return->get_id())) {
         return true;
       }
@@ -853,7 +853,7 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
     return decline("a route node has nothing to hand off");
   }
 
-  if (has_min_max_not_computed_yet(active_leaf.node)) {
+  if (has_min_max_not_computed_yet(get_tna(ep), active_leaf.node)) {
     return decline("a min/max left to its register action is not computed until that action's return");
   }
 

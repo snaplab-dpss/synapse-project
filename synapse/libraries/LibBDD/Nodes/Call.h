@@ -49,6 +49,7 @@ public:
   bool is_vector_write() const;
   bool is_vector_borrow_value_ignored() const;
   bool is_vector_borrow_value_tested_before_return() const;
+  bool is_vector_borrow_value_stored_on_path_of(const Call *vector_return, bool return_adds_atomically) const;
   u32 get_vector_borrow_value_future_usage() const;
   bool is_vector_return_without_modifications() const;
   bool is_written_vector_value_read_after_return() const;
