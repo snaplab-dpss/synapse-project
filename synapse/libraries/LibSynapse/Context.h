@@ -33,6 +33,7 @@ using LibBDD::map_config_t;
 using LibBDD::symbol_translation_t;
 using LibBDD::tb_config_t;
 using LibBDD::vector_config_t;
+using LibBDD::vector_periodic_clear_t;
 
 using LibCore::expr_struct_t;
 using LibCore::symbol_t;
@@ -150,7 +151,7 @@ private:
     std::unordered_map<addr_t, cache_config_t> cache_configs;
     std::unordered_map<addr_t, decision_tree_config_t> decision_tree_configs;
     std::unordered_map<addr_t, crc32_hasher_config_t> crc32_hasher_configs;
-    std::unordered_map<addr_t, time_ns_t> vector_periodic_clear_intervals;
+    std::unordered_map<addr_t, vector_periodic_clear_t> vector_periodic_clears;
     std::vector<klee::ref<klee::Expr>> dns_names;
 
     std::vector<map_coalescing_objs_t> coalescing_candidates;
@@ -204,8 +205,7 @@ public:
   const cache_config_t &get_cache_config(addr_t addr) const;
   const decision_tree_config_t &get_decision_tree_config(addr_t addr) const;
   const crc32_hasher_config_t &get_crc32_hasher_config(addr_t addr) const;
-  // The interval the NF clears the vector at, if it does (vector_periodic_clear).
-  std::optional<time_ns_t> get_vector_periodic_clear_interval(addr_t addr) const;
+  std::optional<vector_periodic_clear_t> get_vector_periodic_clear(addr_t addr) const;
   bool is_dns_name(klee::ref<klee::Expr> expr) const;
 
   std::optional<map_coalescing_objs_t> get_map_coalescing_objs(addr_t obj) const;

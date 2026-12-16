@@ -340,7 +340,7 @@ private:
   void transpile_guarded_map_table_decl(const Tofino::GuardedMapTable *guarded_map_table);
   void transpile_vector_table_decl(const EP *ep, const Tofino::VectorTable *vector_table);
   void transpile_dchain_table_decl(const Tofino::DchainTable *dchain_table, time_ns_t expiration_time);
-  void transpile_vector_register_decl(const Tofino::VectorRegister *vector_register, time_ns_t periodic_clear_interval);
+  void transpile_vector_register_decl(const Tofino::VectorRegister *vector_register, const std::optional<vector_periodic_clear_t> &periodic_clear);
   void transpile_hh_table_decl(const Tofino::HHTable *hh_table, time_ns_t expiration_time);
   void transpile_fcfs_cs_decl(const Tofino::FCFSCachedSet *fcfs_cs, time_ns_t expiration_time);
   void transpile_fcfs_ct_decl(const Tofino::FCFSCachedTable *fcfs_ct, time_ns_t expiration_time);

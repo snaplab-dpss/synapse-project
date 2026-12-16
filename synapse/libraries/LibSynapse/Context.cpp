@@ -148,8 +148,9 @@ void Context::bdd_pre_processing_get_ds_configs(const BDD *bdd) {
       const addr_t addr         = expr_addr_to_obj_addr(obj);
       const vector_config_t cfg = get_vector_config_from_bdd(*bdd, addr);
       S().vector_configs[addr]  = cfg;
-      if (const std::optional<time_ns_t> interval = get_vector_periodic_clear_interval_from_bdd(*bdd, addr)) {
-        S().vector_periodic_clear_intervals[addr] = *interval;
+      if (const std::optional<vector_periodic_clear_t> clear = get_vector_periodic_clear_from_bdd(*bdd, addr)) {
+        assert_or_panic(clear->interval >= static_cast<time_ns_t>(MILLION), "Unsupported clearing interval: %ld ns", clear->interval);
+        S().vector_periodic_clears[addr] = *clear;
       }
       continue;
     }
@@ -555,9 +556,9 @@ const crc32_hasher_config_t &Context::get_crc32_hasher_config(addr_t addr) const
   return S().crc32_hasher_configs.at(addr);
 }
 
-std::optional<time_ns_t> Context::get_vector_periodic_clear_interval(addr_t addr) const {
-  auto found_it = S().vector_periodic_clear_intervals.find(addr);
-  if (found_it == S().vector_periodic_clear_intervals.end()) {
+std::optional<vector_periodic_clear_t> Context::get_vector_periodic_clear(addr_t addr) const {
+  auto found_it = S().vector_periodic_clears.find(addr);
+  if (found_it == S().vector_periodic_clears.end()) {
     return {};
   }
   return found_it->second;

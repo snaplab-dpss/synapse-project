@@ -583,6 +583,20 @@ bool BDDNode::is_symbol_used_in_subtree(const std::string &symbol) const {
   return used;
 }
 
+bool BDDNode::is_vector_written_in_subtree(addr_t vector) const {
+  bool written = false;
+  visit_nodes([&](const BDDNode *node) {
+    if (node->get_type() == BDDNodeType::Call) {
+      const Call *call_node = dynamic_cast<const Call *>(node);
+      const call_t &call    = call_node->get_call();
+      written |=
+          call.function_name == "vector_return" && call_node->is_vector_write() && expr_addr_to_obj_addr(call.args.at("vector").expr) == vector;
+    }
+    return written ? BDDNodeVisitAction::Stop : BDDNodeVisitAction::Continue;
+  });
+  return written;
+}
+
 bool BDDNode::reads_borrowed_value_still_to_be_written(klee::ref<klee::Expr> expr) const {
   const std::unordered_set<std::string> read = symbol_t::get_symbols_names(expr);
 

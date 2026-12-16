@@ -1061,6 +1061,28 @@ void ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_node) {
 
 static bool is_numeric_buffer_value(klee::ref<klee::Expr> expr);
 
+static bool vector_holds_numbers(const EP *ep, addr_t vector) {
+  bool writes_number = false;
+  bool writes_bytes  = false;
+  ep->get_bdd()->get_root()->visit_nodes([&](const BDDNode *node) {
+    if (node->get_type() == BDDNodeType::Call) {
+      const Call *call_node = dynamic_cast<const Call *>(node);
+      const call_t &call    = call_node->get_call();
+      if (call.function_name == "vector_return" && call_node->is_vector_write() &&
+          LibCore::expr_addr_to_obj_addr(call.args.at("vector").expr) == vector) {
+        const klee::ref<klee::Expr> written = call.args.at("value").in;
+        if (!is_constant(written)) {
+          (is_numeric_buffer_value(written) ? writes_number : writes_bytes) = true;
+        }
+      }
+    }
+    return BDDNodeVisitAction::Continue;
+  });
+  return writes_number && !writes_bytes;
+}
+
+static bool is_from_packet(klee::ref<klee::Expr> expr) { return LibCore::expr_reads_symbol(expr, "packet_chunks"); }
+
 // A paired entry's two fields are numbers on the switch. A field the NF computes (a time, a count)
 // is that number; one it copies from the packet is the packet's bytes read as one, so its bytes
 // in the NF's order are the number's reversed. Which one a field is shows in what the switch
@@ -2380,7 +2402,7 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   addr_t obj = node->get_obj();
 
   const Tofino::VectorRegister *vector_register = get_unique_tofino_ds_from_obj<Tofino::VectorRegister>(ep, obj);
-  transpile_vector_register_decl(vector_register, ep->get_ctx().get_vector_periodic_clear_interval(obj).value_or(0));
+  transpile_vector_register_decl(vector_register, ep->get_ctx().get_vector_periodic_clear(obj));
 
   return EPVisitor::Action::doChildren;
 }
@@ -2531,7 +2553,21 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
   const klee::ref<klee::Expr> value = node->get_value();
 
   const Tofino::VectorRegister *vector_register = get_unique_tofino_ds_from_obj<Tofino::VectorRegister>(ep, obj);
-  var_t value_var                               = alloc_var("value", value, {}, IS_BUFFER);
+
+  if (!vector_register->is_paired() && value->getWidth() <= 64 && vector_holds_numbers(ep, obj)) {
+    const code_t cell = create_unique_name(vector_register->id + "_cell");
+    coder.indent();
+    coder << "buffer_t " << cell << ";\n";
+    coder.indent();
+    coder << "state->" << vector_register->id << ".get(" << transpiler.transpile(index) << ", " << cell << ");\n";
+
+    const var_t number = alloc_var("value", value, {}, NO_OPTION);
+    coder.indent();
+    coder << Transpiler::type_from_expr(value) << " " << number.name << " = " << cell << ".get(0, " << value->getWidth() / 8 << ");\n";
+    return EPVisitor::Action::doChildren;
+  }
+
+  var_t value_var = alloc_var("value", value, {}, IS_BUFFER);
 
   coder.indent();
   coder << "buffer_t " << value_var.name << ";\n";
@@ -2637,6 +2673,26 @@ EPVisitor::Action ControllerSynthesizer::visit(const EP *ep, const EPNode *ep_no
     }
     coder.indent();
     coder << "state->" << vector_register->id << ".put(" << transpiler.transpile(index) << ", " << entry << ");\n";
+    return EPVisitor::Action::doChildren;
+  }
+
+  if (vector_register->values_sizes.size() > 1 && !is_from_packet(new_value) && !is_constant(new_value)) {
+    const code_t cell = create_unique_name(vector_register->id + "_value");
+    coder.indent();
+    coder << "buffer_t " << cell << "(" << size << ");\n";
+    const std::vector<klee::ref<klee::Expr>> bytes = bytes_in_expr(new_value, true);
+    bytes_t offset                                 = 0;
+    for (const bits_t register_size : vector_register->values_sizes) {
+      const bytes_t register_bytes = register_size / 8;
+      for (bytes_t i = 0; i < register_bytes; i++) {
+        // A number's lowest byte is the first in the NF's memory and the last on the switch.
+        coder.indent();
+        coder << cell << "[" << offset + register_bytes - 1 - i << "] = " << transpiler.transpile(bytes[offset + i]) << ";\n";
+      }
+      offset += register_bytes;
+    }
+    coder.indent();
+    coder << "state->" << vector_register->id << ".put(" << transpiler.transpile(index) << ", " << cell << ");\n";
     return EPVisitor::Action::doChildren;
   }
 
@@ -3756,11 +3812,11 @@ void ControllerSynthesizer::transpile_dchain_table_decl(const Tofino::DchainTabl
   state_member_init_list.push_back(member_init_list.dump());
 }
 
-void ControllerSynthesizer::transpile_vector_register_decl(const Tofino::VectorRegister *vector_register, time_ns_t periodic_clear_interval) {
+void ControllerSynthesizer::transpile_vector_register_decl(const Tofino::VectorRegister *vector_register,
+                                                           const std::optional<vector_periodic_clear_t> &periodic_clear) {
   coder_t &state_fields = get(MARKER_STATE_FIELDS);
 
-  const code_t name                          = assert_unique_name(vector_register->id);
-  const time_ms_t periodic_clear_interval_ms = periodic_clear_interval / MILLION;
+  const code_t name = assert_unique_name(vector_register->id);
 
   state_fields.indent();
   state_fields << "VectorRegister " << name << ";\n";
@@ -3776,8 +3832,8 @@ void ControllerSynthesizer::transpile_vector_register_decl(const Tofino::VectorR
     member_init_list << "\"" << gress() << reg.id << "\",";
   }
   member_init_list << "}";
-  if (periodic_clear_interval_ms > 0) {
-    member_init_list << ", " << periodic_clear_interval_ms << "LL";
+  if (periodic_clear) {
+    member_init_list << ", periodic_clear_t{" << periodic_clear->interval / MILLION << "LL, " << periodic_clear->position_in_clearing_order << "}";
   }
   member_init_list << ")";
 

@@ -17,6 +17,11 @@
 
 namespace sycon {
 
+struct periodic_clear_t {
+  time_ms_t interval;
+  size_t position_in_clearing_order;
+};
+
 // The NF clears every vector of an interval in the same packet (vector_periodic_clear is called on
 // each with the one `now`), so their intervals stay in lockstep: one thread per interval clears
 // all its registers in one transaction, which a thread per register, each with its own phase,
@@ -24,14 +29,14 @@ namespace sycon {
 class PeriodicClear {
 private:
   std::mutex mutex;
-  std::map<time_ms_t, std::vector<std::function<void()>>> clears_by_interval;
+  std::map<time_ms_t, std::map<size_t, std::function<void()>>> clears_by_interval; // each interval's in clearing order
 
   PeriodicClear() = default;
 
   void tick(time_ms_t interval) {
     const std::lock_guard<std::mutex> lock(mutex);
     cfg.begin_transaction();
-    for (const std::function<void()> &clear : clears_by_interval[interval]) {
+    for (const auto &[position, clear] : clears_by_interval[interval]) {
       clear();
     }
     cfg.commit_transaction();
@@ -43,10 +48,12 @@ public:
     return periodic_clear;
   }
 
-  void add(time_ms_t interval, std::function<void()> clear) {
+  void add(const periodic_clear_t &periodic_clear, std::function<void()> clear) {
     const std::lock_guard<std::mutex> lock(mutex);
-    std::vector<std::function<void()>> &clears = clears_by_interval[interval];
-    clears.push_back(std::move(clear));
+    const time_ms_t interval                        = periodic_clear.interval;
+    std::map<size_t, std::function<void()>> &clears = clears_by_interval[interval];
+    const bool is_new                               = clears.emplace(periodic_clear.position_in_clearing_order, std::move(clear)).second;
+    assert(is_new && "Two registers at one position of the clearing order");
     if (clears.size() > 1) {
       return;
     }
@@ -67,11 +74,10 @@ private:
   std::vector<Register> registers;
   size_t capacity;
   bits_t value_size;
-  const time_ms_t periodic_clear_interval;
 
 public:
-  VectorRegister(const std::string &_name, const std::vector<std::string> &register_names, time_ms_t _periodic_clear_interval = 0)
-      : SynapseDS(_name), capacity(0), value_size(0), periodic_clear_interval(_periodic_clear_interval) {
+  VectorRegister(const std::string &_name, const std::vector<std::string> &register_names, const std::optional<periodic_clear_t> &periodic_clear = {})
+      : SynapseDS(_name), capacity(0), value_size(0) {
     assert(!register_names.empty() && "Register names must not be empty");
 
     for (const std::string &name : register_names) {
@@ -84,8 +90,8 @@ public:
       assert(reg.get_capacity() == capacity);
     }
 
-    if (periodic_clear_interval > 0) {
-      PeriodicClear::instance().add(periodic_clear_interval, [this]() { clear(); });
+    if (periodic_clear) {
+      PeriodicClear::instance().add(*periodic_clear, [this]() { clear(); });
     }
   }
 

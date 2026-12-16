@@ -247,8 +247,8 @@ crc32_hasher_config_t get_crc32_hasher_config_from_bdd(const BDD &bdd, addr_t ha
   panic("Should have found crc32 hasher configuration");
 }
 
-std::optional<time_ns_t> get_vector_periodic_clear_interval_from_bdd(const BDD &bdd, addr_t vector_addr) {
-  std::optional<time_ns_t> interval;
+std::optional<vector_periodic_clear_t> get_vector_periodic_clear_from_bdd(const BDD &bdd, addr_t vector_addr) {
+  std::optional<vector_periodic_clear_t> clear;
 
   bdd.get_root()->visit_nodes([&](const BDDNode *node) {
     if (node->get_type() != BDDNodeType::Call) {
@@ -264,13 +264,15 @@ std::optional<time_ns_t> get_vector_periodic_clear_interval_from_bdd(const BDD &
       return BDDNodeVisitAction::Continue;
     }
 
-    const time_ns_t found = solver_toolbox.value_from_expr(call.args.at("interval").expr);
-    assert((!interval.has_value() || *interval == found) && "A vector cleared at two intervals");
-    interval = found;
+    const time_ns_t interval = solver_toolbox.value_from_expr(call.args.at("interval").expr);
+    const size_t position    = node->get_prev_functions({"vector_periodic_clear"}).size();
+    assert((!clear.has_value() || clear->interval == interval) && "A vector cleared at two intervals");
+    assert((!clear.has_value() || clear->position_in_clearing_order == position) && "A vector cleared at two points of the clearing order");
+    clear = vector_periodic_clear_t{interval, position};
     return BDDNodeVisitAction::Continue;
   });
 
-  return interval;
+  return clear;
 }
 
 bf_config_t get_bf_config_from_bdd(const BDD &bdd, addr_t bf_addr) {

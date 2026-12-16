@@ -21,6 +21,11 @@ struct map_config_t {
   bits_t key_size;
 };
 
+struct vector_periodic_clear_t {
+  time_ns_t interval;
+  size_t position_in_clearing_order;
+};
+
 struct vector_config_t {
   u64 capacity;
   bits_t elem_size;
@@ -84,8 +89,7 @@ map_config_t get_map_config_from_bdd(const BDD &bdd, addr_t map_addr);
 vector_config_t get_vector_config_from_bdd(const BDD &bdd, addr_t vector_addr);
 cms_config_t get_cms_config_from_bdd(const BDD &bdd, addr_t cms_addr);
 crc32_hasher_config_t get_crc32_hasher_config_from_bdd(const BDD &bdd, addr_t hasher_addr);
-// The interval a vector is cleared at (vector_periodic_clear), if the NF clears it.
-std::optional<time_ns_t> get_vector_periodic_clear_interval_from_bdd(const BDD &bdd, addr_t vector_addr);
+std::optional<vector_periodic_clear_t> get_vector_periodic_clear_from_bdd(const BDD &bdd, addr_t vector_addr);
 bf_config_t get_bf_config_from_bdd(const BDD &bdd, addr_t bf_addr);
 cht_config_t get_cht_config_from_bdd(const BDD &bdd, addr_t cht_addr);
 tb_config_t get_tb_config_from_bdd(const BDD &bdd, addr_t tb_addr);

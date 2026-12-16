@@ -1,4 +1,5 @@
 #include <LibSynapse/Modules/Tofino/SendToController.h>
+#include <LibSynapse/Modules/Tofino/VectorRegisterLookup.h>
 #include <LibSynapse/Modules/Tofino/VectorRegisterModify.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibSynapse/Visualizers/EPVisualizer.h>
@@ -17,6 +18,7 @@
 #include <LibSynapse/Modules/Controller/DataplaneGuardedMapTableLookup.h>
 #include <LibSynapse/Modules/Controller/DataplaneGuardedMapTableGuardCheck.h>
 #include <LibSynapse/Modules/Controller/DataplaneVectorTableLookup.h>
+#include <LibSynapse/Modules/Controller/DataplaneVectorRegisterLookup.h>
 #include <LibSynapse/Modules/Controller/DataplaneDchainTableIsIndexAllocated.h>
 #include <LibSynapse/Modules/Controller/DataplaneFCFSCachedTableRead.h>
 #include <LibSynapse/Modules/Controller/DataplaneFCFSCachedTableIsIndexAllocated.h>
@@ -144,6 +146,12 @@ bool has_min_max_not_computed_yet(const TNA &tna, const EPNode *leaf) {
     implemented_after.insert(module->get_node()->get_id());
   }
   return false;
+}
+
+bool is_cell_read_on_switch_and_written_by_controller(const Module *module, const BDDNode *controller_start) {
+  const VectorRegisterLookup *lookup = dynamic_cast<const VectorRegisterLookup *>(module);
+  // A cell the switch only compared never left it: there is no value to read again.
+  return lookup && !lookup->get_compared() && controller_start->is_vector_written_in_subtree(lookup->get_obj());
 }
 
 } // namespace
@@ -310,8 +318,9 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
       const Call *call_node           = dynamic_cast<const Call *>(prev.module->get_node());
       const Symbols generated_symbols = call_node->get_local_symbols();
       bool is_relevant_call           = false;
+      const bool is_stale_cell        = is_cell_read_on_switch_and_written_by_controller(prev.module, active_leaf.next);
       for (const symbol_t &symbol : generated_symbols.get()) {
-        if (relevant_symbols.has(symbol.name)) {
+        if (relevant_symbols.has(symbol.name) || (is_stale_cell && active_leaf.next->is_symbol_used_in_subtree(symbol.name))) {
           is_relevant_call = true;
           break;
         }
@@ -449,6 +458,21 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
         initial_controller_logic.extra_symbols.add(vector_table_lookup->get_node()->get_used_symbols());
         initial_controller_logic.controller_generated_symbols.add(dynamic_cast<const Call *>(vector_table_lookup->get_node())->get_local_symbols());
       }
+    } break;
+    case ModuleType::Tofino_VectorRegisterLookup: {
+      if (!is_cell_read_on_switch_and_written_by_controller(prev.module, active_leaf.next)) {
+        break;
+      }
+
+      const VectorRegisterLookup *vector_register_lookup = dynamic_cast<const VectorRegisterLookup *>(prev.module);
+
+      Controller::DataplaneVectorRegisterLookup *ctrl_vector_register_lookup = new Controller::DataplaneVectorRegisterLookup(
+          active_leaf.next, vector_register_lookup->get_obj(), vector_register_lookup->get_index(), vector_register_lookup->get_value());
+
+      EPNode *vector_register_lookup_ep_node = new EPNode(ctrl_vector_register_lookup);
+      initial_controller_logic.update(vector_register_lookup_ep_node);
+
+      initial_controller_logic.extra_symbols.add(vector_register_lookup->get_node()->get_used_symbols());
     } break;
     case ModuleType::Tofino_DchainTableLookup: {
       const DchainTableLookup *dchain_table_lookup = dynamic_cast<const DchainTableLookup *>(prev.module);
@@ -640,7 +664,6 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
     case ModuleType::Tofino_ParserReject:
     case ModuleType::Tofino_ModifyHeader:
     case ModuleType::Tofino_ChecksumUpdate:
-    case ModuleType::Tofino_VectorRegisterLookup:
     case ModuleType::Tofino_VectorRegisterUpdate:
     case ModuleType::Tofino_VectorRegisterModify:
     case ModuleType::Tofino_VectorRegisterSplitReadWrite:
