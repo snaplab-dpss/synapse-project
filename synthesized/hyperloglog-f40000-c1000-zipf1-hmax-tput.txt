@@ -14,11 +14,11 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,2'250'000'000,41,-12,-1'072'192,0>
+  Score: <0,2'250'000'000,44,-12,-1'072'192,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
-  BDD Progress: 41 / 41
+  BDD Progress: 44 / 44
   Stages: 12
   Memory Usage: 1072192 bits
 
@@ -28,105 +28,108 @@ Stateful Implementations:
   1249835474944: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       1 seconds
-  Steps:              41
+  Elapsed time:       2 seconds
+  Steps:              44
   Backtracks:         0
-  Search space size:  155
-  Unfinished EPs:     114
+  Search space size:  169
+  Unfinished EPs:     125
   Finished EPs:       1
-  Avg BDD size:       41
+  Avg BDD size:       44
   Branching factor:   2
-  Design space:       10^22
+  Design space:       10^24
   Avg children per node:
-    Node 73: 0
-    Node 60: 0
-    Node 38: 2
-    Node 25: 3
     Node 76: 0
-    Node 72: 0
     Node 63: 0
-    Node 59: 0
     Node 41: 2
-    Node 37: 4
-    Node 28: 2
-    Node 24: 4
+    Node 28: 3
     Node 79: 0
     Node 75: 0
-    Node 71: 0
     Node 66: 0
     Node 62: 0
-    Node 58: 0
     Node 44: 2
     Node 40: 4
-    Node 36: 4
-    Node 31: 3
+    Node 31: 2
     Node 27: 4
-    Node 23: 4
-    Node 85: 0
-    Node 26: 4
-    Node 83: 4
-    Node 50: 0
-    Node 15: 4
+    Node 82: 0
+    Node 78: 0
     Node 74: 0
-    Node 84: 0
-    Node 82: 5
-    Node 49: 0
-    Node 14: 6
-    Node 48: 0
-    Node 13: 5
-    Node 47: 0
-    Node 12: 5
-    Node 3: 2
+    Node 69: 0
+    Node 65: 0
+    Node 61: 0
+    Node 47: 2
+    Node 43: 4
+    Node 39: 4
+    Node 34: 3
+    Node 30: 4
+    Node 26: 4
+    Node 81: 0
+    Node 77: 0
+    Node 73: 0
+    Node 88: 0
+    Node 29: 4
+    Node 86: 4
+    Node 53: 0
+    Node 18: 4
+    Node 87: 0
+    Node 85: 5
     Node 52: 0
-    Node 81: 2
-    Node 22: 4
+    Node 17: 6
+    Node 51: 0
+    Node 16: 5
+    Node 50: 0
+    Node 15: 5
+    Node 49: 0
+    Node 14: 0
+    Node 19: 3
+    Node 48: 0
+    Node 3: 3
     Node 4: 3
     Node 5: 3
     Node 64: 0
-    Node 51: 0
-    Node 80: 3
-    Node 21: 4
-    Node 6: 4
-    Node 65: 0
-    Node 16: 3
-    Node 45: 0
+    Node 83: 3
+    Node 24: 4
+    Node 6: 3
+    Node 84: 2
+    Node 25: 4
     Node 7: 3
-    Node 17: 5
-    Node 46: 0
-    Node 8: 6
+    Node 8: 3
     Node 67: 0
-    Node 9: 0
+    Node 9: 4
     Node 68: 0
-    Node 10: 0
-    Node 69: 0
-    Node 11: 0
+    Node 10: 3
+    Node 11: 7
     Node 70: 0
-    Node 18: 5
-    Node 77: 0
-    Node 53: 0
-    Node 19: 0
-    Node 78: 0
-    Node 32: 0
+    Node 12: 0
+    Node 71: 0
+    Node 13: 0
+    Node 72: 0
     Node 54: 0
-    Node 20: 4
-    Node 33: 5
+    Node 20: 8
     Node 55: 0
-    Node 29: 4
-    Node 34: 4
-    Node 42: 4
+    Node 21: 5
+    Node 80: 0
     Node 56: 0
-    Node 30: 4
-    Node 35: 4
-    Node 39: 4
-    Node 43: 4
+    Node 22: 0
+    Node 35: 0
     Node 57: 0
-    Node 61: 0
+    Node 23: 4
+    Node 36: 5
+    Node 58: 0
+    Node 32: 4
+    Node 37: 4
+    Node 45: 4
+    Node 59: 0
+    Node 33: 4
+    Node 38: 4
+    Node 42: 4
+    Node 46: 4
+    Node 60: 0
 
 Global Stats:
-  Num phase 1 speculations: 4'090 (100%)
-  Num phase 2 speculations: 24 (0.586797%)
-  Num speculated modules:   68'897
-  Num EPs generated:        155
+  Num phase 1 speculations: 6'610 (100%)
+  Num phase 2 speculations: 61 (0.922844%)
+  Num speculated modules:   118'888
+  Num EPs generated:        169
 
 Switch placement:
 
@@ -140,7 +143,7 @@ Logical IDs: 2/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 10/128 B (7.8125%)
-Objs: [hash_6,ingress_port_to_nf_dev]
+Objs: [hash_9,ingress_port_to_nf_dev]
 -------------------------------------
 -------------------------------------
 Stage 1
@@ -195,7 +198,7 @@ Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
-Objs: [compute_op_sub_82]
+Objs: [compute_op_sub_85]
 -------------------------------------
 -------------------------------------
 Stage 6
@@ -217,7 +220,7 @@ Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
-Objs: [compute_op_add_83]
+Objs: [compute_op_add_86]
 -------------------------------------
 -------------------------------------
 Stage 8
@@ -228,7 +231,7 @@ Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
 Exact Match Crossbar: 1/128 B (0.78125%)
-Objs: [divide_16]
+Objs: [divide_19]
 -------------------------------------
 -------------------------------------
 Stage 9
@@ -239,7 +242,7 @@ Logical IDs: 7/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_31,compute_forward_44,compute_rewrite_30,compute_rewrite_43,vector_register_1251982962688_0]
+Objs: [compute_forward_34,compute_forward_47,compute_rewrite_33,compute_rewrite_46,vector_register_1251982962688_0]
 -------------------------------------
 -------------------------------------
 Stage 10
@@ -250,7 +253,7 @@ Logical IDs: 7/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_25,compute_forward_28,compute_forward_38,compute_forward_41,compute_rewrite_27,compute_rewrite_40,ln_5c875c9c_0]
+Objs: [compute_forward_28,compute_forward_31,compute_forward_41,compute_forward_44,compute_rewrite_30,compute_rewrite_43,ln_5c875c9c_0]
 -------------------------------------
 -------------------------------------
 Stage 11
@@ -261,7 +264,7 @@ Logical IDs: 2/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
-Objs: [compute_rewrite_24,compute_rewrite_37]
+Objs: [compute_rewrite_27,compute_rewrite_40]
 -------------------------------------
 ==========================================================
 ========================================================

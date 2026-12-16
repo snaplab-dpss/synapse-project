@@ -508,7 +508,7 @@ control Ingress(
                   meta.regexec_vector_register_1249835474944_0_read_1425_index0 = (bit<32>)(hdr.hdr1.data4[31:24]);
                   fwd_op = fwd_op_t.FORWARD_TO_CPU;
                   regexec_vector_register_1249835474944_0_read_1425();
-                  // EP node  1762:SendToController
+                  // EP node  1763:SendToController
                   // BDD node 161:vector_return
                   build_cpu_hdr(0);
                   hdr.cpu.time = meta.time;
@@ -521,9 +521,9 @@ control Ingress(
                   // BDD node 184:vector_borrow
                   meta.to_egress = 1;
                   regexec_vector_register_1252519837696_0_read_1504();
-                  // EP node  1889:Ignore
+                  // EP node  1893:Ignore
                   // BDD node 185:vector_return
-                  // EP node  2034:SendToEgress
+                  // EP node  2042:SendToEgress
                   // BDD node 186:packet_return_chunk
                   hdr.recirc.setValid();
                   hdr.egress_state.setValid();
@@ -537,14 +537,14 @@ control Ingress(
             } else {
               // EP node  45:Else
               // BDD node 147:if
-              // EP node  3090:ParserReject
+              // EP node  3125:ParserReject
               // BDD node 194:DROP
             }
           }
         } else {
           // EP node  7:Else
           // BDD node 145:if
-          // EP node  2879:ParserReject
+          // EP node  2909:ParserReject
           // BDD node 196:DROP
         }
       }
@@ -649,19 +649,19 @@ control Egress(
 
   apply {
     if (hdr.egress_state.code_path == 0) {
-      // EP node  2396:If
+      // EP node  2414:If
       // BDD node 189:if
       if ((hdr.egress_state.e32_0[15:0]) != (hdr.egress_state.e16_0)){
-        // EP node  2397:Then
+        // EP node  2415:Then
         // BDD node 189:if
-        // EP node  2476:Forward
+        // EP node  2496:Forward
         // BDD node 190:FORWARD
         hdr.recirc.setInvalid();
         hdr.egress_state.setInvalid();
       } else {
-        // EP node  2398:Else
+        // EP node  2416:Else
         // BDD node 189:if
-        // EP node  2797:Drop
+        // EP node  2825:Drop
         // BDD node 191:DROP
         ig_intr_dprs_md.drop_ctl = 1;
       }

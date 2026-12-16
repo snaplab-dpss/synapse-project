@@ -72,6 +72,9 @@ FLOW_FEATURES = [
     (16, "ig_md.pkt_length_power_sum", 80),
 ]
 
+# A packet may go through the controller, which on the model can take seconds to answer (3.1 s measured).
+RX_TIMEOUT_SEC = 10
+
 
 @dataclass(frozen=True)
 class PacketFields:
@@ -283,7 +286,7 @@ def classify(ports: Ports, port: int, pkt: Packet) -> int:
     """Sends `pkt`; it must come back on `port`, untouched but for the class. Returns the class.
     The destination MAC is not looked at: the expert uses it as scratch space."""
     ports.send(port, pkt)
-    received = ports.collect(settle=0)
+    received = ports.collect(timeout=RX_TIMEOUT_SEC, settle=0)
     if len(received) != 1 or received[0].port != port:
         raise TestFailure(f"expected one packet back on port {port}, got {[(r.port, pkt_to_string(r.pkt)) for r in received]}")
     got = received[0].pkt

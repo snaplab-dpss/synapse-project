@@ -611,13 +611,14 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
         u32 rotated_59 = libnf::rotate_left((unrolled_83) + (unrolled_84), 16);
         // EP node  532672
         // BDD node 88:vector_borrow(vector:(w64 1247687987200), index:(w32 0), val_out:(w64 1649854644224)[ -> (w64 1239634935808)])
-        buffer_t value_0;
-        state->vector_register_1247687987200.get(0, value_0);
+        buffer_t vector_register_1247687987200_cell_0;
+        state->vector_register_1247687987200.get(0, vector_register_1247687987200_cell_0);
+        u32 value_0 = vector_register_1247687987200_cell_0.get(0, 4);
         // EP node  534937
         // BDD node 89:vector_return(vector:(w64 1247687987200), index:(w32 0), value:(w64 1239634935808)[(ReadLSB w32 (w32 0) vector_data__88)])
         // EP node  536753
         // BDD node 333:op_sub(a:(ReadLSB w32 (w32 2) next_time), b:(ReadLSB w32 (w32 0) vector_data__88))
-        u32 unrolled_85 = ((now>>16) & 0xffffffffull) - ((u32)value_0.get(0, 4));
+        u32 unrolled_85 = ((now>>16) & 0xffffffffull) - (value_0);
         // EP node  538573
         // BDD node 334:op_lshr(a:(ReadLSB w32 (w32 0) unrolled__102), b:(w32 12))
         u32 unrolled_86 = (unrolled_85) >> (12);

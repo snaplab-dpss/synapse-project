@@ -5,10 +5,14 @@
 # HyperLogLog (Princeton, byproduct of BeauCoup) is a monitoring / approximate
 # distinct-counting program. Every one of its match-action tables is populated
 # with `const entries` baked into the P4 program, so - unlike a KVS controller -
-# there is nothing for the control plane to install at runtime. The controller's
-# only job is to bring up the front-panel ports so the datapath links up, exactly
-# like tofino/experts/switcharoo/switcharoo.py. Once the ports are configured this script
-# exits; the port configuration persists inside bf_switchd.
+# there is nothing for the control plane to install at runtime. Without arguments
+# the controller brings up the front-panel ports so the datapath links up, exactly
+# like tofino/experts/switcharoo/switcharoo.py, and exits; the port configuration
+# persists inside bf_switchd. With --clear-every it stays, starting a new count
+# every interval (ours: upstream counts since the program was loaded).
+
+import argparse
+import time
 
 import bfrt_grpc.client as gc
 
@@ -18,6 +22,11 @@ P4_PROGRAM_NAME = "hyperloglog"
 DEFAULT_PORT_SPEED = 100
 
 FRONT_PANEL_PORTS = [p for p in range(1, 33)]
+
+# The estimators last: an estimator already cleared is raised again by the next packets and counted
+# into the other two, which would lose that count if they were cleared after it.
+REGISTERS_IN_CLEARING_ORDER = ["reg_accumulator", "reg_nonzero_estimators_count", "reg_estimators_maxzeros"]
+ALL_PIPES = 0xFFFF
 
 
 class Ports:
@@ -126,10 +135,30 @@ class Ports:
         self.add_ports([(front_panel_port, speed)])
 
 
+def clear_registers_every(bfrt_info, interval):
+    registers = [bfrt_info.table_get("SwitchIngress.hyperloglog.{}".format(name)) for name in REGISTERS_IN_CLEARING_ORDER]
+    target = gc.Target(device_id=0, pipe_id=ALL_PIPES)
+
+    print("Clearing the registers every {} s".format(interval), flush=True)
+    next_clear = time.monotonic() + interval
+    while True:
+        time.sleep(max(0, next_clear - time.monotonic()))
+        for register in registers:
+            register.entry_del(target)
+        next_clear += interval
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--clear-every", type=float, metavar="SECONDS", help="keep running, clearing the registers every interval (the ports must be up already)")
+    args = parser.parse_args()
+
     grpc_client = gc.ClientInterface("{}:{}".format(GRPC_SERVER_IP, GRPC_SERVER_PORT), 0, 0)
     grpc_client.bind_pipeline_config(P4_PROGRAM_NAME)
     bfrt_info = grpc_client.bfrt_info_get(P4_PROGRAM_NAME)
+
+    if args.clear_every:
+        clear_registers_every(bfrt_info, args.clear_every)
 
     ports = Ports(bfrt_info)
 

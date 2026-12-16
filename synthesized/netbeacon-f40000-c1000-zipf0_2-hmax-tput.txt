@@ -47,15 +47,15 @@ Stateful Implementations:
   1252251402240: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       322 seconds
-  Steps:              253
-  Backtracks:         5
-  Search space size:  1'311
-  Unfinished EPs:     1'058
+  Elapsed time:       223 seconds
+  Steps:              252
+  Backtracks:         3
+  Search space size:  1'286
+  Unfinished EPs:     1'034
   Finished EPs:       1
   Avg BDD size:       239
   Branching factor:   4
-  Design space:       10^137
+  Design space:       10^136
   Avg children per node:
     Node 234: 2
     Node 233: 3
@@ -77,7 +77,7 @@ Search Metadata:
     Node 222: 2
     Node 215: 3
     Node 208: 3
-    Node 201: 11
+    Node 201: 10
     Node 194: 2
     Node 238: 3
     Node 270: 3
@@ -92,7 +92,7 @@ Search Metadata:
     Node 267: 3
     Node 213: 3
     Node 206: 2
-    Node 199: 12
+    Node 199: 11
     Node 192: 3
     Node 185: 3
     Node 236: 4
@@ -119,11 +119,11 @@ Search Metadata:
     Node 265: 4
     Node 212: 3
     Node 260: 3
-    Node 258: 14
+    Node 258: 13
     Node 189: 3
     Node 182: 2
     Node 131: 0
-    Node 84: 4
+    Node 84: 3
     Node 219: 6
     Node 262: 4
     Node 204: 3
@@ -131,14 +131,14 @@ Search Metadata:
     Node 255: 3
     Node 181: 3
     Node 130: 0
-    Node 83: 4
+    Node 83: 3
     Node 211: 4
     Node 259: 4
-    Node 196: 15
+    Node 196: 14
     Node 254: 3
     Node 252: 3
     Node 129: 0
-    Node 82: 4
+    Node 82: 3
     Node 203: 4
     Node 256: 15
     Node 188: 4
@@ -153,11 +153,11 @@ Search Metadata:
     Node 187: 4
     Node 250: 4
     Node 126: 0
-    Node 79: 4
+    Node 79: 2.5
     Node 179: 4
     Node 125: 0
     Node 78: 5
-    Node 178: 3
+    Node 178: 2
     Node 124: 0
     Node 77: 10
     Node 177: 3
@@ -194,7 +194,7 @@ Search Metadata:
     Node 159: 24
     Node 32: 3
     Node 41: 4
-    Node 168: 9
+    Node 168: 8
     Node 244: 3
     Node 117: 0
     Node 40: 4
@@ -208,7 +208,7 @@ Search Metadata:
     Node 115: 0
     Node 97: 3
     Node 38: 5
-    Node 165: 10
+    Node 165: 9
     Node 241: 4
     Node 114: 0
     Node 94: 3
@@ -258,7 +258,7 @@ Search Metadata:
     Node 148: 2
     Node 155: 4
     Node 53: 4
-    Node 61: 2
+    Node 61: 4
     Node 100: 16
     Node 108: 2
     Node 149: 4
@@ -293,16 +293,16 @@ Search Metadata:
     Node 248: 8
     Node 68: 4
     Node 69: 3
-    Node 70: 18
+    Node 70: 4
     Node 71: 9
     Node 72: 14
     Node 73: 8
 
 Global Stats:
-  Num phase 1 speculations: 899'160 (100%)
-  Num phase 2 speculations: 2'641 (0.293719%)
-  Num speculated modules:   16'554'807
-  Num EPs generated:        1'311
+  Num phase 1 speculations: 643'597 (100%)
+  Num phase 2 speculations: 2'370 (0.368243%)
+  Num speculated modules:   10'886'064
+  Num EPs generated:        1'286
 
 Switch placement:
 
@@ -342,47 +342,47 @@ Objs: [decision_trees_1240440242176_feature_0,decision_trees_1240440242176_featu
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 655'360/1'310'720 B (50%)
-TCAM: 4'340/67'584 B (6.42164%)
-MapRAM: 655'360/786'432 B (83.3333%)
-Logical IDs: 16/16
+SRAM: 0/1'310'720 B (0%)
+TCAM: 5'518/67'584 B (8.16465%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 7/16
 Hash Dist Units: 0/6
-Stateful ALUs: 4/4
-Exact Match Crossbar: 40/128 B (31.25%)
-Objs: [compute_op_lshr_246,compute_op_lshr_248_a,decision_trees_1240440242176_feature_3,decision_trees_1240708677632_tree,vector_register_1246882680832_0,vector_register_1247956430848_0,vector_register_1249298608128_0,vector_register_1250372345856_0]
+Stateful ALUs: 0/4
+Exact Match Crossbar: 32/128 B (25%)
+Objs: [compute_op_lshr_246,compute_op_lshr_248_a,decision_trees_1240440242176_feature_3,decision_trees_1240440242176_feature_4,decision_trees_1240440242176_feature_5,decision_trees_1240440242176_feature_6,decision_trees_1240708677632_tree]
 -------------------------------------
 -------------------------------------
 Stage 4
-SRAM: 425'984/1'310'720 B (32.5%)
-TCAM: 1'178/67'584 B (1.74302%)
-MapRAM: 425'984/786'432 B (54.1667%)
-Logical IDs: 15/16
+SRAM: 786'432/1'310'720 B (60%)
+TCAM: 14'900/67'584 B (22.0466%)
+MapRAM: 786'432/786'432 B (100%)
+Logical IDs: 16/16
 Hash Dist Units: 0/6
-Stateful ALUs: 2/4
-Exact Match Crossbar: 16/128 B (12.5%)
-Objs: [compute_forward_106,compute_forward_158,compute_forward_59,compute_op_lshr_248,compute_recirculate_148,compute_rewrite_156,decision_trees_1240440242176_feature_4,decision_trees_1240440242176_feature_5,decision_trees_1240440242176_feature_6,vector_register_1247419555840_0,vector_register_1251446091776_0]
+Stateful ALUs: 4/4
+Exact Match Crossbar: 53/128 B (41.4062%)
+Objs: [compute_forward_106,compute_forward_59,compute_op_lshr_248,decision_trees_1240440242176_tree,vector_register_1246882680832_0,vector_register_1247419555840_0,vector_register_1250372345856_0,vector_register_1251446091776_0]
 -------------------------------------
 -------------------------------------
 Stage 5
-SRAM: 229'376/1'310'720 B (17.5%)
-TCAM: 14'900/67'584 B (22.0466%)
-MapRAM: 229'376/786'432 B (29.1667%)
-Logical IDs: 10/16
+SRAM: 524'288/1'310'720 B (40%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 524'288/786'432 B (66.6667%)
+Logical IDs: 16/16
 Hash Dist Units: 0/6
-Stateful ALUs: 2/4
-Exact Match Crossbar: 45/128 B (35.1562%)
-Objs: [compute_forward_239,compute_op_add_250,compute_rewrite_237,decision_trees_1240440242176_tree,vector_register_1252251402240_0,vector_register_1252788273152_0]
+Stateful ALUs: 4/4
+Exact Match Crossbar: 16/128 B (12.5%)
+Objs: [compute_forward_158,compute_forward_239,compute_rewrite_156,compute_rewrite_237,vector_register_1247956430848_0,vector_register_1249298608128_0,vector_register_1252251402240_0,vector_register_1252788273152_0]
 -------------------------------------
 -------------------------------------
 Stage 6
 SRAM: 2'136/1'310'720 B (0.162964%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 4/16
+Logical IDs: 6/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [approximate_square_912334e5_0,compute_recirculate_61,compute_rewrite_104,compute_rewrite_57]
+Objs: [approximate_square_912334e5_0,compute_op_add_250,compute_recirculate_148,compute_recirculate_79,compute_rewrite_104,compute_rewrite_57]
 -------------------------------------
 -------------------------------------
 Stage 7

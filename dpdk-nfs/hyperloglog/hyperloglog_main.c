@@ -24,10 +24,20 @@ bool nf_init(void) {
   return state != NULL;
 }
 
+static void start_interval_if_elapsed(time_ns_t now) {
+  time_ns_t interval = config.interval * 1000; // us to ns
+  // The estimators last: where packets keep arriving between the clears, an estimator already
+  // cleared is raised again and counted into the other two.
+  vector_periodic_clear(state->accumulator, now, interval);
+  vector_periodic_clear(state->nonzero_count, now, interval);
+  vector_periodic_clear(state->estimators, now, interval);
+}
+
 int nf_process(uint16_t device, uint8_t **buffer, uint16_t packet_length, time_ns_t now, struct rte_mbuf *mbuf) {
   (void)packet_length;
-  (void)now;
   (void)mbuf;
+
+  start_interval_if_elapsed(now);
 
   struct rte_ether_hdr *ether_header = nf_then_get_ether_header(buffer);
 

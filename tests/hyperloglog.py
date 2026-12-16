@@ -6,6 +6,10 @@ Reference: dpdk-nfs/hyperloglog/hyperloglog_main.c with config.c: 64 estimators,
 so rank_mask = 2^20 - 1, offset = 64 << 20, magnify = 3046596202, lc_threshold = 160,
 lc_offset = 266 (= 64 ln 64). Every device (ports 3..32) shares the same state.
 
+The count starts afresh every second. The NF does it between two packets; a switch clears its
+registers one by one, so a packet that falls inside a clear may leave the count off. This test sends
+nothing while a clear is due, and holds every estimate in between to the NF's.
+
 Per IPv4 packet (anything else is dropped):
   hash  = hash of the 8 bytes {src ip, dst ip}
   rank  = 1-based index of the lowest set bit of (hash & rank_mask), 0 if none
@@ -41,6 +45,8 @@ pipe, not across the whole switch.
 import math
 import zlib
 
+from time import monotonic, sleep
+
 from util import *
 
 NUM_ESTIMATORS = 64
@@ -62,6 +68,13 @@ MATH_UNIT_TOLERANCE = 0.15  # relative, outside the deep linear-counting regime
 # the LC correction and the other does not. Require an exact match only well inside the LC regime;
 # closer to and above the threshold, allow the MathUnit tolerance.
 EXACT_BELOW = 130
+INTERVAL_SEC = 1
+# When no clear is due, counted from one: the next comes after the interval and the time a clear takes,
+# which on the model is 1.15 to 1.45 s in all.
+NO_CLEAR_FROM_SEC = 1.5 * INTERVAL_SEC
+NO_CLEAR_UNTIL_SEC = 1.95 * INTERVAL_SEC
+# Short, to fit as many packets as possible in an interval.
+SETTLE_TIME_SEC = 0.005
 
 
 def switch_hash(src_ip: str, dst_ip: str) -> int:
@@ -127,26 +140,58 @@ def first_pipe_ports() -> list[int]:
     return [p for p in nf_ports() if pipe_of(p) == 0]
 
 
-def run_flow(ports: Ports, models: dict, port: int, flow: Flow, timeout: float = DEFAULT_RX_TIMEOUT) -> int:
-    model = models.setdefault(pipe_of(port), HLL())  # one HLL model per pipe
-    pkt = build_packet(flow=flow)
+def send_one(ports: Ports, port: int, pkt: Packet) -> int:
+    """Sends a packet, which must come back on its port; returns the estimate it carries."""
     ports.send(port, pkt)
-    received = ports.collect(timeout)
+    received = ports.collect(settle=SETTLE_TIME_SEC)
     if len(received) != 1 or received[0].port != port:
         raise TestFailure(f"expected one packet back on port {port}, got {[(r.port, pkt_to_string(r.pkt)) for r in received]}")
-    estimate = check_output(pkt, received[0].pkt)
-    expected, exact = model.process(flow.src_addr, flow.dst_addr)
-    where = f"{flow} on port {port} (pipe {pipe_of(port)})"
-    if exact and expected < EXACT_BELOW:
-        if estimate != expected:
-            raise TestFailure(f"{where}: estimate {estimate}, model says {expected} (nonzero={model.nonzero})")
-    elif abs(estimate - expected) > MATH_UNIT_TOLERANCE * expected:
-        raise TestFailure(f"{where}: estimate {estimate}, model says {expected} (+-{MATH_UNIT_TOLERANCE:.0%})")
-    return estimate
+    return check_output(pkt, received[0].pkt)
+
+
+class Interval:
+    """A counting interval, from just after a clear nothing was sent through until just before the next."""
+
+    def __init__(self, ports: Ports, port: int):
+        self.ports = ports
+        self.port = port
+        self.model = HLL()
+
+        flow, other = build_flow(), build_flow()
+        while switch_hash(flow.src_addr, flow.dst_addr) >> 26 == switch_hash(other.src_addr, other.dst_addr) >> 26:
+            other = build_flow()
+
+        give_up = monotonic() + 5 * INTERVAL_SEC
+        estimate = 0
+        while estimate < 2:
+            if monotonic() > give_up:
+                raise TestFailure("two flows never made a count of two")
+            send_one(ports, port, build_packet(flow=other))
+            estimate = send_one(ports, port, build_packet(flow=flow))
+        while estimate >= 2:
+            if monotonic() > give_up:
+                raise TestFailure("the count never started afresh")
+            estimate = send_one(ports, port, build_packet(flow=flow))
+        cleared = monotonic()
+
+        sleep(NO_CLEAR_FROM_SEC)
+        self.end = cleared + NO_CLEAR_UNTIL_SEC
+
+    def is_over(self) -> bool:
+        return monotonic() > self.end
+
+    def check(self, pkt: Packet) -> None:
+        estimate = send_one(self.ports, self.port, pkt)
+        expected, exact = self.model.process(pkt[IP].src, pkt[IP].dst)
+        where = f"{pkt_to_string(pkt)} on port {self.port}"
+        if exact and expected < EXACT_BELOW:
+            if estimate != expected:
+                raise TestFailure(f"{where}: estimate {estimate}, model says {expected} (nonzero={self.model.nonzero})")
+        elif abs(estimate - expected) > MATH_UNIT_TOLERANCE * expected:
+            raise TestFailure(f"{where}: estimate {estimate}, model says {expected} (+-{MATH_UNIT_TOLERANCE:.0%})")
 
 
 def test(ports: Ports) -> None:
-    models: dict = {}
     port = first_pipe_ports()[0]
 
     step("non-IPv4 frames are dropped")
@@ -154,56 +199,35 @@ def test(ports: Ports) -> None:
     expect_no_packet(ports)
 
     step("first packet on a fresh switch: estimate 1 (restart the testbed with --up if the state is not fresh)")
-    flows = [build_flow() for _ in range(40)]
-    run_flow(ports, models, port, flows[0])
+    estimate = send_one(ports, port, build_packet(flow=build_flow()))
+    if estimate != 1:
+        raise TestFailure(f"first packet: estimate {estimate}, expected 1")
 
-    # In the linear-counting regime the estimate depends only on how many estimators are hit, so the
-    # switch's hash (and its byte order) is only observed here through collisions among these flows;
-    # the 300-flow step below is the real check of it.
-    step("40 distinct flows on pipe 0: every estimate matches the model exactly")
-    for flow in flows[1:]:
-        run_flow(ports, models, port, flow)
-    print(f"    pipe 0: nonzero estimators = {models[0].nonzero}, estimate = {LC_OFFSET - int(math.log(NUM_ESTIMATORS - models[0].nonzero) * NUM_ESTIMATORS)}")
-
-    step("repeating the same flows changes nothing")
-    for _ in flows:
-        run_flow(ports, models, port, flows[0])
+    step("repeating a flow changes nothing")
+    interval = Interval(ports, port)
+    flow = build_flow()
+    for _ in range(5):
+        interval.check(build_packet(flow=flow))
 
     step("IPv4 packets that are not TCP/UDP are counted too")
-    icmp = build_icmp_packet(flow=build_flow())
-    ports.send(port, icmp)
-    received = ports.collect()
-    if len(received) != 1 or received[0].port != port:
-        raise TestFailure(f"expected the ICMP packet back on port {port}, got {[(r.port, pkt_to_string(r.pkt)) for r in received]}")
-    estimate = check_output(icmp, received[0].pkt)
-    expected, exact = models[0].process(icmp[IP].src, icmp[IP].dst)
-    if exact and estimate != expected:
-        raise TestFailure(f"icmp: estimate {estimate}, model says {expected}")
+    interval = Interval(ports, port)
+    interval.check(build_packet(flow=flow))
+    interval.check(build_icmp_packet(flow=build_flow()))
+    interval.check(build_packet(flow=build_flow()))
 
-    step(f"300 more distinct flows on pipe 0: bit-exact vs the model while the estimate is below {EXACT_BELOW} (deep linear-counting regime)")
-    exact_checked = 0
-    approx_checked = 0
-    for _ in range(300):
-        flow = build_flow()
-        pkt = build_packet(flow=flow)
-        ports.send(port, pkt)
-        received = ports.collect()
-        if len(received) != 1 or received[0].port != port:
-            raise TestFailure(f"expected one packet back on port {port}, got {[(r.port, pkt_to_string(r.pkt)) for r in received]}")
-        estimate = check_output(pkt, received[0].pkt)
-        expected, exact = models[0].process(flow.src_addr, flow.dst_addr)
-        if exact and expected < EXACT_BELOW and estimate < EXACT_BELOW:
-            # Deep linear-counting regime: exact fixed-point match with the reference algorithm.
-            if estimate != expected:
-                raise TestFailure(f"{flow}: estimate {estimate}, model says {expected} (nonzero={models[0].nonzero})")
-            exact_checked += 1
-        else:
-            # Near/above the LC threshold the approximate MathUnit divide and the LC-vs-raw crossover
-            # make the two disagree by a step; only require the estimate to stay a plausible cardinality.
-            approx_checked += 1
-            if estimate < 1:
-                raise TestFailure(f"{flow}: implausible estimate {estimate} (model says {expected})")
-    print(f"    {exact_checked} flows bit-exact in the deep-LC regime; {approx_checked} near/above the threshold (approximate); final model estimate {expected}, switch {estimate}")
+    # In the linear-counting regime the estimate depends only on how many estimators are hit, so the
+    # switch's hash (and its byte order) is only observed here through collisions among the flows.
+    step("300 distinct flows: in every interval, every estimate is that of the flows since it started")
+    checked = 0
+    longest = 0
+    while checked < 300:
+        interval = Interval(ports, port)
+        before = checked
+        while not interval.is_over():
+            interval.check(build_packet(flow=build_flow()))
+            checked += 1
+        longest = max(longest, checked - before)
+    print(f"    {checked} flows checked, at most {longest} in an interval")
 
     # Done last, since it touches other ports/pipes and so may advance pipe 0's state without the
     # model seeing it. Tofino registers are per-pipe and the front-panel -> pipe map is not a simple

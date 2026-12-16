@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
+from .commands.remote import RemoteCommand
 from .remote import RemoteHost
 from .switch import SwitchBase
 
@@ -41,6 +42,7 @@ class HyperLogLogController:
         self.repo = Path(repo)
         self.sde = Path(sde)
         self.app_name = APP_NAME
+        self.clearing_cmd: Optional[RemoteCommand] = None
 
         sde_install = f"{self.sde}/install"
         python_path: Optional[str] = None
@@ -70,15 +72,33 @@ class HyperLogLogController:
             ]
         )
 
-    def setup(self) -> None:
-        target_dir = self.repo / "tofino" / "experts" / self.app_name
+        self.target_dir = self.repo / "tofino" / "experts" / self.app_name
 
+    def setup(self) -> None:
         cmd = f"{self.env_vars} ./{self.app_name}.py"
 
-        command = self.host.run_command(cmd, dir=target_dir)
+        command = self.host.run_command(cmd, dir=self.target_dir)
         command.watch()
         code = command.recv_exit_status()
 
         if code != 0:
             self.host.crash(f"{self.app_name} controller exited with code != 0.")
             exit(1)
+
+    def launch_clearing(self, interval_sec: float) -> None:
+        self._kill_clearing()
+        self.clearing_cmd = self.host.run_command(f"{self.env_vars} ./{self.app_name}.py --clear-every {interval_sec}", dir=self.target_dir)
+        self.clearing_cmd.watch(stop_pattern="Clearing the registers")
+
+        if self.clearing_cmd.exit_status_ready():
+            self.host.crash(f"{self.app_name} controller (--clear-every) exited unexpectedly.")
+
+    def stop_clearing(self) -> None:
+        if self.clearing_cmd is None or self.clearing_cmd.exit_status_ready():
+            self.host.crash(f"{self.app_name} controller stopped clearing the registers: what was measured since is not valid.")
+        self._kill_clearing()
+
+    def _kill_clearing(self) -> None:
+        self.clearing_cmd = None
+        # The bracket keeps pkill from matching the shell that runs it.
+        self.host.run_command(f"pkill -f '[{self.app_name[0]}]{self.app_name[1:]}.py --clear-every'").recv_exit_status()

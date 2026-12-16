@@ -9,6 +9,8 @@ extern "C" {
 #include <lib/state/bloom-filter.h>
 #include <lib/state/token-bucket.h>
 #include <lib/state/lpm.h>
+#include <lib/state/cache.h>
+#include <lib/state/decision-tree.h>
 
 #include <lib/util/math.h>
 #include <lib/util/expirator.h>
@@ -563,7 +565,7 @@ struct LnStats {
 
 PcapReader warmup_reader;
 PcapReader reader;
-std::unordered_map<uint64_t, MapStats> stats_per_map; // by the map's address
+std::unordered_map<uint64_t, MapStats> stats_per_map;
 std::unordered_map<int, PortStats> forwarding_stats_per_route_op;
 std::unordered_map<uint64_t, uint64_t> node_pkt_counter;
 std::unordered_map<int, LnStats> ln_stats_per_node;
@@ -832,19 +834,22 @@ bool nf_init() {
   ports.push_back(26);
   ports.push_back(27);
   ports.push_back(28);
-  forwarding_stats_per_route_op.insert({81, PortStats{}});
+  forwarding_stats_per_route_op.insert({84, PortStats{}});
+  forwarding_stats_per_route_op.insert({82, PortStats{}});
+  forwarding_stats_per_route_op.insert({69, PortStats{}});
   forwarding_stats_per_route_op.insert({79, PortStats{}});
   forwarding_stats_per_route_op.insert({66, PortStats{}});
   forwarding_stats_per_route_op.insert({76, PortStats{}});
   forwarding_stats_per_route_op.insert({63, PortStats{}});
-  forwarding_stats_per_route_op.insert({73, PortStats{}});
-  forwarding_stats_per_route_op.insert({60, PortStats{}});
+  forwarding_stats_per_route_op.insert({47, PortStats{}});
+  forwarding_stats_per_route_op.insert({34, PortStats{}});
   forwarding_stats_per_route_op.insert({44, PortStats{}});
   forwarding_stats_per_route_op.insert({31, PortStats{}});
   forwarding_stats_per_route_op.insert({41, PortStats{}});
   forwarding_stats_per_route_op.insert({28, PortStats{}});
-  forwarding_stats_per_route_op.insert({38, PortStats{}});
-  forwarding_stats_per_route_op.insert({25, PortStats{}});
+  node_pkt_counter.insert({84, 0});
+  node_pkt_counter.insert({83, 0});
+  node_pkt_counter.insert({82, 0});
   node_pkt_counter.insert({81, 0});
   node_pkt_counter.insert({80, 0});
   node_pkt_counter.insert({79, 0});
@@ -870,24 +875,23 @@ bool nf_init() {
   node_pkt_counter.insert({59, 0});
   node_pkt_counter.insert({58, 0});
   node_pkt_counter.insert({29, 0});
-  node_pkt_counter.insert({28, 0});
-  node_pkt_counter.insert({27, 0});
+  node_pkt_counter.insert({88, 0});
   node_pkt_counter.insert({26, 0});
   node_pkt_counter.insert({85, 0});
+  node_pkt_counter.insert({25, 0});
+  node_pkt_counter.insert({24, 0});
   node_pkt_counter.insert({23, 0});
-  node_pkt_counter.insert({82, 0});
   node_pkt_counter.insert({22, 0});
   node_pkt_counter.insert({21, 0});
   node_pkt_counter.insert({20, 0});
   node_pkt_counter.insert({19, 0});
+  node_pkt_counter.insert({28, 0});
+  node_pkt_counter.insert({87, 0});
+  node_pkt_counter.insert({86, 0});
+  node_pkt_counter.insert({27, 0});
   node_pkt_counter.insert({18, 0});
   node_pkt_counter.insert({17, 0});
   node_pkt_counter.insert({16, 0});
-  node_pkt_counter.insert({25, 0});
-  node_pkt_counter.insert({84, 0});
-  node_pkt_counter.insert({83, 0});
-  node_pkt_counter.insert({24, 0});
-  node_pkt_counter.insert({15, 0});
   node_pkt_counter.insert({3, 0});
   node_pkt_counter.insert({4, 0});
   node_pkt_counter.insert({5, 0});
@@ -900,6 +904,7 @@ bool nf_init() {
   node_pkt_counter.insert({12, 0});
   node_pkt_counter.insert({13, 0});
   node_pkt_counter.insert({14, 0});
+  node_pkt_counter.insert({15, 0});
   node_pkt_counter.insert({30, 0});
   node_pkt_counter.insert({31, 0});
   node_pkt_counter.insert({32, 0});
@@ -935,85 +940,94 @@ bool nf_init() {
 int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns_t now) {
   // BDDNode 3
   inc_path_counter(3);
-  uint8_t* hdr;
-  packet_borrow_next_chunk(buffer, 14, (void**)&hdr);
+  int cleared = vector_periodic_clear(vector2, now, 1000000000ULL);
   // BDDNode 4
   inc_path_counter(4);
+  int cleared2 = vector_periodic_clear(vector3, now, 1000000000ULL);
+  // BDDNode 5
+  inc_path_counter(5);
+  int cleared3 = vector_periodic_clear(vector, now, 1000000000ULL);
+  // BDDNode 6
+  inc_path_counter(6);
+  uint8_t* hdr;
+  packet_borrow_next_chunk(buffer, 14, (void**)&hdr);
+  // BDDNode 7
+  inc_path_counter(7);
   if (((8) == (*(uint16_t*)(uint16_t*)(hdr+12))) & ((20ULL) <= ((uint16_t)((uint32_t)((4294967282) + ((uint16_t)(packet_length & 65535))))))) {
-    // BDDNode 5
-    inc_path_counter(5);
+    // BDDNode 8
+    inc_path_counter(8);
     uint8_t* hdr2;
     packet_borrow_next_chunk(buffer, 20, (void**)&hdr2);
-    // BDDNode 6
-    inc_path_counter(6);
+    // BDDNode 9
+    inc_path_counter(9);
     uint8_t obj[8];
     uint64_t hdr2_slice = *(uint64_t*)(hdr2+12);
     *(uint64_t*)obj = hdr2_slice;
     uint32_t hash = hash_obj(obj, 8);
-    // BDDNode 7
-    inc_path_counter(7);
+    // BDDNode 10
+    inc_path_counter(10);
     uint32_t first_set_bit = find_first_set_bit((hash) & (1048575));
-    // BDDNode 8
-    inc_path_counter(8);
+    // BDDNode 11
+    inc_path_counter(11);
     uint8_t* vector_cell = 0;
     vector_borrow(vector, (hash) >> (26), (void**)&vector_cell);
     uint32_t vector_value_out = *(uint32_t*)vector_cell;
-    // BDDNode 9
-    inc_path_counter(9);
+    // BDDNode 12
+    inc_path_counter(12);
     if ((first_set_bit) <= (vector_value_out)) {
-      // BDDNode 10
-      inc_path_counter(10);
-      // BDDNode 11
-      inc_path_counter(11);
-      uint32_t minimum = min(first_set_bit, vector_value_out);
-      // BDDNode 12
-      inc_path_counter(12);
-      uint32_t power = power_of_two((20) - (minimum));
       // BDDNode 13
       inc_path_counter(13);
-      uint32_t power2 = power_of_two((20) - (first_set_bit));
       // BDDNode 14
       inc_path_counter(14);
+      uint32_t minimum = min(first_set_bit, vector_value_out);
+      // BDDNode 15
+      inc_path_counter(15);
+      uint32_t power = power_of_two((20) - (minimum));
+      // BDDNode 16
+      inc_path_counter(16);
+      uint32_t power2 = power_of_two((20) - (first_set_bit));
+      // BDDNode 17
+      inc_path_counter(17);
       uint8_t* vector_cell2 = 0;
       vector_borrow(vector2, 0, (void**)&vector_cell2);
       uint32_t vector_value_out2 = *(uint32_t*)vector_cell2;
-      // BDDNode 82
-      inc_path_counter(82);
+      // BDDNode 85
+      inc_path_counter(85);
       uint32_t unrolled = (power) - (power2);
-      // BDDNode 15
-      inc_path_counter(15);
+      // BDDNode 18
+      inc_path_counter(18);
       *(uint32_t*)vector_cell2 = (vector_value_out2) + (unrolled);
-      // BDDNode 83
-      inc_path_counter(83);
+      // BDDNode 86
+      inc_path_counter(86);
       uint32_t unrolled2 = (vector_value_out2) + (unrolled);
-      // BDDNode 16
-      inc_path_counter(16);
+      // BDDNode 19
+      inc_path_counter(19);
       uint32_t quotient = divide(3046596202, (67108864) - (unrolled2));
-      // BDDNode 17
-      inc_path_counter(17);
+      // BDDNode 20
+      inc_path_counter(20);
       uint8_t* vector_cell3 = 0;
       vector_borrow(vector3, 0, (void**)&vector_cell3);
       uint32_t vector_value_out3 = *(uint32_t*)vector_cell3;
-      // BDDNode 18
-      inc_path_counter(18);
+      // BDDNode 21
+      inc_path_counter(21);
       if ((0) != (minimum)) {
-        // BDDNode 19
-        inc_path_counter(19);
-        // BDDNode 20
-        inc_path_counter(20);
+        // BDDNode 22
+        inc_path_counter(22);
+        // BDDNode 23
+        inc_path_counter(23);
         if ((quotient) < (160)) {
-          // BDDNode 21
-          inc_path_counter(21);
+          // BDDNode 24
+          inc_path_counter(24);
           if ((vector_value_out3) < (64)) {
-            // BDDNode 22
-            inc_path_counter(22);
+            // BDDNode 25
+            inc_path_counter(25);
             uint32_t logarithm = ln((64) - (vector_value_out3), 64);
-            ln_stats_per_node[22].update((64) - (vector_value_out3), 64);
-            // BDDNode 23
-            inc_path_counter(23);
+            ln_stats_per_node[25].update((64) - (vector_value_out3), 64);
+            // BDDNode 26
+            inc_path_counter(26);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 24
-            inc_path_counter(24);
+            // BDDNode 27
+            inc_path_counter(27);
             hdr[6] = (uint32_t)((266) - (logarithm));
             hdr[7] = (uint32_t)((266) - (logarithm)>>8);
             hdr[8] = (uint32_t)((266) - (logarithm)>>16);
@@ -1021,16 +1035,16 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 25
-            inc_path_counter(25);
-            forwarding_stats_per_route_op[25].inc_fwd(device & 65535);
+            // BDDNode 28
+            inc_path_counter(28);
+            forwarding_stats_per_route_op[28].inc_fwd(device & 65535);
             return device & 65535;
           } else {
-            // BDDNode 26
-            inc_path_counter(26);
+            // BDDNode 29
+            inc_path_counter(29);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 27
-            inc_path_counter(27);
+            // BDDNode 30
+            inc_path_counter(30);
             hdr[6] = quotient & 255;
             hdr[7] = (quotient>>8) & 255;
             hdr[8] = (quotient>>16) & 255;
@@ -1038,17 +1052,17 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 28
-            inc_path_counter(28);
-            forwarding_stats_per_route_op[28].inc_fwd(device & 65535);
+            // BDDNode 31
+            inc_path_counter(31);
+            forwarding_stats_per_route_op[31].inc_fwd(device & 65535);
             return device & 65535;
           } // (vector_value_out3) < (64)
         } else {
-          // BDDNode 29
-          inc_path_counter(29);
+          // BDDNode 32
+          inc_path_counter(32);
           packet_return_chunk(buffer, hdr2);
-          // BDDNode 30
-          inc_path_counter(30);
+          // BDDNode 33
+          inc_path_counter(33);
           hdr[6] = quotient & 255;
           hdr[7] = (quotient>>8) & 255;
           hdr[8] = (quotient>>16) & 255;
@@ -1056,30 +1070,30 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
           hdr[10] = 0;
           hdr[11] = 0;
           packet_return_chunk(buffer, hdr);
-          // BDDNode 31
-          inc_path_counter(31);
-          forwarding_stats_per_route_op[31].inc_fwd(device & 65535);
+          // BDDNode 34
+          inc_path_counter(34);
+          forwarding_stats_per_route_op[34].inc_fwd(device & 65535);
           return device & 65535;
         } // (quotient) < (160)
       } else {
-        // BDDNode 32
-        inc_path_counter(32);
+        // BDDNode 35
+        inc_path_counter(35);
         *(uint32_t*)vector_cell3 = (1) + (vector_value_out3);
-        // BDDNode 33
-        inc_path_counter(33);
+        // BDDNode 36
+        inc_path_counter(36);
         if ((quotient) < (160)) {
-          // BDDNode 34
-          inc_path_counter(34);
+          // BDDNode 37
+          inc_path_counter(37);
           if (((1) + (vector_value_out3)) < (64)) {
-            // BDDNode 35
-            inc_path_counter(35);
+            // BDDNode 38
+            inc_path_counter(38);
             uint32_t logarithm2 = ln((63) - (vector_value_out3), 64);
-            ln_stats_per_node[35].update((63) - (vector_value_out3), 64);
-            // BDDNode 36
-            inc_path_counter(36);
+            ln_stats_per_node[38].update((63) - (vector_value_out3), 64);
+            // BDDNode 39
+            inc_path_counter(39);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 37
-            inc_path_counter(37);
+            // BDDNode 40
+            inc_path_counter(40);
             hdr[6] = (uint32_t)((266) - (logarithm2));
             hdr[7] = (uint32_t)((266) - (logarithm2)>>8);
             hdr[8] = (uint32_t)((266) - (logarithm2)>>16);
@@ -1087,16 +1101,16 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 38
-            inc_path_counter(38);
-            forwarding_stats_per_route_op[38].inc_fwd(device & 65535);
+            // BDDNode 41
+            inc_path_counter(41);
+            forwarding_stats_per_route_op[41].inc_fwd(device & 65535);
             return device & 65535;
           } else {
-            // BDDNode 39
-            inc_path_counter(39);
+            // BDDNode 42
+            inc_path_counter(42);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 40
-            inc_path_counter(40);
+            // BDDNode 43
+            inc_path_counter(43);
             hdr[6] = quotient & 255;
             hdr[7] = (quotient>>8) & 255;
             hdr[8] = (quotient>>16) & 255;
@@ -1104,17 +1118,17 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 41
-            inc_path_counter(41);
-            forwarding_stats_per_route_op[41].inc_fwd(device & 65535);
+            // BDDNode 44
+            inc_path_counter(44);
+            forwarding_stats_per_route_op[44].inc_fwd(device & 65535);
             return device & 65535;
           } // ((1) + (vector_value_out3)) < (64)
         } else {
-          // BDDNode 42
-          inc_path_counter(42);
+          // BDDNode 45
+          inc_path_counter(45);
           packet_return_chunk(buffer, hdr2);
-          // BDDNode 43
-          inc_path_counter(43);
+          // BDDNode 46
+          inc_path_counter(46);
           hdr[6] = quotient & 255;
           hdr[7] = (quotient>>8) & 255;
           hdr[8] = (quotient>>16) & 255;
@@ -1122,67 +1136,67 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
           hdr[10] = 0;
           hdr[11] = 0;
           packet_return_chunk(buffer, hdr);
-          // BDDNode 44
-          inc_path_counter(44);
-          forwarding_stats_per_route_op[44].inc_fwd(device & 65535);
+          // BDDNode 47
+          inc_path_counter(47);
+          forwarding_stats_per_route_op[47].inc_fwd(device & 65535);
           return device & 65535;
         } // (quotient) < (160)
       } // (0) != (minimum)
     } else {
-      // BDDNode 45
-      inc_path_counter(45);
-      memcpy((void*)vector_cell, (void*)&first_set_bit, 4);
-      // BDDNode 46
-      inc_path_counter(46);
-      uint32_t minimum2 = min(first_set_bit, vector_value_out);
-      // BDDNode 47
-      inc_path_counter(47);
-      uint32_t power3 = power_of_two((20) - (minimum2));
       // BDDNode 48
       inc_path_counter(48);
-      uint32_t power4 = power_of_two((20) - (first_set_bit));
+      memcpy((void*)vector_cell, (void*)&first_set_bit, 4);
       // BDDNode 49
       inc_path_counter(49);
+      uint32_t minimum2 = min(first_set_bit, vector_value_out);
+      // BDDNode 50
+      inc_path_counter(50);
+      uint32_t power3 = power_of_two((20) - (minimum2));
+      // BDDNode 51
+      inc_path_counter(51);
+      uint32_t power4 = power_of_two((20) - (first_set_bit));
+      // BDDNode 52
+      inc_path_counter(52);
       uint8_t* vector_cell4 = 0;
       vector_borrow(vector2, 0, (void**)&vector_cell4);
       uint32_t vector_value_out4 = *(uint32_t*)vector_cell4;
-      // BDDNode 84
-      inc_path_counter(84);
+      // BDDNode 87
+      inc_path_counter(87);
       uint32_t unrolled3 = (power3) - (power4);
-      // BDDNode 50
-      inc_path_counter(50);
+      // BDDNode 53
+      inc_path_counter(53);
       *(uint32_t*)vector_cell4 = (vector_value_out4) + (unrolled3);
-      // BDDNode 85
-      inc_path_counter(85);
+      // BDDNode 88
+      inc_path_counter(88);
       uint32_t unrolled4 = (vector_value_out4) + (unrolled3);
-      // BDDNode 51
-      inc_path_counter(51);
+      // BDDNode 54
+      inc_path_counter(54);
       uint32_t quotient2 = divide(3046596202, (67108864) - (unrolled4));
-      // BDDNode 52
-      inc_path_counter(52);
+      // BDDNode 55
+      inc_path_counter(55);
       uint8_t* vector_cell5 = 0;
       vector_borrow(vector3, 0, (void**)&vector_cell5);
       uint32_t vector_value_out5 = *(uint32_t*)vector_cell5;
-      // BDDNode 53
-      inc_path_counter(53);
+      // BDDNode 56
+      inc_path_counter(56);
       if ((0) != (minimum2)) {
-        // BDDNode 54
-        inc_path_counter(54);
-        // BDDNode 55
-        inc_path_counter(55);
+        // BDDNode 57
+        inc_path_counter(57);
+        // BDDNode 58
+        inc_path_counter(58);
         if ((quotient2) < (160)) {
-          // BDDNode 56
-          inc_path_counter(56);
+          // BDDNode 59
+          inc_path_counter(59);
           if ((vector_value_out5) < (64)) {
-            // BDDNode 57
-            inc_path_counter(57);
+            // BDDNode 60
+            inc_path_counter(60);
             uint32_t logarithm3 = ln((64) - (vector_value_out5), 64);
-            ln_stats_per_node[57].update((64) - (vector_value_out5), 64);
-            // BDDNode 58
-            inc_path_counter(58);
+            ln_stats_per_node[60].update((64) - (vector_value_out5), 64);
+            // BDDNode 61
+            inc_path_counter(61);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 59
-            inc_path_counter(59);
+            // BDDNode 62
+            inc_path_counter(62);
             hdr[6] = (uint32_t)((266) - (logarithm3));
             hdr[7] = (uint32_t)((266) - (logarithm3)>>8);
             hdr[8] = (uint32_t)((266) - (logarithm3)>>16);
@@ -1190,16 +1204,16 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 60
-            inc_path_counter(60);
-            forwarding_stats_per_route_op[60].inc_fwd(device & 65535);
+            // BDDNode 63
+            inc_path_counter(63);
+            forwarding_stats_per_route_op[63].inc_fwd(device & 65535);
             return device & 65535;
           } else {
-            // BDDNode 61
-            inc_path_counter(61);
+            // BDDNode 64
+            inc_path_counter(64);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 62
-            inc_path_counter(62);
+            // BDDNode 65
+            inc_path_counter(65);
             hdr[6] = quotient2 & 255;
             hdr[7] = (quotient2>>8) & 255;
             hdr[8] = (quotient2>>16) & 255;
@@ -1207,17 +1221,17 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 63
-            inc_path_counter(63);
-            forwarding_stats_per_route_op[63].inc_fwd(device & 65535);
+            // BDDNode 66
+            inc_path_counter(66);
+            forwarding_stats_per_route_op[66].inc_fwd(device & 65535);
             return device & 65535;
           } // (vector_value_out5) < (64)
         } else {
-          // BDDNode 64
-          inc_path_counter(64);
+          // BDDNode 67
+          inc_path_counter(67);
           packet_return_chunk(buffer, hdr2);
-          // BDDNode 65
-          inc_path_counter(65);
+          // BDDNode 68
+          inc_path_counter(68);
           hdr[6] = quotient2 & 255;
           hdr[7] = (quotient2>>8) & 255;
           hdr[8] = (quotient2>>16) & 255;
@@ -1225,30 +1239,30 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
           hdr[10] = 0;
           hdr[11] = 0;
           packet_return_chunk(buffer, hdr);
-          // BDDNode 66
-          inc_path_counter(66);
-          forwarding_stats_per_route_op[66].inc_fwd(device & 65535);
+          // BDDNode 69
+          inc_path_counter(69);
+          forwarding_stats_per_route_op[69].inc_fwd(device & 65535);
           return device & 65535;
         } // (quotient2) < (160)
       } else {
-        // BDDNode 67
-        inc_path_counter(67);
+        // BDDNode 70
+        inc_path_counter(70);
         *(uint32_t*)vector_cell5 = (1) + (vector_value_out5);
-        // BDDNode 68
-        inc_path_counter(68);
+        // BDDNode 71
+        inc_path_counter(71);
         if ((quotient2) < (160)) {
-          // BDDNode 69
-          inc_path_counter(69);
+          // BDDNode 72
+          inc_path_counter(72);
           if (((1) + (vector_value_out5)) < (64)) {
-            // BDDNode 70
-            inc_path_counter(70);
+            // BDDNode 73
+            inc_path_counter(73);
             uint32_t logarithm4 = ln((63) - (vector_value_out5), 64);
-            ln_stats_per_node[70].update((63) - (vector_value_out5), 64);
-            // BDDNode 71
-            inc_path_counter(71);
+            ln_stats_per_node[73].update((63) - (vector_value_out5), 64);
+            // BDDNode 74
+            inc_path_counter(74);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 72
-            inc_path_counter(72);
+            // BDDNode 75
+            inc_path_counter(75);
             hdr[6] = (uint32_t)((266) - (logarithm4));
             hdr[7] = (uint32_t)((266) - (logarithm4)>>8);
             hdr[8] = (uint32_t)((266) - (logarithm4)>>16);
@@ -1256,16 +1270,16 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 73
-            inc_path_counter(73);
-            forwarding_stats_per_route_op[73].inc_fwd(device & 65535);
+            // BDDNode 76
+            inc_path_counter(76);
+            forwarding_stats_per_route_op[76].inc_fwd(device & 65535);
             return device & 65535;
           } else {
-            // BDDNode 74
-            inc_path_counter(74);
+            // BDDNode 77
+            inc_path_counter(77);
             packet_return_chunk(buffer, hdr2);
-            // BDDNode 75
-            inc_path_counter(75);
+            // BDDNode 78
+            inc_path_counter(78);
             hdr[6] = quotient2 & 255;
             hdr[7] = (quotient2>>8) & 255;
             hdr[8] = (quotient2>>16) & 255;
@@ -1273,17 +1287,17 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
             hdr[10] = 0;
             hdr[11] = 0;
             packet_return_chunk(buffer, hdr);
-            // BDDNode 76
-            inc_path_counter(76);
-            forwarding_stats_per_route_op[76].inc_fwd(device & 65535);
+            // BDDNode 79
+            inc_path_counter(79);
+            forwarding_stats_per_route_op[79].inc_fwd(device & 65535);
             return device & 65535;
           } // ((1) + (vector_value_out5)) < (64)
         } else {
-          // BDDNode 77
-          inc_path_counter(77);
+          // BDDNode 80
+          inc_path_counter(80);
           packet_return_chunk(buffer, hdr2);
-          // BDDNode 78
-          inc_path_counter(78);
+          // BDDNode 81
+          inc_path_counter(81);
           hdr[6] = quotient2 & 255;
           hdr[7] = (quotient2>>8) & 255;
           hdr[8] = (quotient2>>16) & 255;
@@ -1291,20 +1305,20 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
           hdr[10] = 0;
           hdr[11] = 0;
           packet_return_chunk(buffer, hdr);
-          // BDDNode 79
-          inc_path_counter(79);
-          forwarding_stats_per_route_op[79].inc_fwd(device & 65535);
+          // BDDNode 82
+          inc_path_counter(82);
+          forwarding_stats_per_route_op[82].inc_fwd(device & 65535);
           return device & 65535;
         } // (quotient2) < (160)
       } // (0) != (minimum2)
     } // (first_set_bit) <= (vector_value_out)
   } else {
-    // BDDNode 80
-    inc_path_counter(80);
+    // BDDNode 83
+    inc_path_counter(83);
     packet_return_chunk(buffer, hdr);
-    // BDDNode 81
-    inc_path_counter(81);
-    forwarding_stats_per_route_op[81].inc_drop();
+    // BDDNode 84
+    inc_path_counter(84);
+    forwarding_stats_per_route_op[84].inc_drop();
     return DROP;
   } // ((8) == (*(uint16_t*)(uint16_t*)(hdr+12))) & ((20ULL) <= ((uint16_t)((uint32_t)((4294967282) + ((uint16_t)(packet_length & 65535))))))
 }

@@ -99,6 +99,12 @@ packet back to its ingress port and writes the estimate into
 (`broadcast = dut_ports`, `symmetric = []`, `route = []`), so no forwarding
 changes were needed.
 
+## Counting in intervals
+
+Upstream never clears its registers: it counts the distinct pairs seen since the program was loaded.
+We count per interval, as `dpdk-nfs/hyperloglog` does, with `hyperloglog.py --clear-every <seconds>`,
+which clears the three registers from the control plane. **The P4 program is not changed for it.**
+
 ## Running
 
 Compile on the DUT (Tofino2):

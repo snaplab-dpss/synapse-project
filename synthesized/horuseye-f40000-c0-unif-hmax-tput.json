@@ -1,14 +1,14 @@
 {
   "bdd": "horuseye.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 196,
-    "num_phase1_speculations": 10665,
-    "num_phase2_speculations": 95,
-    "num_speculated_modules": 155004,
-    "time_per_instantiation_us": 125,
-    "time_per_speculation_us": 8,
-    "total_time_spent_generating_execution_plans_us": 24692,
-    "total_time_spent_speculating_us": 1343987
+    "num_execution_plans_generated": 202,
+    "num_phase1_speculations": 13188,
+    "num_phase2_speculations": 139,
+    "num_speculated_modules": 192643,
+    "time_per_instantiation_us": 135,
+    "time_per_speculation_us": 9,
+    "total_time_spent_generating_execution_plans_us": 27351,
+    "total_time_spent_speculating_us": 1751110
   },
   "heuristic": {
     "meta": [
@@ -298,7 +298,7 @@
         "node_id": 104
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 75
       },
       {
@@ -318,7 +318,7 @@
         "node_id": 102
       },
       {
-        "avg": 5.0,
+        "avg": 7.0,
         "node_id": 73
       },
       {
@@ -346,7 +346,7 @@
         "node_id": 124
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 101
       },
       {
@@ -390,7 +390,7 @@
         "node_id": 128
       },
       {
-        "avg": 4.0,
+        "avg": 6.0,
         "node_id": 70
       },
       {
@@ -511,13 +511,13 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 2.985294117647059,
-    "elapsed_time_seconds": 1,
+    "branching_factor": 3.073529411764706,
+    "elapsed_time_seconds": 2,
     "finished_eps": 1,
     "log10_design_space": 30,
-    "ss_size": 196,
+    "ss_size": 202,
     "steps": 61,
-    "unfinished_eps": 135
+    "unfinished_eps": 141
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

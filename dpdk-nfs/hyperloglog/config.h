@@ -8,6 +8,7 @@
 struct nf_config {
   uint32_t num_estimators;
   uint32_t scaling;
+  uint64_t interval; // microseconds
 
   uint32_t log_num_estimators;
   uint32_t hash_mask;

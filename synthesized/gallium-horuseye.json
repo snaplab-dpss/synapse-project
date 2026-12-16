@@ -1,13 +1,13 @@
 {
   "bdd": "horuseye.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 106,
+    "num_execution_plans_generated": 130,
     "num_phase1_speculations": 0,
     "num_phase2_speculations": 0,
     "num_speculated_modules": 0,
-    "time_per_instantiation_us": 1535,
+    "time_per_instantiation_us": 1337,
     "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 162802,
+    "total_time_spent_generating_execution_plans_us": 173856,
     "total_time_spent_speculating_us": 0
   },
   "heuristic": {
@@ -22,7 +22,7 @@
       0,
       0,
       0,
-      12,
+      24,
       68
     ]
   },
@@ -45,7 +45,7 @@
     },
     {
       "addr": 1246614245376,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1247687987200,
@@ -53,11 +53,11 @@
     },
     {
       "addr": 1248761733120,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     },
     {
       "addr": 1249835474944,
-      "implementation": "Controller::Vector"
+      "implementation": "Tofino::VectorRegister"
     }
   ],
   "name": "gallium-horuseye",
@@ -254,7 +254,7 @@
         "node_id": 98
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 77
       },
       {
@@ -266,7 +266,7 @@
         "node_id": 105
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 76
       },
       {
@@ -278,7 +278,7 @@
         "node_id": 104
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 75
       },
       {
@@ -290,7 +290,7 @@
         "node_id": 103
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 74
       },
       {
@@ -298,15 +298,15 @@
         "node_id": 102
       },
       {
-        "avg": 0.0,
+        "avg": 7.0,
         "node_id": 73
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 131
       },
       {
-        "avg": 0.0,
+        "avg": 3.0,
         "node_id": 72
       },
       {
@@ -334,7 +334,7 @@
         "node_id": 130
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 71
       },
       {
@@ -350,7 +350,7 @@
         "node_id": 67
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 126
       },
       {
@@ -370,7 +370,7 @@
         "node_id": 128
       },
       {
-        "avg": 4.0,
+        "avg": 6.0,
         "node_id": 70
       },
       {
@@ -378,11 +378,11 @@
         "node_id": 129
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 100
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 84
       },
       {
@@ -491,13 +491,13 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 1.3529411764705883,
+    "branching_factor": 1.75,
     "elapsed_time_seconds": 0,
     "finished_eps": 1,
-    "log10_design_space": 5,
-    "ss_size": 106,
-    "steps": 69,
-    "unfinished_eps": 37
+    "log10_design_space": 10,
+    "ss_size": 130,
+    "steps": 71,
+    "unfinished_eps": 59
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

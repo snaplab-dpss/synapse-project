@@ -2,13 +2,13 @@
   "bdd": "psd.bdd",
   "global_stats": {
     "num_execution_plans_generated": 225,
-    "num_phase1_speculations": 16440,
+    "num_phase1_speculations": 16421,
     "num_phase2_speculations": 150,
-    "num_speculated_modules": 204020,
-    "time_per_instantiation_us": 401,
-    "time_per_speculation_us": 40,
-    "total_time_spent_generating_execution_plans_us": 90273,
-    "total_time_spent_speculating_us": 8264740
+    "num_speculated_modules": 203795,
+    "time_per_instantiation_us": 378,
+    "time_per_speculation_us": 39,
+    "total_time_spent_generating_execution_plans_us": 85198,
+    "total_time_spent_speculating_us": 7958340
   },
   "heuristic": {
     "meta": [

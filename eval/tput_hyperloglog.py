@@ -44,6 +44,8 @@ ZIPF_PARAMS = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2]
 
 ITERATIONS = 5
 
+COUNTING_INTERVAL_SEC = 1
+
 # CHURN_FPM = [1_000_000]
 # ZIPF_PARAMS = [1.0]
 # ITERATIONS = 1
@@ -160,6 +162,9 @@ class HyperLogLogThroughput(Sweep):
         self.log("Setting up HyperLogLog (bringing up ports)")
         self.hyperloglog_controller.setup()
 
+        self.log("Counting in intervals")
+        self.hyperloglog_controller.launch_clearing(COUNTING_INTERVAL_SEC)
+
         self.log("Configuring Tofino TG")
         self.tg_hosts.tg_controller.setup(
             broadcast=self.broadcast,
@@ -221,6 +226,7 @@ class HyperLogLogThroughput(Sweep):
             step_progress.update(task_id, description=description, advance=1)
 
         self.tg_hosts.pktgen.close()
+        self.hyperloglog_controller.stop_clearing()
         self.hyperloglog.kill_switchd()
 
         step_progress.update(task_id, visible=False)

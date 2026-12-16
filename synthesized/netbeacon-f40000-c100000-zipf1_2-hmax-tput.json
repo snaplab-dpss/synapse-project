@@ -1,14 +1,14 @@
 {
   "bdd": "netbeacon.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 1311,
-    "num_phase1_speculations": 952511,
-    "num_phase2_speculations": 2920,
-    "num_speculated_modules": 17046081,
-    "time_per_instantiation_us": 365,
-    "time_per_speculation_us": 13,
-    "total_time_spent_generating_execution_plans_us": 478751,
-    "total_time_spent_speculating_us": 234995823
+    "num_execution_plans_generated": 1286,
+    "num_phase1_speculations": 697828,
+    "num_phase2_speculations": 2690,
+    "num_speculated_modules": 11398981,
+    "time_per_instantiation_us": 377,
+    "time_per_speculation_us": 15,
+    "total_time_spent_generating_execution_plans_us": 485436,
+    "total_time_spent_speculating_us": 172504966
   },
   "heuristic": {
     "meta": [
@@ -374,7 +374,7 @@
         "node_id": 208
       },
       {
-        "avg": 11.0,
+        "avg": 10.0,
         "node_id": 201
       },
       {
@@ -558,7 +558,7 @@
         "node_id": 131
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 84
       },
       {
@@ -590,7 +590,7 @@
         "node_id": 130
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 83
       },
       {
@@ -618,7 +618,7 @@
         "node_id": 129
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 82
       },
       {
@@ -678,7 +678,7 @@
         "node_id": 126
       },
       {
-        "avg": 4.0,
+        "avg": 2.5,
         "node_id": 79
       },
       {
@@ -694,7 +694,7 @@
         "node_id": 78
       },
       {
-        "avg": 3.0,
+        "avg": 2.0,
         "node_id": 178
       },
       {
@@ -842,7 +842,7 @@
         "node_id": 41
       },
       {
-        "avg": 9.0,
+        "avg": 8.0,
         "node_id": 168
       },
       {
@@ -898,7 +898,7 @@
         "node_id": 38
       },
       {
-        "avg": 10.0,
+        "avg": 9.0,
         "node_id": 165
       },
       {
@@ -1106,7 +1106,7 @@
         "node_id": 100
       },
       {
-        "avg": 3.0,
+        "avg": 2.0,
         "node_id": 108
       },
       {
@@ -1126,11 +1126,11 @@
         "node_id": 62
       },
       {
-        "avg": 15.0,
+        "avg": 4.0,
         "node_id": 101
       },
       {
-        "avg": 4.0,
+        "avg": 0.0,
         "node_id": 109
       },
       {
@@ -1150,11 +1150,11 @@
         "node_id": 63
       },
       {
-        "avg": 15.0,
+        "avg": 4.0,
         "node_id": 102
       },
       {
-        "avg": 2.0,
+        "avg": 0.0,
         "node_id": 110
       },
       {
@@ -1222,7 +1222,7 @@
         "node_id": 67
       },
       {
-        "avg": 13.0,
+        "avg": 14.0,
         "node_id": 106
       },
       {
@@ -1234,11 +1234,11 @@
         "node_id": 68
       },
       {
-        "avg": 2.0,
+        "avg": 3.0,
         "node_id": 69
       },
       {
-        "avg": 18.0,
+        "avg": 4.0,
         "node_id": 70
       },
       {
@@ -1254,14 +1254,14 @@
         "node_id": 73
       }
     ],
-    "backtracks": 4,
-    "branching_factor": 4.927083333333333,
-    "elapsed_time_seconds": 329,
+    "backtracks": 3,
+    "branching_factor": 4.729166666666667,
+    "elapsed_time_seconds": 236,
     "finished_eps": 1,
-    "log10_design_space": 140,
-    "ss_size": 1311,
+    "log10_design_space": 136,
+    "ss_size": 1286,
     "steps": 252,
-    "unfinished_eps": 1059
+    "unfinished_eps": 1034
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

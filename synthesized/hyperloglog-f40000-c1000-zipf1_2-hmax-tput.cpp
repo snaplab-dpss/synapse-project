@@ -13,9 +13,9 @@ struct state_t : public nf_state_t {
   state_t()
     : ingress_port_to_nf_dev(),
       forwarding_tbl(),
-      vector_register_1249835474944("vector_register_1249835474944",{"Ingress.vector_register_1249835474944_0",}),
-      vector_register_1247687987200("vector_register_1247687987200",{"Ingress.vector_register_1247687987200_0",}),
-      vector_register_1251982962688("vector_register_1251982962688",{"Ingress.vector_register_1251982962688_0",})
+      vector_register_1249835474944("vector_register_1249835474944",{"Ingress.vector_register_1249835474944_0",}, periodic_clear_t{1000LL, 2}),
+      vector_register_1247687987200("vector_register_1247687987200",{"Ingress.vector_register_1247687987200_0",}, periodic_clear_t{1000LL, 0}),
+      vector_register_1251982962688("vector_register_1251982962688",{"Ingress.vector_register_1251982962688_0",}, periodic_clear_t{1000LL, 1})
     {}
 };
 

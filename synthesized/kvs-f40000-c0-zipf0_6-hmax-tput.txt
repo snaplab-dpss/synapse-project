@@ -31,8 +31,8 @@ Search Metadata:
   Elapsed time:       5 seconds
   Steps:              49
   Backtracks:         0
-  Search space size:  171
-  Unfinished EPs:     122
+  Search space size:  172
+  Unfinished EPs:     123
   Finished EPs:       1
   Avg BDD size:       50
   Branching factor:   2
@@ -68,7 +68,7 @@ Search Metadata:
     Node 4: 2
     Node 63: 3
     Node 62: 3
-    Node 39: 3
+    Node 39: 4
     Node 10: 3
     Node 11: 4
     Node 17: 0
@@ -103,10 +103,10 @@ Search Metadata:
     Node 52: 2
 
 Global Stats:
-  Num phase 1 speculations: 7'377 (100%)
-  Num phase 2 speculations: 136 (1.84357%)
-  Num speculated modules:   87'549
-  Num EPs generated:        171
+  Num phase 1 speculations: 7'645 (100%)
+  Num phase 2 speculations: 136 (1.77894%)
+  Num speculated modules:   91'490
+  Num EPs generated:        172
 
 Switch placement:
 

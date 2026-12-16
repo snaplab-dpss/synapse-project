@@ -33,14 +33,14 @@ Stateful Implementations:
   1249835474944: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       1 seconds
+  Elapsed time:       2 seconds
   Steps:              61
   Backtracks:         0
-  Search space size:  196
-  Unfinished EPs:     135
+  Search space size:  202
+  Unfinished EPs:     141
   Finished EPs:       1
   Avg BDD size:       61
-  Branching factor:   2
+  Branching factor:   3
   Design space:       10^30
   Avg children per node:
     Node 95: 2
@@ -58,19 +58,19 @@ Search Metadata:
     Node 76: 3
     Node 111: 4
     Node 104: 4
-    Node 75: 3
+    Node 75: 4
     Node 110: 0
     Node 103: 0
     Node 74: 0
     Node 102: 3
-    Node 73: 5
+    Node 73: 7
     Node 131: 4
     Node 72: 0
     Node 64: 2
     Node 123: 3
     Node 65: 3
     Node 124: 3
-    Node 101: 3
+    Node 101: 4
     Node 130: 2
     Node 71: 3
     Node 66: 3
@@ -81,7 +81,7 @@ Search Metadata:
     Node 127: 3
     Node 69: 4
     Node 128: 2
-    Node 70: 4
+    Node 70: 6
     Node 129: 3
     Node 100: 0
     Node 84: 0
@@ -113,10 +113,10 @@ Search Metadata:
     Node 90: 4
 
 Global Stats:
-  Num phase 1 speculations: 10'665 (100%)
-  Num phase 2 speculations: 95 (0.890764%)
-  Num speculated modules:   155'004
-  Num EPs generated:        196
+  Num phase 1 speculations: 13'188 (100%)
+  Num phase 2 speculations: 139 (1.05399%)
+  Num speculated modules:   192'643
+  Num EPs generated:        202
 
 Switch placement:
 
