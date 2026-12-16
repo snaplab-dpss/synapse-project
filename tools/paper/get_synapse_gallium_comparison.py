@@ -16,8 +16,10 @@ DATA_DIR = PROJECT_DIR / "eval" / "data"
 
 # A 0 in the data means the throughput search never found a rate the solution could
 # sustain, not that it forwards nothing. Floor those readings so the comparison keeps
-# them instead of dropping the cases where synapse wins by the widest margin.
-ZERO_TPUT_PPS = 100_000
+# them instead of dropping the cases where synapse wins by the widest margin. The value is
+# very optimistic towards Gallium: its controller, where these solutions collapse, handles
+# around 100 kpps.
+ZERO_TPUT_PPS = 1_000_000
 
 # Extra breakdown: the skewed workload the KVS section of the paper quotes.
 KVS_NF = "KVS"
@@ -226,7 +228,7 @@ def main():
             )
         )
 
-    print_block("=== All data points (a 0 pps gallium reading counts as 100 kpps) ===", nfs, breakdowns, measured=False)
+    print_block(f"=== All data points (a 0 pps gallium reading counts as {ZERO_TPUT_PPS / 1e6:g} Mpps) ===", nfs, breakdowns, measured=False)
     print()
     print_block("=== Ignoring the 0 pps gallium readings ===", nfs, breakdowns, measured=True)
 
