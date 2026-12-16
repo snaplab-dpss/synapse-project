@@ -639,11 +639,14 @@ bool Call::guess_struct_fields_from_expr(klee::ref<klee::Expr> expr, expr_struct
 
     bytes_t offset = 0;
     for (const field_candidate_t &candidate : sorted_candidates) {
+      if (candidate.offset < offset) {
+        continue; // Read more than once in the expression.
+      }
+
       if (candidate.offset == offset) {
         sorted_complete_candidates.push_back(candidate);
         offset += candidate.size;
       } else {
-        assert(candidate.offset > offset && "Candidate offset is not greater than current offset");
         const bytes_t size = candidate.offset - offset;
         sorted_complete_candidates.emplace_back(offset, size);
         offset += size;

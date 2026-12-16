@@ -898,6 +898,7 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
   symbols.remove(initial_controller_logic.controller_generated_symbols);
   symbols.remove("packet_chunks");
   symbols.remove("next_time");
+  symbols.remove("pkt_len");
 
   // A write-only vector_borrow is ignored on this side, so the value it stands for was never
   // read here: the controller's write borrows or reads the cell itself. Unless the register access
