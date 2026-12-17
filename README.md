@@ -205,3 +205,14 @@ Running the script without arguments will, for each NF and *using all available 
 2. Generate pcaps and profiling information for all combinations of churn values and skew (churn between 0 and 1M fpm, and skew parameter between 0 and 1.2). This can take a while depending on the NF an the number of cores.
 3. Run the NF profiler against each workload.
 4. Generate profiling reports, by default written to the `profiles` folder on the project root directory.
+
+## Browsing the synthesized solutions
+
+`tools/view_solutions.py` serves a web page to browse the solutions in `synthesized`: compare their measured and predicted performance, what they use of the switch, and how long they took to find, filter them by NF, system, workload, and data structure, and explore their execution plan, BDD, and search space next to the code they became. It needs [Graphviz](https://graphviz.org) to draw the graphs.
+
+```bash
+$ ./tools/view_solutions.py                               # only from this machine, at http://127.0.0.1:8000
+$ ./tools/view_solutions.py --host 0.0.0.0 --port 8080    # from other machines in the network too
+```
+
+With `--host 0.0.0.0` anyone who can reach this machine can read the solutions. Use `--dir` to browse another directory of synapse's output.
