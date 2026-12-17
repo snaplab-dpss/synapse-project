@@ -226,7 +226,7 @@ def plot_pps_and_bps(data: dict[int, Data], file: Path):
     # (title, rates, DPDK TG axis maximum and major step, Tofino TG axis maximum and major step)
     columns = [
         ("Packet rate (Mpps)", mpps(data), (120, 40), (3600, 1200)),
-        ("Bit rate (Gbps)", gbps(data), (120, 40), (3200, 800)),
+        ("Bit rate (Gbps)", gbps(data), (100, 25), (3200, 800)),
     ]
 
     for column, (title, (pktgen, tg_egress), pktgen_y_axis, tg_y_axis) in enumerate(columns):
