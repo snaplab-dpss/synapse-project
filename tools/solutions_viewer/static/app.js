@@ -1,36 +1,38 @@
 import { openGraph } from "./graph.js";
 import { openCode } from "./code.js";
-import { buildStatistics } from "./stats.js";
+import { openReport } from "./report.js";
+import { STATISTICS_SECTIONS, buildStatistics } from "./stats.js";
+import { facts, field, group, options, viewList } from "./board.js";
 import { clear, element, fetchJson, formatChurn, formatCount, formatPercent, formatRate, showError } from "./common.js";
 
-const top = document.getElementById("top");
+const board = document.getElementById("board");
 const page = document.getElementById("page");
-const tooltip = document.getElementById("tooltip");
 
 const formatMpps = (pps) => (pps > 0 && pps < 5e4 ? "<0.1" : formatCount(pps / 1e6, pps < 1e7 ? 1 : 0));
+// The testbed tries no rate below 1 Mpps: a measurement under it only says that the solution is slower.
+const SLOWEST_TRIED_PPS = 1e6;
+const formatMeasuredMpps = (pps) => (pps < SLOWEST_TRIED_PPS ? "<1" : formatMpps(pps));
+const formatMeasuredRate = (pps) => (pps < SLOWEST_TRIED_PPS ? "<1 Mpps" : formatRate(pps));
 const formatPercentPoints = (value) => formatCount(100 * value, 1); // in a cell, where the scale has the unit
 const formatSeconds = (seconds) => formatCount(seconds, 0);
 
 // What the overview can show. Both kinds of performance share a colour scale, so that they compare.
 const MODES = {
-  statistics: {
-    label: "Statistics",
-    description: "Overall numbers and charts over every solution the filters keep: how the systems compare, how good Synapse's predictions are, and what its solutions and search look like.",
-    metrics: { statistics: { label: "Statistics" } },
-  },
   measured: {
     label: "Measured performance",
-    description: "Throughput measured on the testbed, in Mpps: the mean of every run. 0 means that none of the rates tried was sustained.",
-    metrics: { measured: { label: "Throughput", value: (e) => e.measured?.pps ?? null, format: formatMpps } },
+    section: "Performance",
+    short: "Measured",
+    metrics: { measured: { label: "Throughput", value: (e) => e.measured?.pps ?? null, format: formatMpps, formatCell: formatMeasuredMpps } },
   },
   predicted: {
     label: "Predicted performance",
-    description: "Throughput Synapse estimated for each solution under the workload it was generated for, in Mpps.",
+    section: "Performance",
+    short: "Predicted",
     metrics: { predicted: { label: "Throughput", value: (e) => e.tput_pps, format: formatMpps } },
   },
   resources: {
     label: "Resource utilization",
-    description: "Share of the switch's resources each P4 program uses, in %, as the compiler reports it.",
+    choice: "Resource",
     metrics: {
       stages: { label: "Pipeline stages", value: (e) => e.stages, format: formatPercent, formatCell: formatPercentPoints, max: 1 },
       sram: { label: "SRAM", value: (e) => e.sram, format: formatPercent, formatCell: formatPercentPoints },
@@ -40,46 +42,38 @@ const MODES = {
   },
   design: {
     label: "Design",
-    description: "What each solution is made of.",
+    choice: "Aspect",
     metrics: {
       datastructures: {
         label: "Data structures",
-        description: "The data structures each solution implements the NF's state with. Cells of the same colour use the same ones.",
         category: (e) => e.data_structures.join(", "),
       },
       program: {
         label: "P4 program",
-        description: "Cells with the same letter run the same P4 program, so their solutions differ only in names and comments.",
         category: (e) => e.program,
         name: getProgramLetter,
       },
-      recirculations: { label: "Recirculations", description: "Recirculations in each solution's execution plan.", value: (e) => e.recirculations, format: String },
+      recirculations: { label: "Recirculations", value: (e) => e.recirculations, format: String },
     },
   },
   search: {
     label: "Search",
-    description: "The search that found each solution.",
+    choice: "Measure",
     metrics: {
-      time: { label: "Time", description: "Time Synapse took to find each solution, in seconds.", value: (e) => e.search_seconds, format: formatSeconds },
-      steps: { label: "Steps", description: "Search steps Synapse took to find each solution.", value: (e) => e.search_steps, format: String },
-      backtracks: { label: "Backtracks", description: "Times the search went back to an earlier plan.", value: (e) => e.backtracks, format: String },
+      time: { label: "Time", value: (e) => e.search_seconds, format: formatSeconds },
+      steps: { label: "Steps", value: (e) => e.search_steps, format: String },
+      backtracks: { label: "Backtracks", value: (e) => e.backtracks, format: String },
     },
+  },
+  statistics: {
+    label: "Statistics",
+    choice: "Topic",
+    metrics: STATISTICS_SECTIONS,
   },
 };
 const CATEGORY_COLORS = 8; // beyond the palette's distinguishable colours, a category is grey, and its label tells it apart
 const COLOR_STEPS = 7;
 const SCALE_UNITS = { measured: " Mpps", predicted: " Mpps", time: " s" };
-
-const TAB_DESCRIPTIONS = {
-  overview: "What this solution is, how fast it is, and how much of the switch it uses.",
-  ep: "The execution plan: how the solution carries out each operation of the NF, and where, on the switch or on the controller. Each node is one step, from the packet's arrival at the top.",
-  bdd: "The NF as Synapse receives it, a tree of its operations: a branch for each condition, and a path for each way a packet can go. The colour of a node shows how many packets reach it in the profile.",
-  ss: "The search space: every plan Synapse built while looking for this solution, each a step further than the plan it came from. Green borders mark the path to the solution.",
-  p4: "The P4 program the switch runs. Its comments name the plan and BDD nodes each part comes from: click them to see those nodes.",
-  controller: "The C++ program the switch's controller runs, for the packets the switch sends it.",
-  report: "Synapse's report of the search that found this solution.",
-  resources: "The compiler's report of what the P4 program uses, stage by stage.",
-};
 
 const TABS = [
   ["overview", "Overview"],
@@ -89,45 +83,36 @@ const TABS = [
   ["p4", "P4"],
   ["controller", "Controller"],
   ["report", "Report"],
-  ["resources", "Resources"],
 ];
+const NAME = "Tessera Explorer";
+// The same on every page, always leading home.
+const buildHome = () => element("header", {}, element("a", { href: "#/", class: "home" }, element("h1", {}, NAME)));
 const GRAPHS = { ep: "execution plan", bdd: "BDD", ss: "search space" };
 
 const EXPERT = "Expert";
 const FACETS = [
   ["nf", "NF", (s) => s.nf, (s) => s.nf_label],
   ["system", "System", (s) => (s.is_expert ? EXPERT : s.system), (s) => (s.is_expert ? EXPERT : s.system)],
-  ["churn", "Churn", (s) => s.churn_fpm, (s) => formatChurn(s.churn_fpm)],
+  ["churn", "Churn (flows per minute)", (s) => s.churn_fpm, (s) => formatChurn(s.churn_fpm)],
   ["skew", "Skew", (s) => s.skew, (s) => String(s.skew)],
 ];
 
 let solutions = [];
+// Gallium finds one solution whatever the workload: the testbed runs "gallium-<nf>", and each "gallium-<workload>" only
+// carries the throughput Synapse predicts for it under that workload. These are the solutions without those.
+let deployed = [];
+const isGalliumPrediction = (s) => s.system === "Gallium" && s.churn_fpm !== null;
 let unreadable = {};
 let entries = { statistics: [], measured: [], predicted: [], resources: [], design: [], search: [] }; // by mode: what its cells stand for
 let notes = {};
 let programs = new Map(); // NF -> program -> letter
-let overviewHash = "#/";
 let closeTab = () => {};
 
 // ---- Filters, kept in the URL so that a view can be shared
 
 // The statistics come last: the heatmaps are what one opens the page for.
 function getModes() {
-  const modes = Object.keys(MODES).filter((mode) => entries[mode].length > 0);
-  return [...modes.filter((mode) => mode !== "statistics"), ...modes.filter((mode) => mode === "statistics")];
-}
-
-function showChartTooltip(event, title, facts) {
-  if (!event) {
-    hideTooltip();
-    return;
-  }
-  clear(tooltip, element("strong", {}, title), element("dl", {}, ...facts.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])));
-  tooltip.hidden = false;
-  const box = tooltip.getBoundingClientRect();
-  const anchor = event.target.getBoundingClientRect();
-  tooltip.style.left = `${Math.max(8, Math.min(anchor.left + anchor.width / 2 - box.width / 2, innerWidth - box.width - 8))}px`;
-  tooltip.style.top = `${anchor.bottom + box.height + 12 > innerHeight ? Math.max(8, anchor.top - box.height - 6) : anchor.bottom + 6}px`;
+  return Object.keys(MODES).filter((mode) => entries[mode].length > 0);
 }
 
 function readFilters(query) {
@@ -201,43 +186,6 @@ function linkTo(solution, tab = "overview", target = "") {
   return `#/solution/${encodeURIComponent(solution.name)}/${tab}${target}`;
 }
 
-function describeEntry(entry) {
-  const facts = [];
-  const add = (name, value, format) => value !== null && value !== undefined && facts.push([name, format(value)]);
-  add("Measured", entry.measured?.pps, formatRate);
-  if (entry.measured && entry.measured.runs > 1) {
-    facts.push([`Its ${entry.measured.runs} runs`, `${formatMpps(entry.measured.min_pps)} – ${formatMpps(entry.measured.max_pps)} Mpps`]);
-  }
-  add("Predicted", entry.tput_pps, formatRate);
-  for (const metric of Object.values(MODES.resources.metrics)) {
-    add(metric.label, metric.value(entry), metric.format);
-  }
-  add("Recirculations", entry.recirculations, String);
-  add("Search time", entry.search_seconds, (seconds) => `${formatSeconds(seconds)} s`);
-  add("Search steps", entry.search_steps, String);
-  add("Program", getProgramLetter(entry) || null, String);
-  add("Data structures", entry.data_structures.length > 0 ? entry.data_structures.join(", ") : null, String);
-  return facts;
-}
-
-function showTooltip(event, entry) {
-  clear(
-    tooltip,
-    element("strong", {}, `${entry.nf_label}, ${entry.system}`),
-    element("div", { class: "muted" }, describeWorkload(entry)),
-    element("dl", {}, ...describeEntry(entry).flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])),
-  );
-  tooltip.hidden = false;
-  const box = tooltip.getBoundingClientRect();
-  const anchor = event.currentTarget.getBoundingClientRect();
-  tooltip.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8))}px`;
-  tooltip.style.top = `${anchor.bottom + box.height + 12 > innerHeight ? Math.max(8, anchor.top - box.height - 6) : anchor.bottom + 6}px`;
-}
-
-function hideTooltip() {
-  tooltip.hidden = true;
-}
-
 function getCellLook(solution, { metric, max, categories }) {
   if (metric.category) {
     const position = categories.get(metric.category(solution));
@@ -248,37 +196,33 @@ function getCellLook(solution, { metric, max, categories }) {
   return [step, value === null ? "–" : (metric.formatCell ?? metric.format)(value)];
 }
 
-function buildCell(solution, scale, single = false) {
-  const [look, text] = getCellLook(solution, scale);
-  return element(
-    solution.name ? "a" : "span",
-    {
-      class: `cell ${look} ${single ? "single" : ""}`,
-      ...(solution.name ? { href: linkTo(solution) } : { tabindex: "0" }),
-      "aria-label": `${solution.nf_label}, ${solution.system}, ${describeWorkload(solution)}: ${scale.metric.label} ${text}`,
-      onmouseenter: (event) => showTooltip(event, solution),
-      onfocus: (event) => showTooltip(event, solution),
-      onmouseleave: hideTooltip,
-      onblur: hideTooltip,
-    },
-    element("span", {}, text),
-  );
+// look: { focused, opens }; a cell opens its solution, if it has a page and look.opens.
+function buildCell(solution, scale, look, single = false) {
+  const [colour, text] = getCellLook(solution, scale);
+  const label = `${solution.nf_label}, ${solution.system}, ${describeWorkload(solution)}: ${scale.metric.label} ${text}`;
+  const className = `cell ${colour}${single ? " single" : ""}`;
+  const content = element("span", {}, text);
+  if (!look.opens || !solution.name) {
+    return element("span", { class: className, "aria-label": label }, content);
+  }
+  return element("a", { class: className, href: linkTo(solution), "aria-label": `${label}: open` }, content);
 }
 
-function buildHeatmap(shown, all, scale) {
+function buildHeatmap(shown, all, scale, look) {
   const churns = [...new Set(all.map((s) => s.churn_fpm))].sort((a, b) => b - a);
   const skews = [...new Set(all.map((s) => s.skew))].sort((a, b) => a - b);
   const at = new Map(shown.map((s) => [`${s.churn_fpm} ${s.skew}`, s]));
+  const cellAt = (churn, skew) => {
+    const solution = at.get(`${churn} ${skew}`);
+    return element("td", {}, solution ? buildCell(solution, scale, look) : element("span", { class: "cell empty" }));
+  };
   const rows = churns.map((churn, i) =>
     element(
       "tr",
       {},
       ...(i === 0 ? [element("th", { class: "axis", rowspan: churns.length }, element("span", {}, "Churn (fpm)"))] : []),
       element("th", { scope: "row" }, formatChurn(churn)),
-      ...skews.map((skew) => {
-        const solution = at.get(`${churn} ${skew}`);
-        return element("td", {}, solution ? buildCell(solution, scale) : element("span", { class: "cell empty" }));
-      }),
+      ...skews.map((skew) => cellAt(churn, skew)),
     ),
   );
   return element(
@@ -295,7 +239,7 @@ function buildHeatmap(shown, all, scale) {
   );
 }
 
-function buildSystem(system, shown, all, mode, scale) {
+function buildSystem(system, shown, all, mode, scale, look, label = system) {
   const workloadAgnostic = shown.filter((s) => s.churn_fpm === null);
   const groups = Map.groupBy(
     shown.filter((s) => s.churn_fpm !== null),
@@ -304,21 +248,22 @@ function buildSystem(system, shown, all, mode, scale) {
   const count = new Set(shown.map((s) => s.program)).size;
   const isAgnostic = workloadAgnostic.length === shown.length;
   const isForOneWorkload = mode === "predicted" && isAgnostic && shown.length === 1;
-  const note = isForOneWorkload ? describePrediction(shown[0]) : shown[0].is_expert ? "expert solution" : isAgnostic || system === "Gallium" ? "one solution for every workload" : `${shown.length} workloads, ${count} ${count === 1 ? "program" : "programs"}`;
+  const note = isForOneWorkload ? describePrediction(shown[0]) : shown[0].is_expert ? "expert solution" : system === "Gallium" ? (mode === "predicted" && !isAgnostic ? "one solution, predicted under each workload" : "one solution for every workload") : isAgnostic ? "one solution for every workload" : `${shown.length} workloads, ${count} ${count === 1 ? "program" : "programs"}`;
   return element(
     "div",
-    { class: "system" },
-    element("h3", {}, system, element("span", {}, note)),
-    ...workloadAgnostic.map((s) => element("div", {}, buildCell(s, scale, true))),
+    // Each system keeps one colour, the one the statistics' charts give it.
+    { class: `system by-${shown[0].is_expert ? "expert" : system.toLowerCase()}` },
+    element("h3", {}, element("span", { class: "system-name" }, label), ...(look.focused ? [element("span", {}, note)] : [])),
+    ...workloadAgnostic.map((s) => element("div", { class: "single-map" }, buildCell(s, scale, look, true), element("span", { class: "caption" }, mode === "predicted" ? describePrediction(s) : "every workload"))),
     ...[...groups.values()].flatMap((group) => {
       const { flows, heuristic } = group[0];
-      const title = groups.size > 1 ? [element("div", { class: "muted" }, `${formatCount(flows, 0)} flows, ${heuristic}`)] : [];
-      return [...title, buildHeatmap(group, all.filter((s) => s.flows === flows && s.heuristic === heuristic && s.system === system), scale)];
+      const title = groups.size > 1 ? [element("div", { class: "muted small" }, `${formatCount(flows, 0)} flows, ${heuristic}`)] : [];
+      return [...title, buildHeatmap(group, all.filter((s) => s.flows === flows && s.heuristic === heuristic && s.system === system), scale, look)];
     }),
   );
 }
 
-function buildLegend(categories, metric, all) {
+function buildCategoryLegend(categories, metric) {
   if (!metric.category || metric.name) {
     return [];
   }
@@ -338,138 +283,174 @@ function getCategories(metric, all) {
   return categories;
 }
 
-function buildGrid(shown, mode, metricScale) {
-  const cards = [...Map.groupBy(shown, (s) => s.nf).values()].map((ofNf) => {
-    const all = entries[mode].filter((s) => s.nf === ofNf[0].nf);
-    const categories = metricScale.metric.category ? getCategories(metricScale.metric, all) : null;
-    const scale = { ...metricScale, categories };
+const COLUMNS = ["Gallium", "Tessera", EXPERT];
+const columnOf = (s) => (s.is_expert ? EXPERT : s.system);
+
+function getNfScale(ofNf, mode, metricScale) {
+  const all = entries[mode].filter((s) => s.nf === ofNf[0].nf);
+  return [all, { ...metricScale, categories: metricScale.metric.category ? getCategories(metricScale.metric, all) : null }];
+}
+
+// One NF: its systems side by side, with values and axes.
+function buildFocus(ofNf, mode, metricScale, look) {
+  const [all, scale] = getNfScale(ofNf, mode, metricScale);
+  const name = ofNf[0].nf_name === ofNf[0].nf_label ? "" : ofNf[0].nf_name;
+  return element(
+    "section",
+    { class: "card focus" },
+    element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)),
+    element("div", { class: "systems" }, ...[...Map.groupBy(ofNf, (s) => s.system)].map(([system, ofSystem]) => buildSystem(system, ofSystem, all, mode, scale, look))),
+    ...(scale.categories ? buildCategoryLegend(scale.categories, metricScale.metric) : []),
+    ...(mode === "measured" && notes[ofNf[0].nf] ? [element("p", { class: "muted small" }, notes[ofNf[0].nf])] : []),
+  );
+}
+
+// Many NFs: a section each, its maps one under the other, Gallium's then Tessera's then the experts'.
+function buildMatrix(shown, mode, metricScale, look) {
+  const rows = [...Map.groupBy(shown, (s) => s.nf).values()].map((ofNf) => {
+    const [all, scale] = getNfScale(ofNf, mode, metricScale);
+    const bySystem = Map.groupBy(ofNf, (s) => s.system);
+    const maps = [
+      ...COLUMNS.slice(0, 2).filter((system) => bySystem.has(system)).map((system) => buildSystem(system, bySystem.get(system), all, mode, scale, look)),
+      ...[...bySystem].filter(([, ofSystem]) => ofSystem[0].is_expert).map(([system, ofSystem]) => buildSystem(system, ofSystem, all, mode, scale, look, `${system} (expert)`)),
+    ];
     const name = ofNf[0].nf_name === ofNf[0].nf_label ? "" : ofNf[0].nf_name;
-    return element(
-      "section",
-      { class: "card" },
-      element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)),
-      ...[...Map.groupBy(ofNf, (s) => s.system)].map(([system, ofSystem]) => buildSystem(system, ofSystem, all, mode, scale)),
-      ...(categories ? buildLegend(categories, metricScale.metric, all) : []),
-      ...(mode === "measured" && notes[ofNf[0].nf] ? [element("p", { class: "muted" }, notes[ofNf[0].nf])] : []),
-    );
+    return element("section", { class: "nf-row" }, element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)), element("div", { class: "maps" }, ...maps));
   });
-  return element("div", { class: "cards" }, ...cards);
+  return element("div", { class: "matrix" }, ...rows);
+}
+
+function buildGrid(shown, mode, metricScale, look) {
+  return look.focused ? buildFocus(shown, mode, metricScale, look) : buildMatrix(shown, mode, metricScale, look);
+}
+
+function getScale(filters) {
+  const metric = MODES[filters.mode].metrics[filters.metric];
+  if (metric.category || filters.mode === "statistics") {
+    return { metric, max: 0 };
+  }
+  const isThroughput = filters.mode === "measured" || filters.mode === "predicted";
+  const values = isThroughput ? [...entries.measured.map((e) => e.measured.pps), ...entries.predicted.map((e) => e.tput_pps)] : entries[filters.mode].map(metric.value);
+  return { metric, max: metric.max ?? Math.max(0, ...values.filter((v) => v !== null)) };
+}
+
+// The board's views, every one always listed: each heading holds the plots of one kind.
+function getViewSections() {
+  const sections = new Map();
+  for (const mode of getModes()) {
+    const { label, section = label, short, metrics } = MODES[mode];
+    const leaves = Object.entries(metrics).map(([metric, { label: metricLabel }]) => ({ mode, metric, label: Object.keys(metrics).length > 1 ? metricLabel : (short ?? metricLabel) }));
+    sections.set(section, [...(sections.get(section) ?? []), ...leaves]);
+  }
+  return sections;
 }
 
 function showOverview(query) {
   const filters = readFilters(query);
-  document.title = "Synthesized solutions";
-
-  const results = element("div", { class: "results-area" });
-  const facets = element("div", { class: "facets" });
-  const search = element("input", {
-    type: "search",
-    value: filters.q,
-    placeholder: "e.g. kvs churn:1M",
-    "aria-label": "Search solutions",
-    title: "Any word, or a property: nf:, system:, churn:, skew:, ds:",
-    oninput: () => {
-      filters.q = search.value;
-      redraw();
-    },
-  });
+  document.title = NAME;
 
   const set = (change) => {
     Object.assign(filters, change);
     redraw();
   };
-
-  function toggle(key, value) {
+  const toggle = (key, value) => {
     filters[key].has(value) ? filters[key].delete(value) : filters[key].add(value);
     redraw();
+  };
+  const open = (entry) => entry.name && (location.hash = linkTo(entry));
+
+  // The board never changes but for what is pressed: every view and every filter value is always there.
+  const search = element("input", { type: "search", value: filters.q, placeholder: "Search, e.g. kvs churn:1M", "aria-label": "Search solutions", title: "Any word, or a property: nf:, system:, churn:, skew:, ds:", oninput: () => set({ q: search.value }) });
+  // The views as a tree: a folder for each kind of plot, the plots in it.
+  const views = [...getViewSections()].map(([section, leaves]) => ({ section, leaves, body: element("ul", {}) }));
+  const filterRows = new Map([...FACETS.map(([key, label]) => [key, label]), ["ds", "Data structure"]].map(([key, label]) => [key, { label, body: element("div", { class: `pills by-${key}` }) }]));
+  const reset = element("button", { class: "link", onclick: () => (location.hash = writeFilters({ mode: filters.mode, metric: filters.metric })) }, "Clear all");
+  clear(
+    board,
+    buildHome(),
+    group("View", element("ul", { class: "tree" }, ...views.map(({ section, body }) => element("li", {}, element("span", { class: "folder" }, section), body)))),
+    element("section", { class: "group" }, element("div", { class: "group-head" }, element("h2", {}, "Filters"), reset), search, ...[...filterRows.values()].map(({ label, body }) => field(label, body))),
+  );
+  const offered = [...solutions, ...entries.measured];
+
+  function drawViews() {
+    for (const { leaves, body } of views) {
+      clear(body, ...leaves.map(({ mode, metric, label }) => element("li", {}, element("button", { class: "leaf", "aria-pressed": String(mode === filters.mode && metric === filters.metric), onclick: () => set({ mode, metric }) }, label))));
+    }
   }
 
-  function drawFacets() {
-    const offered = entries[filters.mode];
-    const groups = FACETS.map(([key, label, value, name]) => {
-      const options = new Map(offered.filter((s) => value(s) !== null).map((s) => [String(value(s)), name(s)]));
-      const ordered = key === "churn" || key === "skew" ? [...options].sort((a, b) => a[0] - b[0]) : [...options];
-      const buttons = ordered.map(([option, text]) => element("button", { "aria-pressed": String(filters[key].has(option)), onclick: () => toggle(key, option) }, text));
-      return element("div", { class: `facet by-${key}`, role: "group", "aria-label": label }, element("h3", {}, key === "churn" ? "Churn (flows per minute)" : label), element("div", { class: "options" }, ...buttons));
-    });
+  function drawFilters() {
+    for (const [key, , value, name] of FACETS) {
+      const choices = new Map(offered.filter((s) => value(s) !== null).map((s) => [String(value(s)), name(s)]));
+      const ordered = key === "churn" || key === "skew" ? [...choices].sort((a, b) => a[0] - b[0]) : [...choices];
+      clear(filterRows.get(key).body, ...options(ordered.map(([option, text]) => ({ label: text, pressed: filters[key].has(option), onclick: () => toggle(key, option) }))).children);
+    }
     const dataStructures = [...new Set(solutions.flatMap((s) => s.data_structures))].sort();
-    const ds = element(
-      "select",
-      { "aria-label": "Data structure", onchange: () => set({ ds: ds.value }) },
-      element("option", { value: "" }, "Any"),
-      ...dataStructures.map((name) => element("option", { value: name, selected: filters.ds === name }, name)),
-    );
-    const isFiltered = filters.q !== "" || filters.ds !== "" || FACETS.some(([key]) => filters[key].size > 0);
-    const reset = element("button", { disabled: !isFiltered, onclick: () => (location.hash = writeFilters({ mode: filters.mode, metric: filters.metric })) }, "Clear filters");
-    clear(facets, ...groups, element("div", { class: "facet" }, element("h3", {}, "Data structure"), ds), reset);
+    clear(filterRows.get("ds").body, ...options(dataStructures.map((name) => ({ label: name, pressed: filters.ds === name, onclick: () => set({ ds: filters.ds === name ? "" : name }) }))).children);
+    reset.disabled = filters.q === "" && filters.ds === "" && FACETS.every(([key]) => filters[key].size === 0);
   }
 
-  function buildModes() {
-    const modes = getModes().map((mode) => element("button", { role: "tab", "aria-selected": String(mode === filters.mode), onclick: () => set({ mode, metric: Object.keys(MODES[mode].metrics)[0] }) }, MODES[mode].label));
-    return element("div", { class: "modes", role: "tablist", "aria-label": "What to show" }, ...modes);
+  function buildScale() {
+    const metric = MODES[filters.mode].metrics[filters.metric];
+    if (filters.mode === "statistics" || metric.category) {
+      return [];
+    }
+    const { max } = getScale(filters);
+    return [element("div", { class: "scale" }, metric.format(0), ...Array.from({ length: COLOR_STEPS }, (_, step) => element("i", { class: `b${step}` })), metric.format(max) + (SCALE_UNITS[filters.metric] ?? ""))];
+  }
+
+  function drawResults() {
+    const mode = MODES[filters.mode];
+    const metric = mode.metrics[filters.metric];
+    const title = Object.keys(mode.metrics).length > 1 ? `${mode.label}: ${metric.label}` : mode.label;
+    let content;
+    if (filters.mode === "statistics") {
+      const keep = (list) => list.filter((s) => matches(s, filters));
+      content = buildStatistics({
+        section: filters.metric,
+        solutions: keep(deployed),
+        measured: keep(entries.measured),
+        experts: keep(entries.resources.filter((e) => e.is_expert)),
+        onOpen: open,
+      });
+    } else {
+      const shown = entries[filters.mode].filter((s) => matches(s, filters));
+      const look = { focused: filters.nf.size === 1, opens: true };
+      content = shown.length === 0 ? element("p", { class: "notice" }, "Nothing matches these filters.") : buildGrid(shown, filters.mode, getScale(filters), look);
+    }
+    clear(
+      page,
+      element(
+        "div",
+        { class: "layout" },
+        element(
+          "div",
+          { class: "results" },
+          element("div", { class: "results-head" }, element("h1", {}, title), element("div", { class: "head-end" }, ...buildScale())),
+          ...Object.entries(unreadable).map(([name, error]) => element("div", { class: "error" }, `${name}: ${error}`)),
+          content,
+        ),
+      ),
+    );
   }
 
   function redraw() {
-    overviewHash = writeFilters(filters);
-    history.replaceState(null, "", overviewHash);
-    drawFacets();
-
-    const mode = MODES[filters.mode];
-    const metric = mode.metrics[filters.metric];
-    if (filters.mode === "statistics") {
-      const keep = (list) => list.filter((s) => matches(s, filters));
-      const counted = `${keep(solutions).length} of ${solutions.length} solutions`;
-      clear(
-        results,
-        buildModes(),
-        buildAbout(mode.label, mode.description),
-        element("div", { class: "summary" }, element("span", { class: "muted", role: "status" }, counted)),
-        buildStatistics({ solutions: keep(solutions), measured: keep(entries.measured), experts: keep(entries.resources.filter((e) => e.is_expert)), tooltip: showChartTooltip }),
-      );
-      return;
-    }
-    const isThroughput = filters.mode === "measured" || filters.mode === "predicted";
-    const values = metric.category ? [] : isThroughput ? [...entries.measured.map((e) => e.measured.pps), ...entries.predicted.map((e) => e.tput_pps)] : entries[filters.mode].map(metric.value);
-    const max = metric.max ?? Math.max(0, ...values.filter((v) => v !== null));
-    const shown = entries[filters.mode].filter((s) => matches(s, filters));
-
-    const choice = (key, options) => element("div", { class: "options" }, ...options.map(([value, label]) => element("button", { "aria-pressed": String(filters[key] === value), onclick: () => set({ [key]: value }) }, label)));
-    const metrics = Object.entries(mode.metrics);
-    const scale = metric.category
-      ? []
-      : [element("div", { class: "scale" }, metric.format(0), ...Array.from({ length: COLOR_STEPS }, (_, step) => element("i", { class: `b${step}` })), metric.format(max) + (SCALE_UNITS[filters.metric] ?? ""))];
-    const counted = `${shown.length} of ${entries[filters.mode].length} ${filters.mode === "measured" ? "measurements" : "solutions"}`;
-
-    clear(
-      results,
-      buildModes(),
-      buildAbout(metrics.length > 1 ? `${mode.label}: ${metric.label}` : mode.label, metric.description ?? mode.description),
-      element(
-        "div",
-        { class: "summary" },
-        ...(metrics.length > 1 ? [choice("metric", metrics.map(([key, { label }]) => [key, label]))] : []),
-        ...scale,
-        element("span", { class: "muted", role: "status" }, counted),
-      ),
-      ...Object.entries(unreadable).map(([name, error]) => element("div", { class: "error" }, `${name}: ${error}`)),
-      shown.length === 0 ? element("p", { class: "notice" }, "Nothing matches these filters.") : buildGrid(shown, filters.mode, { metric, max }),
-    );
+    history.replaceState(null, "", writeFilters(filters));
+    const scroll = page.scrollTop;
+    drawResults();
+    drawViews();
+    drawFilters();
+    page.scrollTop = scroll;
   }
 
-  const sidebar = element("details", { class: "sidebar", open: !matchMedia("(max-width: 760px)").matches }, element("summary", {}, "Filters"), element("div", { class: "facet" }, element("h3", {}, "Search"), search), facets);
-  clear(top, element("div", { class: "row" }, element("h1", {}, "Synthesized solutions")));
-  clear(page, element("div", { class: "browser" }, sidebar, results));
   redraw();
+  page.scrollTop = 0;
 }
 
 // ---- One solution
 
-export function buildAbout(title, description) {
-  return element("div", { class: "about" }, element("h2", {}, title), element("p", {}, description));
-}
-
-function buildFacts(facts) {
-  return element("dl", { class: "facts" }, ...facts.filter(([, value]) => value !== null).flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, String(value))]));
+function buildPanel(title, ...content) {
+  return element("div", { class: "panel" }, element("h2", {}, title), ...content);
 }
 
 // A solution made for no workload in particular was measured under all of them.
@@ -480,23 +461,33 @@ function buildMeasuredPanel(solution) {
   }
   const { metrics } = MODES.measured;
   const max = Math.max(...entries.measured.map((e) => e.measured.pps));
-  return [element("div", { class: "panel" }, element("h2", {}, "Measured throughput (Mpps)"), buildHeatmap(measured, measured, { metric: metrics.measured, max }), ...(notes[solution.nf] ? [element("p", { class: "muted" }, notes[solution.nf])] : []))];
+  return [buildPanel("Measured throughput (Mpps)", buildHeatmap(measured, measured, { metric: metrics.measured, max }, {}), ...(notes[solution.nf] ? [element("p", { class: "muted" }, notes[solution.nf])] : []))];
 }
 
-async function showSolutionOverview(solution, content) {
+function buildUtilization(resources) {
+  if (!resources) {
+    return element("p", { class: "muted" }, "This solution has no resource report.");
+  }
+  const sorted = Object.entries(resources).sort((a, b) => b[1] - a[1]);
+  const used = sorted.filter(([, value]) => value > 0);
+  const unused = sorted.filter(([, value]) => value === 0).map(([name]) => name);
+  const bars = used.flatMap(([name, value]) => [element("span", {}, name), element("div", { class: "track" }, element("i", { style: `width: ${100 * value}%` })), element("output", {}, formatPercent(value))]);
+  return element("div", { class: "utilization" }, element("div", { class: "bars" }, ...bars), ...(unused.length > 0 ? [element("p", { class: "muted small" }, `Unused, at 0%: ${unused.join(", ")}.`)] : []));
+}
+
+async function showSolutionOverview(page, solution) {
   const sameProgram = solutions.filter((s) => s.nf === solution.nf && s.program === solution.program && s.name !== solution.name);
-  const utilization = element("div", { class: "panel" }, element("h2", {}, "Switch utilization"), element("p", { class: "muted" }, "Loading…"));
+  const utilization = buildPanel("Switch utilization", element("p", { class: "muted" }, "Loading…"));
   clear(
-    content,
+    page,
     element(
       "div",
       { class: "overview" },
-      element(
-        "div",
-        { class: "panel" },
-        element("h2", {}, "Solution"),
-        buildFacts([
-          ["Measured throughput", solution.measured ? formatRate(solution.measured.pps) : null],
+      buildPanel(
+        "Solution",
+        facts([
+          ["Measured throughput", solution.measured ? formatMeasuredRate(solution.measured.pps) : null],
+          [`Its ${solution.measured?.runs} runs`, solution.measured?.runs > 1 ? `${formatMeasuredMpps(solution.measured.min_pps)} – ${formatMeasuredMpps(solution.measured.max_pps)} Mpps` : null],
           ["Predicted throughput", formatRate(solution.tput_pps)],
           ["Recirculations", solution.recirculations],
           ["Workload", describeWorkload(solution)],
@@ -507,86 +498,100 @@ async function showSolutionOverview(solution, content) {
           ["Search time", `${formatCount(solution.search_seconds, 0)} s`],
         ]),
         element("h3", {}, "Data structures"),
-        element("div", { class: "chips" }, ...solution.data_structures.map((ds) => element("a", { href: `#/?ds=${encodeURIComponent(ds)}` }, ds))),
+        element("div", { class: "chips" }, ...solution.data_structures.map((ds) => element("span", {}, ds))),
       ),
       ...buildMeasuredPanel(solution),
       utilization,
-      element(
-        "div",
-        { class: "panel" },
-        element("h2", {}, `Program ${getProgramLetter(solution)}`),
+      buildPanel(
+        `Program ${getProgramLetter(solution)}`,
         element("p", { class: "muted" }, sameProgram.length === 0 ? "No other solution has this P4 program." : "The same P4 program is also the solution for:"),
-        element("div", { class: "chips" }, ...sameProgram.map((s) => element("a", { href: linkTo(s) }, s.churn_fpm === null ? s.name : `${formatChurn(s.churn_fpm)} fpm, s=${s.skew}`))),
+        element("div", { class: "chips" }, ...sameProgram.map((s) => element("span", {}, s.churn_fpm === null ? s.name : `${formatChurn(s.churn_fpm)} fpm, s=${s.skew}`))),
       ),
     ),
   );
-
   const resources = await fetchJson(`api/solutions/${encodeURIComponent(solution.name)}/utilization`);
-  const bars = Object.entries(resources ?? {})
-    .sort((a, b) => b[1] - a[1])
-    .flatMap(([name, value]) => [element("span", {}, name), element("div", { class: "track" }, element("i", { style: `width: ${100 * value}%` })), element("output", {}, formatPercent(value))]);
-  clear(utilization, element("h2", {}, "Switch utilization"), resources ? element("div", { class: "bars" }, ...bars) : element("p", { class: "muted" }, "This solution has no resource report."));
+  clear(utilization, element("h2", {}, "Switch utilization"), buildUtilization(resources));
 }
 
-function findNeighbour(solution, system) {
-  const candidates = solutions.filter((s) => s.nf === solution.nf && s.system === system);
-  return candidates.find((s) => s.churn_fpm === solution.churn_fpm && s.skew === solution.skew) ?? candidates[0];
-}
-
-function buildSolutionHeader(solution, tab) {
-  const others = [...new Set(solutions.filter((s) => s.nf === solution.nf && s.system !== solution.system).map((s) => s.system))];
-  const siblings = solutions.filter((s) => s.nf === solution.nf && s.system === solution.system);
-  const go = (s) => (location.hash = linkTo(s, tab));
-  const workload = element(
-    "select",
-    { "aria-label": "Workload", onchange: () => go(siblings[workload.selectedIndex]) },
-    ...siblings.map((s) => element("option", { selected: s === solution }, `${describeWorkload(s)} (${getProgramLetter(s)})`)),
-  );
-  const tabs = TABS.filter(([key]) => key === "overview" || solution.files.includes(key)).map(([key, label]) =>
-    element("button", { role: "tab", "aria-selected": String(key === tab), onclick: () => (location.hash = linkTo(solution, key)) }, label),
-  );
+// The board of a solution, the same on each of its pages: which page to show, and its files.
+function drawSolutionBoard(solution, tab) {
+  const pages = TABS.filter(([key]) => key === "overview" || solution.files.includes(key)).map(([key, label]) => ({
+    label,
+    current: key === tab,
+    onclick: () => (location.hash = linkTo(solution, key)),
+  }));
+  const url = `api/solutions/${encodeURIComponent(solution.name)}`;
+  const files = TABS.filter(([key]) => key !== "overview" && solution.files.includes(key)).flatMap(([key, label]) => [
+    element("span", {}, label),
+    element("span", { class: "links" }, ...(GRAPHS[key] ? [element("a", { href: `${url}/graph/${key}`, download: `${solution.name}-${key}.svg` }, "SVG")] : []), element("a", { href: `${url}/file/${key}`, target: "_blank" }, GRAPHS[key] ? "dot" : "raw")),
+  ]);
   clear(
-    top,
-    element(
-      "div",
-      { class: "row" },
-      element("a", { href: overviewHash }, "← All solutions"),
-      element("h1", {}, `${solution.nf_label}, ${solution.system}`),
-      siblings.length > 1 ? workload : element("span", { class: "muted" }, describeWorkload(solution)),
-      ...others.map((system) => element("button", { onclick: () => go(findNeighbour(solution, system)) }, `See ${system}'s`)),
-    ),
-    element("div", { class: "tabs", role: "tablist" }, ...tabs),
+    board,
+    buildHome(),
+    group("Show", viewList(pages)),
+    group("Files", element("div", { class: "files" }, ...files)),
   );
+}
+
+// Finding in a graph or a file, and moving about a graph, belong to what they act on: a bar over it.
+function buildToolbar(isGraph) {
+  const find = {
+    input: element("input", { type: "search", "aria-label": "Find" }),
+    previous: element("button", { "aria-label": "Previous match", title: "Previous match (Shift+Enter)" }, "↑"),
+    next: element("button", { "aria-label": "Next match", title: "Next match (Enter)" }, "↓"),
+    count: element("span", { class: "count", role: "status" }),
+  };
+  const move = isGraph ? { zoomOut: element("button", { "aria-label": "Zoom out" }, "−"), zoomIn: element("button", { "aria-label": "Zoom in" }, "+"), fit: element("button", {}, "Fit"), toSolution: element("button", { hidden: true }, "Go to the solution") } : null;
+  const bar = element(
+    "div",
+    { class: "toolbar" },
+    element("div", { class: "finder" }, find.input, find.previous, find.next, find.count),
+    ...(move ? [element("div", { class: "mover" }, ...Object.values(move))] : []),
+  );
+  return { bar, find, move };
 }
 
 async function showSolution(name, tab, target) {
   const solution = solutions.find((s) => s.name === name);
   if (!solution || !TABS.some(([key]) => key === tab)) {
-    clear(top, element("a", { href: overviewHash }, "← All solutions"));
+    clear(board, buildHome());
     showError(page, `There is no ${tab} of a solution called ${name}.`);
     return;
   }
-  document.title = `${solution.nf_label} ${solution.system} ${TABS.find(([key]) => key === tab)[1]}`;
-  buildSolutionHeader(solution, tab);
-
-  top.append(buildAbout(TABS.find(([key]) => key === tab)[1], TAB_DESCRIPTIONS[tab]));
+  document.title = `${solution.nf_label} ${solution.system} ${TABS.find(([key]) => key === tab)[1]} · ${NAME}`;
+  drawSolutionBoard(solution, tab);
+  const tools = {};
+  // Like the overview's plots, every page of a solution says what it shows: the solution, and its workload if it has one.
+  tools.head = { size: element("span", { class: "size" }), legend: element("div", { class: "head-end" }) };
+  const body = element("div", { class: "page-body" });
+  const title = `${solution.nf_label}, ${solution.system}${solution.churn_fpm === null ? "" : `, ${describeWorkload(solution)}`}`;
+  clear(
+    page,
+    element("div", { class: "results-head solution-head" }, element("div", { class: "titles" }, element("h1", {}, title), element("p", { class: "muted" }, TABS.find(([key]) => key === tab)[1], tools.head.size)), tools.head.legend),
+    body,
+  );
+  page.scrollTop = 0;
 
   const go = (toTab, toTarget) => (location.hash = linkTo(solution, toTab, toTarget));
   if (tab === "overview") {
-    await showSolutionOverview(solution, page);
-  } else if (GRAPHS[tab]) {
-    closeTab = await openGraph(page, solution, tab, GRAPHS[tab], target, go);
+    await showSolutionOverview(body, solution);
+  } else if (tab === "report") {
+    closeTab = await openReport(body, solution);
   } else {
-    closeTab = await openCode(page, solution, tab, target, go);
+    const { bar, find, move } = buildToolbar(Boolean(GRAPHS[tab]));
+    const content = element("div", { class: "page-content" });
+    clear(body, bar, content);
+    Object.assign(tools, { find, move });
+    closeTab = GRAPHS[tab] ? await openGraph(content, tools, solution, tab, GRAPHS[tab], target, go) : await openCode(content, tools, solution, tab, target, go);
   }
 }
 
 async function route() {
   closeTab();
   closeTab = () => {};
-  hideTooltip();
   const [path, query = ""] = location.hash.slice(1).split("?");
   const [, kind, name, tab = "overview"] = path.split("/");
+  page.classList.toggle("fill", kind === "solution" && tab !== "overview");
   try {
     if (kind === "solution") {
       await showSolution(decodeURIComponent(name), tab, new URLSearchParams(query));
@@ -603,11 +608,13 @@ function nameProgram(position) {
 }
 
 function arrangeEntries(evaluation) {
-  entries.predicted = solutions;
-  entries.search = solutions;
-  entries.design = solutions;
-  entries.statistics = solutions;
-  entries.resources = solutions;
+  deployed = solutions.filter((s) => !isGalliumPrediction(s));
+  const predictedPerWorkload = new Set(solutions.filter(isGalliumPrediction).map((s) => s.nf));
+  entries.predicted = solutions.filter((s) => !(s.system === "Gallium" && s.churn_fpm === null && predictedPerWorkload.has(s.nf)));
+  entries.search = deployed;
+  entries.design = deployed;
+  entries.statistics = deployed;
+  entries.resources = deployed;
   if (!evaluation) {
     return;
   }
@@ -616,7 +623,7 @@ function arrangeEntries(evaluation) {
   const experts = evaluation.experts.map((expert) => ({ ...nothing, ...expert }));
   entries.measured = evaluation.measurements.flatMap((measured) => {
     const { nf, system, churn_fpm, skew } = measured;
-    const candidates = [...solutions, ...experts].filter((s) => s.nf === nf && s.system === system);
+    const candidates = [...deployed, ...experts].filter((s) => s.nf === nf && s.system === system);
     const exact = candidates.find((s) => s.churn_fpm === churn_fpm && s.skew === skew);
     if (exact) {
       exact.measured = measured;
@@ -630,7 +637,7 @@ function arrangeEntries(evaluation) {
   const position = new Map([...new Set(solutions.map((s) => s.nf))].map((nf, i) => [nf, i]));
   const byNf = (a, b) => position.get(a.nf) - position.get(b.nf) || Number(a.is_expert ?? false) - Number(b.is_expert ?? false);
   entries.measured.sort(byNf);
-  entries.resources = [...solutions, ...experts].sort(byNf);
+  entries.resources = [...deployed, ...experts].sort(byNf);
   notes = evaluation.notes;
 }
 
@@ -643,7 +650,8 @@ async function start() {
     return;
   }
   arrangeEntries(evaluation);
-  for (const { nf, program } of solutions) {
+  // Gallium's per-workload runs come last, so that they never shift the letters of the solutions themselves.
+  for (const { nf, program } of [...deployed, ...solutions.filter(isGalliumPrediction)]) {
     const ofNf = programs.get(nf) ?? programs.set(nf, new Map()).get(nf);
     if (program !== null && !ofNf.has(program)) {
       ofNf.set(program, nameProgram(ofNf.size));

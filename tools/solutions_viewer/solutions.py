@@ -79,8 +79,15 @@ class Solution:
     files: list[str]
 
 
+def renumber_ids(text: str) -> str:
+    """Synapse ends names with the internal IDs of its search (`read_1310`, `hash_1_2224_poly`), which change from run
+    to run: numbering them in order of first appearance leaves what the program does."""
+    ids: dict[str, str] = {}
+    return re.sub(r"(?<=_)(\d+)(?=_|\b)", lambda match: ids.setdefault(match[1], f"ID{len(ids)}"), text)
+
+
 def get_program_id(p4_file: Path, name: str) -> str:
-    program = re.sub(r"//.*", "", p4_file.read_text().replace(name, ""))
+    program = renumber_ids(re.sub(r"//.*", "", p4_file.read_text().replace(name, "")))
     return hashlib.sha1(program.encode()).hexdigest()[:12]
 
 

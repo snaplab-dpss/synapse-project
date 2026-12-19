@@ -8,6 +8,9 @@ const TOKENS = /(\/\/.*|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*")|\b([A-Za-z_]\w*)\b/g;
 // The comments synapse leaves in the code: the plan's node, and the BDD's, each statement comes from.
 const NODE_COMMENT = /\b(EP|BDD) node\s+(\d+)/;
 const GRAPH_OF = { EP: "ep", BDD: "bdd" };
+// Must match the line-number gutter (padding-left) and tab-size of .code in style.css.
+const GUTTER_CHARS = 7;
+const TAB_CHARS = 2;
 
 function highlightLine(text, isCode, go) {
   if (!isCode) {
@@ -31,7 +34,8 @@ function highlightLine(text, isCode, go) {
   return parts;
 }
 
-export async function openCode(page, solution, kind, target, go) {
+// The code fills the page, under the bar that finds in it.
+export async function openCode(page, tools, solution, kind, target, go) {
   clear(page, element("p", { class: "notice" }, "Loading…"));
   const url = `api/solutions/${encodeURIComponent(solution.name)}/file/${kind}`;
   const lines = (await fetchText(url)).replace(/\n$/, "").split("\n");
@@ -39,11 +43,28 @@ export async function openCode(page, solution, kind, target, go) {
   const rows = lines.map((line) => element("div", {}, ...highlightLine(line, isCode, go)));
   const code = element("pre", { class: "code", tabindex: "0" }, ...rows);
 
-  const count = element("span", { class: "count", role: "status" });
+  const { input, previous, next, count } = tools.find;
+  // Lines do not wrap, so a match can sit past the right edge: scroll sideways to where it starts.
+  let locate = () => -1;
+  const showColumn = (line) => {
+    const column = locate(line);
+    if (column < 0) {
+      code.scrollLeft = 0;
+      return;
+    }
+    const probe = code.appendChild(element("span", { class: "probe" }, "0".repeat(100)));
+    const charWidth = probe.getBoundingClientRect().width / 100;
+    probe.remove();
+    const x = (GUTTER_CHARS + column + (line.slice(0, column).match(/\t/g)?.length ?? 0) * (TAB_CHARS - 1)) * charWidth;
+    if (x < code.scrollLeft + GUTTER_CHARS * charWidth || x > code.scrollLeft + code.clientWidth - 8 * charWidth) {
+      code.scrollLeft = Math.max(0, x - code.clientWidth / 3);
+    }
+  };
   const cursor = new Cursor((row, position) => {
     code.querySelector(".current")?.classList.remove("current");
     row.classList.add("current");
-    row.scrollIntoView({ block: "center" });
+    code.scrollTop = row.offsetTop - (code.clientHeight - row.offsetHeight) / 2;
+    showColumn(lines[rows.indexOf(row)]);
     count.textContent = `${position + 1} of ${cursor.items.length}`;
   });
 
@@ -55,33 +76,24 @@ export async function openCode(page, solution, kind, target, go) {
     cursor.move(1);
   };
 
-  const input = element("input", {
-    type: "search",
-    placeholder: "Find in this file",
-    "aria-label": "Find in this file",
-    oninput: () => {
-      const text = input.value.toLowerCase();
-      search((line) => text !== "" && line.toLowerCase().includes(text));
-      if (text === "") {
-        count.textContent = "";
-      }
-    },
-  });
-  const finder = element(
-    "div",
-    { class: "finder" },
-    input,
-    element("button", { onclick: () => cursor.move(-1), "aria-label": "Previous match" }, "↑"),
-    element("button", { onclick: () => cursor.move(1), "aria-label": "Next match" }, "↓"),
-    count,
-    element("div", { class: "right" }, element("span", { class: "muted" }, `${lines.length} lines`), element("a", { href: url, target: "_blank" }, "Open the raw file")),
-  );
-  clear(page, finder, code);
+  input.placeholder = "Find in this file";
+  input.oninput = () => {
+    const text = input.value.toLowerCase();
+    locate = (line) => line.toLowerCase().indexOf(text);
+    search((line) => text !== "" && line.toLowerCase().includes(text));
+    if (text === "") {
+      count.textContent = "";
+    }
+  };
+  previous.onclick = () => cursor.move(-1);
+  next.onclick = () => cursor.move(1);
+  clear(page, code);
 
   const node = target.get("node") ?? target.get("bdd");
   if (node) {
     const comment = new RegExp(`\\b${target.has("node") ? "EP" : "BDD"} node\\s+${Number(node)}:`);
     input.value = `${target.has("node") ? "EP" : "BDD"} node ${node}`;
+    locate = (line) => line.search(comment);
     search((line) => comment.test(line));
     if (cursor.items.length === 0) {
       count.textContent = "This node left no code here";

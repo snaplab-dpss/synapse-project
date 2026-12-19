@@ -1,8 +1,6 @@
 import { Cursor, bindFinder, clear, element, fetchText, formatCount, showError } from "./common.js";
 
-const MAX_LISTED_RESULTS = 200;
 const MAX_SCALE = 4;
-const READABLE_SCALE = 0.75;
 const ZOOM_STEP = 1.3;
 const SELECTED_SCALE = 0.9;
 
@@ -205,17 +203,14 @@ function buildLinks(node, kind, solution, go) {
   return [];
 }
 
-export async function openGraph(page, solution, kind, name, target, go) {
+// The graph fills the page; its legend and size go in the page's head, a chosen node, with the ways on from it, in a
+// card over the graph's corner, and finding and moving in the bar over the graph.
+export async function openGraph(page, tools, solution, kind, name, target, go) {
   const canvas = element("div", { class: "canvas" }, element("p", { class: "notice" }, `Drawing the ${name}…`));
-  const results = element("section");
-  const details = element("section");
-  const side = element("aside", { class: "side", "aria-label": "Nodes" }, details, results);
-  const count = element("span", { class: "count", role: "status" });
-  const input = element("input", { type: "search", placeholder: SEARCH_HINTS[kind], "aria-label": "Find nodes", disabled: true });
-  const right = element("div", { class: "right" });
-  const previous = element("button", { "aria-label": "Previous match" }, "↑");
-  const next = element("button", { "aria-label": "Next match" }, "↓");
-  clear(page, element("div", { class: "finder" }, input, previous, next, count, right), element("div", { class: "graph" }, canvas, side));
+  const shown = element("div", { class: "shown", hidden: true });
+  const { input, previous, next, count } = tools.find;
+  input.placeholder = SEARCH_HINTS[kind];
+  clear(page, element("div", { class: "graph" }, canvas, shown));
 
   const url = `api/solutions/${encodeURIComponent(solution.name)}`;
   let svg;
@@ -235,10 +230,18 @@ export async function openGraph(page, solution, kind, name, target, go) {
   const graph = new Graph(svg);
   const viewport = new Viewport(canvas, svg);
   const nodes = [...graph.nodes.values()];
-  const cursor = new Cursor((node) => select(node));
+  // A graph opens fitted to the page: what it was opened at is marked, not zoomed into.
+  let isOpening = true;
+  const cursor = new Cursor((node) => select(node, { center: !isOpening }));
+
+  function deselect() {
+    svg.querySelectorAll(".selected, .path").forEach((group) => group.classList.remove("selected", "path"));
+    shown.hidden = true;
+  }
 
   function select(node, { center = true } = {}) {
-    svg.querySelectorAll(".selected, .path").forEach((group) => group.classList.remove("selected", "path"));
+    deselect();
+    shown.hidden = false;
     const path = graph.getPathFromRoot(node);
     path.forEach((edge) => (edge.group.classList.add("path"), edge.from.group.classList.add("path")));
     node.group.classList.add("selected");
@@ -246,15 +249,17 @@ export async function openGraph(page, solution, kind, name, target, go) {
       viewport.centerOn(node);
     }
 
+    const title = kind === "ss" ? `Plan ${getSummary(node).split(":")[0]}` : `Node ${node.id}`;
     const toNode = (other) => element("button", { title: other.text, onclick: () => select(other) }, getSummary(other).slice(0, 44));
+    const links = buildLinks(node, kind, solution, go);
     clear(
-      details,
-      element("h3", {}, kind === "ss" ? `Plan ${getSummary(node).split(":")[0]}` : `Node ${node.id}`),
+      shown,
+      element("div", { class: "shown-head" }, element("h3", {}, title), element("button", { class: "close", "aria-label": "Close", onclick: deselect }, "×")),
       element("pre", {}, node.text),
-      element("div", { class: "buttons" }, ...buildLinks(node, kind, solution, go)),
-      ...(node.parents.length > 0 ? [element("h3", {}, "Comes from"), element("div", { class: "results" }, ...node.parents.map((edge) => toNode(edge.from)))] : []),
-      ...(node.children.length > 0 ? [element("h3", {}, "Leads to"), element("div", { class: "results" }, ...node.children.map((edge) => toNode(edge.to)))] : []),
-      element("p", { class: "muted" }, path.length === 0 ? "This is the root." : `${formatCount(path.length, 0)} steps from the root, in orange.`),
+      element("p", { class: "muted small" }, path.length === 0 ? "Root" : `${formatCount(path.length, 0)} steps from the root`),
+      ...(links.length > 0 ? [element("div", { class: "node-links" }, ...links)] : []),
+      ...(node.parents.length > 0 ? [element("h3", {}, "Comes from"), element("div", { class: "neighbours" }, ...node.parents.map((edge) => toNode(edge.from)))] : []),
+      ...(node.children.length > 0 ? [element("h3", {}, "Leads to"), element("div", { class: "neighbours" }, ...node.children.map((edge) => toNode(edge.to)))] : []),
     );
 
     const position = cursor.items.indexOf(node);
@@ -262,8 +267,6 @@ export async function openGraph(page, solution, kind, name, target, go) {
       cursor.position = position;
       count.textContent = `${position + 1} of ${cursor.items.length}`;
     }
-    results.querySelectorAll("button").forEach((button, i) => button.setAttribute("aria-current", String(i === position)));
-    results.querySelectorAll("button")[position]?.scrollIntoView({ block: "nearest" });
   }
 
   function search() {
@@ -274,27 +277,11 @@ export async function openGraph(page, solution, kind, name, target, go) {
     svg.classList.toggle("searching", found.length > 0);
     cursor.reset(found);
     count.textContent = words.length === 0 ? "" : found.length === 0 ? "No match" : `${found.length} ${found.length === 1 ? "match" : "matches"}`;
-    if (words.length === 0) {
-      clear(
-        results,
-        buildLegend(graph),
-        element("p", { class: "muted" }, "Drag to move, scroll to zoom, click a node for its details. ", element("kbd", {}, "/"), " searches, ", element("kbd", {}, "Enter"), " and ", element("kbd", {}, "Shift+Enter"), " step through the matches."),
-      );
-      return;
-    }
-    const listed = found.slice(0, MAX_LISTED_RESULTS);
-    clear(
-      results,
-      element("h3", {}, found.length === 0 ? "No node matches" : `${found.length} matching ${found.length === 1 ? "node" : "nodes"}`),
-      element("div", { class: "results" }, ...listed.map((node, i) => element("button", { title: node.text, onclick: () => cursor.moveTo(i) }, getSummary(node)))),
-      ...(found.length > listed.length ? [element("p", { class: "muted" }, `Only the first ${MAX_LISTED_RESULTS} are listed. The arrows reach them all.`)] : []),
-    );
   }
 
-  input.disabled = false;
   input.addEventListener("input", search);
-  previous.addEventListener("click", () => cursor.move(-1));
-  next.addEventListener("click", () => cursor.move(1));
+  previous.onclick = () => cursor.move(-1);
+  next.onclick = () => cursor.move(1);
   canvas.addEventListener("click", (event) => {
     const group = event.target.closest?.("g.node");
     if (group) {
@@ -302,32 +289,29 @@ export async function openGraph(page, solution, kind, name, target, go) {
     }
   });
   const solutionNode = nodes.find((node) => node.isChosen && !node.children.some((edge) => edge.to.isChosen));
-  clear(
-    right,
-    element("span", { class: "muted" }, `${formatCount(nodes.length, 0)} ${kind === "ss" ? "plans" : "nodes"}`),
-    ...(solutionNode ? [element("button", { onclick: () => select(solutionNode) }, "Go to the solution")] : []),
-    element("button", { onclick: () => viewport.zoom(1 / ZOOM_STEP), "aria-label": "Zoom out" }, "−"),
-    element("button", { onclick: () => viewport.zoom(ZOOM_STEP), "aria-label": "Zoom in" }, "+"),
-    element("button", { onclick: () => viewport.fit() }, "Fit"),
-    element("a", { href: `${url}/graph/${kind}`, download: `${solution.name}-${kind}.svg` }, "SVG"),
-    element("a", { href: `${url}/file/${kind}`, target: "_blank" }, "dot"),
-  );
+  const { zoomOut, zoomIn, fit, toSolution } = tools.move;
+  zoomOut.onclick = () => viewport.zoom(1 / ZOOM_STEP);
+  zoomIn.onclick = () => viewport.zoom(ZOOM_STEP);
+  fit.onclick = () => viewport.fit();
+  if (solutionNode) {
+    toSolution.hidden = false;
+    toSolution.onclick = () => select(solutionNode);
+  }
+  clear(tools.head.size, `${formatCount(nodes.length, 0)} ${kind === "ss" ? "plans" : "nodes"}`);
+  clear(tools.head.legend, buildLegend(graph));
 
   viewport.fit();
-  const root = nodes.find((node) => node.parents.length === 0);
-  if (viewport.scale < READABLE_SCALE && root) {
-    viewport.centerOn(root, READABLE_SCALE, true);
-  }
 
   input.value = target.get("q") ?? "";
   search();
   const wanted = graph.nodes.get(target.get("node"));
   if (wanted) {
-    select(wanted);
+    select(wanted, { center: false });
   } else if (target.has("q")) {
     cursor.move(1);
   } else if (target.has("node")) {
     count.textContent = `No node ${target.get("node")} here`;
   }
+  isOpening = false;
   return bindFinder(input, cursor);
 }

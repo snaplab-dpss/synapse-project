@@ -1,4 +1,4 @@
-import { boxPlot, dataTable, horizontalBars, legend, scatter } from "./charts.js";
+import { boxPlot, dataTable, horizontalBars, legend, quantile, scatter } from "./charts.js";
 import { element, formatChurn, formatCount, formatPercent } from "./common.js";
 
 // Below the slowest rate the testbed tries, a solution counts as this fast, as in the paper's comparison.
@@ -8,6 +8,16 @@ const SYSTEMS = [
   { key: "Gallium", label: "Gallium", colour: "var(--k1)" },
   { key: "Expert", label: "Expert", colour: "var(--k2)" },
 ];
+
+export const STATISTICS_SECTIONS = {
+  performance: { label: "Performance" },
+  prediction: { label: "Predictions" },
+  design: { label: "Design" },
+  resources: { label: "Resources" },
+  search: { label: "Search" },
+};
+
+export const RESOURCE_METRICS = { all_resources: "Mean of all resources", stages: "Pipeline stages", sram: "SRAM", vliw: "VLIW" };
 
 const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const median = (values) => {
@@ -23,13 +33,8 @@ function summarize(values) {
   return values.length === 0 ? null : { value: mean(values), low: Math.min(...values), high: Math.max(...values), count: values.length };
 }
 
-// The charts call the handler without an event when the pointer leaves: then there is nothing to describe.
-function onHover(tooltip, describe) {
-  return (event, ...args) => (event ? describe(event, ...args) : tooltip(null));
-}
-
-function panel(title, description, ...content) {
-  return element("section", { class: "panel" }, element("h2", {}, title), ...(description ? [element("p", { class: "muted" }, description)] : []), ...content);
+function panel(title, ...content) {
+  return element("section", { class: "panel" }, element("h2", {}, title), ...content);
 }
 
 function tile(value, label, note) {
@@ -85,7 +90,10 @@ function buildTiles(solutions, measured) {
   );
 }
 
-function buildThroughput(measured, nfs, tooltip) {
+// A mean with its range, for a table.
+const withRange = (entry, format) => (entry ? (entry.count > 1 ? `${format(entry.value)} (${format(entry.low)} – ${format(entry.high)})` : format(entry.value)) : "–");
+
+function buildThroughput(measured, nfs) {
   const best = getBestExperts(measured);
   const rows = nfs.flatMap(({ nf, label }) => {
     const values = {};
@@ -98,50 +106,33 @@ function buildThroughput(measured, nfs, tooltip) {
     }
     return Object.keys(values).length > 0 ? [{ label, values }] : [];
   });
-  const show = onHover(tooltip, (event, row, system, entry) =>
-    tooltip(event, `${row.label}, ${system.label}`, [
-      ["Mean", `${formatMpps(entry.value)} Mpps`],
-      ["Range", `${formatMpps(entry.low)} – ${formatMpps(entry.high)} Mpps`],
-      ["Sustained in every run", `${entry.sustained} of ${entry.count} workloads`],
-    ]));
-  return panel(
-    "Measured throughput",
-    "Mean over the workloads, in Mpps, with the range between the lowest and the highest. For an NF with several expert solutions, each workload counts the fastest.",
-    legend(SYSTEMS),
-    horizontalBars({ rows, series: SYSTEMS, format: formatMpps, tooltip: show }),
-    dataTable(["NF", ...SYSTEMS.map((s) => `${s.label} (Mpps)`)], rows.map((row) => [row.label, ...SYSTEMS.map((s) => (row.values[s.key] ? formatMpps(row.values[s.key].value) : "–"))])),
+  const table = dataTable(
+    ["NF", ...SYSTEMS.flatMap((s) => [`${s.label} (Mpps)`, "Sustained"])],
+    rows.map((row) => [row.label, ...SYSTEMS.flatMap((s) => (row.values[s.key] ? [withRange(row.values[s.key], formatMpps), `${row.values[s.key].sustained} of ${row.values[s.key].count}`] : ["–", "–"]))]),
   );
+  return panel("Measured throughput", legend(SYSTEMS), horizontalBars({ rows, series: SYSTEMS, format: formatMpps }), table);
 }
 
-function buildPrediction(measured, tooltip) {
-  const points = measured
-    .filter((e) => e.system === "Tessera" && e.tput_pps !== null)
-    .map((e) => ({ x: e.tput_pps / 1e6, y: e.measured.pps / 1e6, entry: e, href: `#/solution/${encodeURIComponent(e.name)}/overview` }));
+function buildPrediction(measured, onOpen) {
+  const points = measured.filter((e) => e.system === "Tessera" && e.tput_pps !== null).map((e) => ({ x: e.tput_pps / 1e6, y: e.measured.pps / 1e6, entry: e }));
   const max = Math.max(100, ...points.flatMap((p) => [p.x, p.y]));
-  const show = onHover(tooltip, (event, point) =>
-    tooltip(event, `${point.entry.nf_label}, ${formatChurn(point.entry.churn_fpm)} fpm, skew ${point.entry.skew}`, [
-      ["Predicted", `${formatCount(point.x, 0)} Mpps`],
-      ["Measured", `${formatCount(point.y, 0)} Mpps`],
-    ]));
-  return panel(
-    "Predicted against measured",
-    "Each of Tessera's solutions under the workload it was generated for. On the dashed line the prediction is exact; above it the solution was faster than predicted.",
-    scatter({ points, max, format: (v) => formatCount(v, 0), tooltip: show, xLabel: "Predicted (Mpps)", yLabel: "Measured (Mpps)" }),
-  );
+  return panel("Predicted against measured", scatter({ points, max, format: (v) => formatCount(v, 0), onOpen: (point) => onOpen(point.entry), xLabel: "Predicted (Mpps)", yLabel: "Measured (Mpps)" }));
 }
 
-function buildStagesByChurn(solutions, tooltip) {
+function buildStagesByChurn(solutions) {
   const tessera = solutions.filter((s) => s.system === "Tessera" && s.stages !== null);
   const churns = [...new Set(tessera.map((s) => s.churn_fpm))].sort((a, b) => a - b);
   const groups = churns.map((churn) => ({ label: formatChurn(churn), values: tessera.filter((s) => s.churn_fpm === churn).map((s) => 100 * s.stages) }));
-  const show = onHover(tooltip, (event, group, stats) =>
-    tooltip(event, `${group.label} fpm`, [
-      ["Solutions", String(stats.count)],
-      ["Median", `${formatCount(stats.median, 0)}%`],
-      ["Middle half", `${formatCount(stats.q1, 0)} – ${formatCount(stats.q3, 0)}%`],
-      ["Range", `${formatCount(stats.low, 0)} – ${formatCount(stats.high, 0)}%`],
-    ]));
-  return panel("Pipeline stages by churn", "Stages Tessera's solutions use, in %. Boxes span the middle half, lines the median, whiskers the range.", boxPlot({ groups, max: 100, format: (v) => `${v}%`, tooltip: show, xLabel: "Churn (flows per minute)" }));
+  const percent = (v) => `${formatCount(v, 0)}%`;
+  const table = dataTable(
+    ["Churn (fpm)", "Solutions", "Median", "Middle half", "Range"],
+    groups.map(({ label, values }) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const [low, q1, mid, q3, high] = [0, 0.25, 0.5, 0.75, 1].map((q) => quantile(sorted, q));
+      return [label, sorted.length, percent(mid), `${percent(q1)} – ${percent(q3)}`, `${percent(low)} – ${percent(high)}`];
+    }),
+  );
+  return panel("Pipeline stages by churn", boxPlot({ groups, max: 100, format: (v) => `${v}%`, xLabel: "Churn (flows per minute)" }), table);
 }
 
 function buildDataStructures(solutions) {
@@ -153,10 +144,9 @@ function buildDataStructures(solutions) {
     return atChurn.length === 0 ? 0 : atChurn.filter((s) => s.data_structures.includes(name)).length / atChurn.length;
   };
   names.sort((a, b) => churns.reduce((sum, c) => sum + share(b, c), 0) - churns.reduce((sum, c) => sum + share(a, c), 0));
-  const cell = (value) => element("td", {}, element("span", { class: `cell b${Math.min(6, Math.floor(value * 7))}`, title: formatPercent(value) }, value === 0 ? "" : formatCount(100 * value, 0)));
+  const cell = (value) => element("td", {}, element("span", { class: `cell b${Math.min(6, Math.floor(value * 7))}` }, value > 0 ? formatCount(100 * value, 0) : ""));
   return panel(
     "Data structures by churn",
-    "Share of Tessera's solutions using each data structure, in %.",
     element(
       "table",
       { class: "heatmap share" },
@@ -173,74 +163,53 @@ function getResourceRows(solutions, experts, nfs, metric) {
       const ofSystem = (key === "Expert" ? experts : solutions.filter((s) => s.system === key)).filter((s) => s.nf === nf && s[metric] !== null);
       const summary = summarize(ofSystem.map((s) => 100 * s[metric]));
       if (summary) {
-        values[key] = { ...summary, names: [...new Set(ofSystem.map((s) => s.system))] };
+        values[key] = summary;
       }
     }
     return Object.keys(values).length > 0 ? [{ label, values }] : [];
   });
 }
 
-function buildResources(solutions, experts, nfs, tooltip) {
-  const metrics = { all_resources: "Mean of all resources", stages: "Pipeline stages", sram: "SRAM", vliw: "VLIW" };
-  const show = onHover(tooltip, (event, row, system, entry) =>
-    tooltip(event, `${row.label}, ${system.key === "Expert" ? entry.names.join(" and ") : system.label}`, [
-      ["Mean", `${formatCount(entry.value, 1)}%`],
-      ...(entry.count > 1 ? [["Range", `${formatCount(entry.low, 1)} – ${formatCount(entry.high, 1)}%`]] : []),
-      ["Solutions", String(entry.count)],
-    ]));
-  const picker = element("div", { class: "options" });
-  const chart = element("div", {});
-  const draw = (chosen) => {
-    tooltip(null);
-    picker.replaceChildren(...Object.entries(metrics).map(([key, name]) => element("button", { "aria-pressed": String(key === chosen), onclick: () => draw(key) }, name)));
-    chart.replaceChildren(horizontalBars({ rows: getResourceRows(solutions, experts, nfs, chosen), series: SYSTEMS, format: (v) => `${formatCount(v, 0)}%`, tooltip: show }));
-  };
-  draw("all_resources");
-  return panel("Switch resources", "Share of the switch each system's solutions use, in %: the mean over the NF's solutions, with their range. Experts are averaged when an NF has several.", picker, legend(SYSTEMS), chart);
+function buildResources(solutions, experts, nfs, resource) {
+  const rows = getResourceRows(solutions, experts, nfs, resource);
+  const percent = (v) => `${formatCount(v, 1)}%`;
+  const table = dataTable(
+    ["NF", ...SYSTEMS.map((s) => s.label)],
+    rows.map((row) => [row.label, ...SYSTEMS.map((s) => withRange(row.values[s.key], percent))]),
+  );
+  return panel(`Switch resources: ${RESOURCE_METRICS[resource]}`, legend(SYSTEMS), horizontalBars({ rows, series: SYSTEMS, format: (v) => `${formatCount(v, 0)}%` }), table);
 }
 
-function buildSearch(solutions, nfs, tooltip) {
+function buildSearch(solutions, nfs) {
   const tessera = solutions.filter((s) => s.system === "Tessera");
   const rows = nfs.flatMap(({ nf, label }) => {
     const ofNf = tessera.filter((s) => s.nf === nf);
     return ofNf.length > 0 ? [{ label, solutions: ofNf, values: { time: summarize(ofNf.map((s) => s.search_seconds)) } }] : [];
   });
-  const show = onHover(tooltip, (event, row, _, entry) =>
-    tooltip(event, row.label, [
-      ["Mean", `${formatCount(entry.value, 0)} s`],
-      ["Range", `${formatCount(entry.low, 0)} – ${formatCount(entry.high, 0)} s`],
-      ["Solutions", String(entry.count)],
-    ]));
   const thousands = (v) => formatCount(v / 1000, v < 10000 ? 1 : 0);
-  const table = element(
-    "table",
-    { class: "numbers" },
-    element("thead", {}, element("tr", {}, ...["NF", "BDD nodes", "Steps", "Backtracks", "Spec. (×10³)", "Components spec. (×10³)", "Plans built", "Spec. (µs)", "Commit (µs)"].map((h) => element("th", {}, h)))),
-    element(
-      "tbody",
-      {},
-      ...rows.map(({ label, solutions: ofNf }) => {
-        const m = (key) => mean(ofNf.map((s) => s[key]));
-        const md = (key) => median(ofNf.map((s) => s[key]));
-        return element(
-          "tr",
-          {},
-          ...[label, formatCount(m("bdd_nodes"), 0), formatCount(m("search_steps"), 0), formatCount(m("backtracks"), 1), thousands(m("speculations")), thousands(m("components_speculated")), formatCount(m("plans_built"), 0), formatCount(md("speculation_us"), 0), formatCount(md("commit_us"), 0)].map((v) =>
-            element("td", {}, v),
-          ),
-        );
-      }),
-    ),
+  const table = dataTable(
+    ["NF", "Time (s)", "BDD nodes", "Steps", "Backtracks", "Spec. (×10³)", "Components spec. (×10³)", "Plans built", "Spec. (µs)", "Commit (µs)"],
+    rows.map(({ label, solutions: ofNf, values }) => {
+      const m = (key) => mean(ofNf.map((s) => s[key]));
+      const md = (key) => median(ofNf.map((s) => s[key]));
+      return [
+        label,
+        withRange(values.time, (v) => formatCount(v, 0)),
+        formatCount(m("bdd_nodes"), 0),
+        formatCount(m("search_steps"), 0),
+        formatCount(m("backtracks"), 1),
+        thousands(m("speculations")),
+        thousands(m("components_speculated")),
+        formatCount(m("plans_built"), 0),
+        formatCount(md("speculation_us"), 0),
+        formatCount(md("commit_us"), 0),
+      ];
+    }),
   );
-  return panel(
-    "Search",
-    "How long Tessera took to find its solutions, in seconds, and what its search did: means over the NF's solutions, and medians for the time a speculation and a commit take.",
-    horizontalBars({ rows, series: [{ key: "time", label: "Search time", colour: "var(--k0)" }], format: (v) => `${formatCount(v, 0)} s`, tooltip: show }),
-    element("div", { class: "table-scroll" }, table),
-  );
+  return panel("Search time", horizontalBars({ rows, series: [{ key: "time", label: "Search time", colour: "var(--k0)" }], format: (v) => `${formatCount(v, 0)} s` }), table);
 }
 
-function buildDesigns(solutions, nfs, tooltip) {
+function buildDesigns(solutions, nfs) {
   const tessera = solutions.filter((s) => s.system === "Tessera");
   const rows = nfs.flatMap(({ nf, label }) => {
     const ofNf = tessera.filter((s) => s.nf === nf);
@@ -257,45 +226,38 @@ function buildDesigns(solutions, nfs, tooltip) {
       },
     ];
   });
-  const showPrograms = onHover(tooltip, (event, row, _, entry) =>
-    tooltip(event, row.label, [
-      ["Distinct P4 programs", `${entry.value} for ${entry.count} workloads`],
-      ["Distinct sets of data structures", String(entry.structures)],
-    ]));
-  const showRecirculations = onHover(tooltip, (event, row, _, entry) =>
-    tooltip(event, row.label, [
-      ["Mean", formatCount(entry.value, 1)],
-      ["Range", `${entry.low} – ${entry.high}`],
-    ]));
+  const table = dataTable(
+    ["NF", "Workloads", "P4 programs", "Sets of data structures", "Recirculations"],
+    rows.map(({ label, values: { programs, recirculations } }) => [label, programs.count, programs.value, programs.structures, withRange(recirculations, (v) => formatCount(v, 1))]),
+  );
   return panel(
     "How much the design varies",
-    "Distinct P4 programs among Tessera's solutions of each NF, and the recirculations in their execution plans: the mean with its range.",
     element("h3", {}, "Distinct P4 programs"),
-    horizontalBars({ rows: rows.map((r) => ({ label: r.label, values: { programs: r.values.programs } })), series: [{ key: "programs", label: "Programs", colour: "var(--k0)" }], format: (v) => formatCount(v, 0), tooltip: showPrograms }),
+    horizontalBars({ rows: rows.map((r) => ({ label: r.label, values: { programs: r.values.programs } })), series: [{ key: "programs", label: "Programs", colour: "var(--k0)" }], format: (v) => formatCount(v, 0) }),
     element("h3", {}, "Recirculations"),
-    horizontalBars({ rows: rows.map((r) => ({ label: r.label, values: { recirculations: r.values.recirculations } })), series: [{ key: "recirculations", label: "Recirculations", colour: "var(--k0)" }], format: (v) => formatCount(v, 0), tooltip: showRecirculations }),
+    horizontalBars({ rows: rows.map((r) => ({ label: r.label, values: { recirculations: r.values.recirculations } })), series: [{ key: "recirculations", label: "Recirculations", colour: "var(--k0)" }], format: (v) => formatCount(v, 0) }),
+    table,
   );
 }
 
-export function buildStatistics({ solutions, measured, experts, tooltip }) {
+// The headline numbers, then the charts of one section.
+export function buildStatistics({ section, solutions, measured, experts, onOpen }) {
   const nfs = [...new Map([...solutions, ...measured, ...experts].map((e) => [e.nf, { nf: e.nf, label: e.nf_label }])).values()];
   if (nfs.length === 0) {
     return element("p", { class: "notice" }, "Nothing matches these filters.");
   }
   const hasMeasurements = measured.length > 0;
+  const built = {
+    performance: () => (hasMeasurements ? [buildThroughput(measured, nfs)] : []),
+    prediction: () => (hasMeasurements ? [buildPrediction(measured, onOpen)] : []),
+    design: () => [buildStagesByChurn(solutions), buildDataStructures(solutions), buildDesigns(solutions, nfs)],
+    resources: () => Object.keys(RESOURCE_METRICS).map((resource) => buildResources(solutions, experts, nfs, resource)),
+    search: () => [buildSearch(solutions, nfs)],
+  }[section]();
   return element(
     "div",
     { class: "statistics" },
     buildTiles(solutions, measured),
-    element(
-      "div",
-      { class: "panels" },
-      ...(hasMeasurements ? [buildThroughput(measured, nfs, tooltip), buildPrediction(measured, tooltip)] : []),
-      buildStagesByChurn(solutions, tooltip),
-      buildDataStructures(solutions),
-      buildResources(solutions, experts, nfs, tooltip),
-      buildSearch(solutions, nfs, tooltip),
-      buildDesigns(solutions, nfs, tooltip),
-    ),
+    built.length > 0 ? element("div", { class: "panels" }, ...built) : element("p", { class: "notice" }, "There are no measurements to show."),
   );
 }
