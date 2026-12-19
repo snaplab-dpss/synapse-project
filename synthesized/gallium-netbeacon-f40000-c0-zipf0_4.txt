@@ -1,0 +1,394 @@
+===================== Synapse Report ====================
+Args:
+  Input BDD file:     netbeacon.bdd
+  Name:               gallium-netbeacon-f40000-c0-zipf0_4
+  Targets config:     tofino2.toml
+  Heuristic:          gallium
+  Profile file:       netbeacon-f40000-c0-zipf0_4.json
+  Seed:               0
+  Targets:
+    Tofino (64 modules)
+    Ctrl (122 modules)
+    x86 (33 modules)
+  No reorder:         0
+  Not greedy:         0
+
+Winner:
+  Score: <0,0,0,0,105,240>
+  Tput: 0.00 bps (0.00 pps)
+
+Stateful Implementations:
+  1241178439680: Controller::DecisionTree
+  1240306024448: Controller::DecisionTree
+  1240977113088: Controller::DecisionTree
+  1247419555840: Tofino::VectorRegister
+  1240842895360: Controller::DecisionTree
+  1248493297664: Tofino::VectorRegister
+  1247151116288: Tofino::VectorRegister
+  1249298608128: Tofino::VectorRegister
+  1253593575424: Tofino::VectorRegister
+  1239902846976: Tofino::CacheTable
+  1240708677632: Tofino::DecisionTreeTables
+  1241111330816: Controller::DecisionTree
+  1252788273152: Tofino::VectorRegister
+  1246077374464: Tofino::VectorRegister
+  1240440242176: Tofino::DecisionTreeTables
+  1246882680832: Tofino::VectorRegister
+  1251446091776: Tofino::VectorRegister
+  1250372345856: Tofino::VectorRegister
+  1240238915584: Controller::DecisionTree
+  1247956430848: Tofino::VectorRegister
+  1240574459904: Controller::DecisionTree
+  1252251402240: Tofino::VectorRegister
+
+Search Metadata:
+  Elapsed time:       13 seconds
+  Steps:              251
+  Backtracks:         3
+  Search space size:  1'093
+  Unfinished EPs:     842
+  Finished EPs:       1
+  Avg BDD size:       240
+  Branching factor:   3
+  Design space:       10^71
+  Avg children per node:
+    Node 234: 0
+    Node 233: 0
+    Node 226: 0
+    Node 232: 0
+    Node 225: 0
+    Node 218: 0
+    Node 231: 0
+    Node 224: 0
+    Node 217: 0
+    Node 210: 0
+    Node 230: 0
+    Node 223: 0
+    Node 216: 0
+    Node 209: 0
+    Node 202: 0
+    Node 239: 0
+    Node 229: 0
+    Node 222: 0
+    Node 215: 0
+    Node 208: 0
+    Node 201: 0
+    Node 194: 0
+    Node 238: 0
+    Node 270: 0
+    Node 221: 0
+    Node 214: 0
+    Node 207: 0
+    Node 200: 0
+    Node 193: 0
+    Node 186: 0
+    Node 237: 0
+    Node 269: 0
+    Node 267: 0
+    Node 213: 0
+    Node 206: 0
+    Node 199: 0
+    Node 192: 0
+    Node 185: 0
+    Node 236: 0
+    Node 228: 0
+    Node 266: 0
+    Node 264: 0
+    Node 205: 0
+    Node 198: 0
+    Node 191: 0
+    Node 184: 0
+    Node 133: 0
+    Node 86: 0
+    Node 235: 0
+    Node 268: 0
+    Node 220: 0
+    Node 263: 0
+    Node 261: 0
+    Node 197: 0
+    Node 190: 0
+    Node 183: 0
+    Node 132: 0
+    Node 85: 0
+    Node 227: 0
+    Node 265: 0
+    Node 212: 0
+    Node 260: 0
+    Node 258: 0
+    Node 189: 0
+    Node 182: 0
+    Node 131: 0
+    Node 84: 0
+    Node 219: 0
+    Node 262: 0
+    Node 204: 0
+    Node 257: 0
+    Node 255: 0
+    Node 181: 0
+    Node 130: 0
+    Node 83: 0
+    Node 211: 0
+    Node 259: 0
+    Node 196: 0
+    Node 254: 0
+    Node 252: 0
+    Node 129: 0
+    Node 82: 0
+    Node 203: 0
+    Node 256: 0
+    Node 188: 0
+    Node 251: 0
+    Node 128: 0
+    Node 81: 0
+    Node 195: 0
+    Node 253: 0
+    Node 180: 0
+    Node 127: 0
+    Node 80: 0
+    Node 187: 0
+    Node 250: 0
+    Node 126: 0
+    Node 79: 2
+    Node 179: 0
+    Node 125: 0
+    Node 78: 5
+    Node 178: 0
+    Node 124: 0
+    Node 77: 10
+    Node 177: 0
+    Node 123: 0
+    Node 76: 4
+    Node 249: 0
+    Node 122: 0
+    Node 75: 12
+    Node 176: 0
+    Node 121: 0
+    Node 74: 7
+    Node 175: 0
+    Node 51: 6
+    Node 247: 5
+    Node 120: 0
+    Node 246: 5
+    Node 119: 0
+    Node 145: 3
+    Node 138: 3
+    Node 50: 4
+    Node 144: 4
+    Node 137: 3
+    Node 49: 5
+    Node 143: 3
+    Node 136: 3
+    Node 89: 7
+    Node 48: 6
+    Node 142: 6
+    Node 135: 3
+    Node 147: 2
+    Node 88: 3
+    Node 47: 7
+    Node 174: 0
+    Node 159: 24
+    Node 32: 3
+    Node 41: 4
+    Node 168: 0
+    Node 244: 3
+    Node 117: 0
+    Node 40: 4
+    Node 167: 0
+    Node 243: 14
+    Node 116: 0
+    Node 98: 6
+    Node 39: 5
+    Node 166: 0
+    Node 242: 2
+    Node 115: 0
+    Node 97: 3
+    Node 38: 5
+    Node 165: 0
+    Node 241: 2
+    Node 114: 0
+    Node 94: 3
+    Node 35: 5
+    Node 162: 2
+    Node 96: 3
+    Node 37: 7
+    Node 164: 0
+    Node 240: 3
+    Node 113: 0
+    Node 245: 2
+    Node 118: 0
+    Node 160: 7
+    Node 33: 4
+    Node 42: 4
+    Node 169: 0
+    Node 93: 3
+    Node 34: 4
+    Node 161: 22
+    Node 154: 4
+    Node 95: 3
+    Node 36: 7
+    Node 163: 0
+    Node 92: 3
+    Node 91: 4
+    Node 90: 6
+    Node 31: 2
+    Node 158: 12
+    Node 43: 8
+    Node 170: 0
+    Node 44: 5
+    Node 171: 0
+    Node 139: 7
+    Node 45: 7
+    Node 172: 0
+    Node 140: 12
+    Node 46: 8
+    Node 173: 0
+    Node 146: 4
+    Node 87: 4
+    Node 134: 4
+    Node 141: 6
+    Node 52: 5
+    Node 60: 28
+    Node 99: 16
+    Node 107: 6
+    Node 148: 0
+    Node 155: 3
+    Node 53: 4
+    Node 61: 8
+    Node 100: 16
+    Node 108: 2
+    Node 149: 0
+    Node 156: 2
+    Node 54: 4
+    Node 62: 26
+    Node 101: 4
+    Node 109: 0
+    Node 150: 0
+    Node 157: 2
+    Node 55: 3
+    Node 63: 13
+    Node 102: 3
+    Node 110: 0
+    Node 151: 0
+    Node 56: 2
+    Node 64: 24
+    Node 103: 2
+    Node 111: 0
+    Node 152: 0
+    Node 57: 2
+    Node 65: 12
+    Node 104: 2
+    Node 112: 0
+    Node 153: 0
+    Node 58: 2
+    Node 66: 22
+    Node 105: 2
+    Node 59: 2
+    Node 67: 11
+    Node 106: 11
+    Node 248: 0
+    Node 68: 20
+    Node 69: 10
+    Node 70: 18
+    Node 71: 9
+    Node 72: 14
+    Node 73: 8
+
+Global Stats:
+  Num phase 1 speculations: 0 (0%)
+  Num phase 2 speculations: 0 (0%)
+  Num speculated modules:   0
+  Num EPs generated:        1'093
+
+Switch placement:
+
+====================== TNA Pipeline ======================
+-------------------------------------
+Stage 0
+SRAM: 57'110/1'310'720 B (4.35715%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 15/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 28/128 B (21.875%)
+Objs: [cache_table_1239902846976_digest,cache_table_1239902846976_table_39,compute_decision_tree_load_47,compute_decision_tree_load_48,compute_decision_tree_load_94,compute_decision_tree_load_95,compute_forward_106,compute_forward_158,compute_forward_243,compute_forward_59,compute_rewrite_104,compute_rewrite_156,compute_rewrite_241,compute_rewrite_57,hash_41,ingress_port_to_nf_dev]
+-------------------------------------
+-------------------------------------
+Stage 1
+SRAM: 278'528/1'310'720 B (21.25%)
+TCAM: 3'811/67'584 B (5.63891%)
+MapRAM: 278'528/786'432 B (35.4167%)
+Logical IDs: 16/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 38/128 B (29.6875%)
+Objs: [decision_trees_1240440242176_feature_0,decision_trees_1240440242176_feature_1,decision_trees_1240440242176_feature_2,decision_trees_1240440242176_feature_3,decision_trees_1240440242176_feature_4,decision_trees_1240440242176_feature_5,decision_trees_1240440242176_feature_6,decision_trees_1240708677632_feature_0,decision_trees_1240708677632_feature_1,decision_trees_1240708677632_feature_2,decision_trees_1240708677632_feature_3,decision_trees_1240708677632_feature_4,decision_trees_1240708677632_feature_5,decision_trees_1240708677632_feature_6,vector_register_1247151116288_0]
+-------------------------------------
+-------------------------------------
+Stage 2
+SRAM: 360'448/1'310'720 B (27.5%)
+TCAM: 18'904/67'584 B (27.9711%)
+MapRAM: 360'448/786'432 B (45.8333%)
+Logical IDs: 9/16
+Hash Dist Units: 0/6
+Stateful ALUs: 2/4
+Exact Match Crossbar: 67/128 B (52.3438%)
+Objs: [compute_op_lshr_246,decision_trees_1240440242176_tree,decision_trees_1240708677632_tree,vector_register_1246077374464_0,vector_register_1253593575424_0]
+-------------------------------------
+-------------------------------------
+Stage 3
+SRAM: 589'824/1'310'720 B (45%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 589'824/786'432 B (75%)
+Logical IDs: 12/16
+Hash Dist Units: 0/6
+Stateful ALUs: 4/4
+Exact Match Crossbar: 16/128 B (12.5%)
+Objs: [vector_register_1246882680832_0,vector_register_1249298608128_0,vector_register_1250372345856_0,vector_register_1251446091776_0]
+-------------------------------------
+-------------------------------------
+Stage 4
+SRAM: 393'216/1'310'720 B (30%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 393'216/786'432 B (50%)
+Logical IDs: 12/16
+Hash Dist Units: 0/6
+Stateful ALUs: 4/4
+Exact Match Crossbar: 16/128 B (12.5%)
+Objs: [vector_register_1247956430848_0,vector_register_1247956430848_1,vector_register_1249298608128_1,vector_register_1252788273152_0]
+-------------------------------------
+-------------------------------------
+Stage 5
+SRAM: 360'448/1'310'720 B (27.5%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 360'448/786'432 B (45.8333%)
+Logical IDs: 6/16
+Hash Dist Units: 0/6
+Stateful ALUs: 2/4
+Exact Match Crossbar: 8/128 B (6.25%)
+Objs: [vector_register_1247419555840_0,vector_register_1252251402240_0]
+-------------------------------------
+-------------------------------------
+Stage 6
+SRAM: 2'136/1'310'720 B (0.162964%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [approximate_square_912334e5_0]
+-------------------------------------
+-------------------------------------
+Stage 7
+SRAM: 278'528/1'310'720 B (21.25%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 278'528/786'432 B (35.4167%)
+Logical IDs: 3/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [vector_register_1248493297664_0]
+-------------------------------------
+==========================================================
+========================================================

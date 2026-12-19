@@ -32,8 +32,9 @@ DEFAULT_TOTAL_FLOWS = [40_000]
 DEFAULT_CHURN_FPM = [0, 1_000, 10_000, 100_000, 1_000_000]
 DEFAULT_ZIPF_PARAMS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
 DEFAULT_HEURISTICS = ["max-tput"]
-# Gallium is synthesized once per NF (no churn/zipf sweep), from this one profile, as "gallium-<nf>";
-# its search dead-ends on controller offloads without --allow-deadends.
+# Gallium's predicted throughput, and for some NFs its solution, depends on the profile: it is synthesized for every
+# workload, as "gallium-<workload>", and once more from this one profile as "gallium-<nf>", the solution the testbed
+# runs.
 GALLIUM_HEURISTIC = "gallium"
 GALLIUM_PROFILE = (40_000, 1.2, 10_000)  # total flows, zipf parameter, churn (fpm)
 HEURISTIC_CHOICES = DEFAULT_HEURISTICS + [GALLIUM_HEURISTIC]
@@ -120,6 +121,7 @@ def run_synapse(
     churn_fpm: int,
     heuristic: str,
     seed: int,
+    is_testbed_gallium: bool = False,
     walks: Optional[dict[str, Path]] = None,
     skip_synthesis: bool = True,
     skip_execution: bool = False,
@@ -131,8 +133,12 @@ def run_synapse(
 
     profile_report = f"{pcap_base_name}.json"
 
-    gallium = heuristic == GALLIUM_HEURISTIC
-    name = f"{GALLIUM_HEURISTIC}-{nf.name}" if gallium else f"{pcap_base_name}-h{heuristic}"
+    if is_testbed_gallium:
+        name = f"{GALLIUM_HEURISTIC}-{nf.name}"
+    elif heuristic == GALLIUM_HEURISTIC:
+        name = f"{GALLIUM_HEURISTIC}-{pcap_base_name}"
+    else:
+        name = f"{pcap_base_name}-h{heuristic}"
     synapse_bdd_dot = f"{name}-bdd.dot"
     synapse_ep_dot = f"{name}-ep.dot"
     synapse_ss_dot = f"{name}-ss.dot"
@@ -319,10 +325,10 @@ if __name__ == "__main__":
     nfs = [NFs[nf_name] for nf_name in args.nfs]
     walks = {walk.name.removesuffix(".walk"): walk.resolve() for walk in args.walks}
     sweep_heuristics = [h for h in args.heuristics if h != GALLIUM_HEURISTIC]
-    combinations = list(product(args.total_flows, args.zipf_params, args.churns, sweep_heuristics))
+    combinations = [(*combination, False) for combination in product(args.total_flows, args.zipf_params, args.churns, args.heuristics)]
     if GALLIUM_HEURISTIC in args.heuristics:
         gallium_flows, gallium_zipf, gallium_churn = GALLIUM_PROFILE
-        combinations.append((gallium_flows, gallium_zipf, gallium_churn, GALLIUM_HEURISTIC))
+        combinations.append((gallium_flows, gallium_zipf, gallium_churn, GALLIUM_HEURISTIC, True))
     total_combinations = len(args.nfs) * len(combinations)
 
     orchestrator = Orchestrator()
@@ -341,7 +347,7 @@ if __name__ == "__main__":
         bdd = BDD_DIR / nf.bdd
         assert_bdd(bdd)
 
-        for total_flows, zipf_param, churn, heuristic in combinations:
+        for total_flows, zipf_param, churn, heuristic, is_testbed_gallium in combinations:
             orchestrator.add_task(
                 run_synapse(
                     nf,
@@ -350,6 +356,7 @@ if __name__ == "__main__":
                     churn,
                     heuristic,
                     args.seed,
+                    is_testbed_gallium=is_testbed_gallium,
                     walks=walks,
                     skip_synthesis=not args.synthesize,
                     skip_execution=args.dry_run,

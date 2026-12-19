@@ -1,0 +1,506 @@
+{
+  "bdd": "horuseye.bdd",
+  "global_stats": {
+    "num_execution_plans_generated": 130,
+    "num_phase1_speculations": 0,
+    "num_phase2_speculations": 0,
+    "num_speculated_modules": 0,
+    "time_per_instantiation_us": 1490,
+    "time_per_speculation_us": 0,
+    "total_time_spent_generating_execution_plans_us": 193729,
+    "total_time_spent_speculating_us": 0
+  },
+  "heuristic": {
+    "meta": [
+      {
+        "description": "0.00 bps (0.00 pps)",
+        "name": "Tput"
+      }
+    ],
+    "score": [
+      0,
+      0,
+      0,
+      0,
+      24,
+      68
+    ]
+  },
+  "implementations": [
+    {
+      "addr": 1240708677632,
+      "implementation": "Controller::LPM"
+    },
+    {
+      "addr": 1240373133312,
+      "implementation": "Controller::LPM"
+    },
+    {
+      "addr": 1251982962688,
+      "implementation": "Controller::Vector"
+    },
+    {
+      "addr": 1253056708608,
+      "implementation": "Controller::Vector"
+    },
+    {
+      "addr": 1246614245376,
+      "implementation": "Tofino::VectorRegister"
+    },
+    {
+      "addr": 1247687987200,
+      "implementation": "Controller::Vector"
+    },
+    {
+      "addr": 1248761733120,
+      "implementation": "Tofino::VectorRegister"
+    },
+    {
+      "addr": 1249835474944,
+      "implementation": "Tofino::VectorRegister"
+    }
+  ],
+  "name": "gallium-horuseye-f40000-c100000-unif",
+  "ports": [
+    {
+      "front_panel_port": 3,
+      "nf_device": 2,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 4,
+      "nf_device": 3,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 5,
+      "nf_device": 4,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 6,
+      "nf_device": 5,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 7,
+      "nf_device": 6,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 8,
+      "nf_device": 7,
+      "pipe": 1
+    },
+    {
+      "front_panel_port": 9,
+      "nf_device": 8,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 10,
+      "nf_device": 9,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 11,
+      "nf_device": 10,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 12,
+      "nf_device": 11,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 13,
+      "nf_device": 12,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 14,
+      "nf_device": 13,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 15,
+      "nf_device": 14,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 16,
+      "nf_device": 15,
+      "pipe": 2
+    },
+    {
+      "front_panel_port": 17,
+      "nf_device": 16,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 18,
+      "nf_device": 17,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 19,
+      "nf_device": 18,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 20,
+      "nf_device": 19,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 21,
+      "nf_device": 20,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 22,
+      "nf_device": 21,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 23,
+      "nf_device": 22,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 24,
+      "nf_device": 23,
+      "pipe": 3
+    },
+    {
+      "front_panel_port": 25,
+      "nf_device": 24,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 26,
+      "nf_device": 25,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 27,
+      "nf_device": 26,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 28,
+      "nf_device": 27,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 29,
+      "nf_device": 28,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 30,
+      "nf_device": 29,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 31,
+      "nf_device": 30,
+      "pipe": 0
+    },
+    {
+      "front_panel_port": 32,
+      "nf_device": 31,
+      "pipe": 0
+    }
+  ],
+  "profile_file": "horuseye-f40000-c100000-unif.json",
+  "search_meta": {
+    "avg_bdd_size": 68,
+    "avg_children_per_node": [
+      {
+        "avg": 0.0,
+        "node_id": 95
+      },
+      {
+        "avg": 0.0,
+        "node_id": 93
+      },
+      {
+        "avg": 0.0,
+        "node_id": 94
+      },
+      {
+        "avg": 0.0,
+        "node_id": 92
+      },
+      {
+        "avg": 0.0,
+        "node_id": 99
+      },
+      {
+        "avg": 0.0,
+        "node_id": 91
+      },
+      {
+        "avg": 0.0,
+        "node_id": 121
+      },
+      {
+        "avg": 0.0,
+        "node_id": 119
+      },
+      {
+        "avg": 0.0,
+        "node_id": 98
+      },
+      {
+        "avg": 2.0,
+        "node_id": 77
+      },
+      {
+        "avg": 0.0,
+        "node_id": 112
+      },
+      {
+        "avg": 0.0,
+        "node_id": 105
+      },
+      {
+        "avg": 4.0,
+        "node_id": 76
+      },
+      {
+        "avg": 0.0,
+        "node_id": 111
+      },
+      {
+        "avg": 0.0,
+        "node_id": 104
+      },
+      {
+        "avg": 3.0,
+        "node_id": 75
+      },
+      {
+        "avg": 0.0,
+        "node_id": 110
+      },
+      {
+        "avg": 0.0,
+        "node_id": 103
+      },
+      {
+        "avg": 3.0,
+        "node_id": 74
+      },
+      {
+        "avg": 0.0,
+        "node_id": 102
+      },
+      {
+        "avg": 7.0,
+        "node_id": 73
+      },
+      {
+        "avg": 4.0,
+        "node_id": 131
+      },
+      {
+        "avg": 3.0,
+        "node_id": 72
+      },
+      {
+        "avg": 2.0,
+        "node_id": 64
+      },
+      {
+        "avg": 0.0,
+        "node_id": 123
+      },
+      {
+        "avg": 3.0,
+        "node_id": 65
+      },
+      {
+        "avg": 0.0,
+        "node_id": 124
+      },
+      {
+        "avg": 0.0,
+        "node_id": 101
+      },
+      {
+        "avg": 2.0,
+        "node_id": 130
+      },
+      {
+        "avg": 4.0,
+        "node_id": 71
+      },
+      {
+        "avg": 3.0,
+        "node_id": 66
+      },
+      {
+        "avg": 0.0,
+        "node_id": 125
+      },
+      {
+        "avg": 3.0,
+        "node_id": 67
+      },
+      {
+        "avg": 4.0,
+        "node_id": 126
+      },
+      {
+        "avg": 3.0,
+        "node_id": 68
+      },
+      {
+        "avg": 3.0,
+        "node_id": 127
+      },
+      {
+        "avg": 4.0,
+        "node_id": 69
+      },
+      {
+        "avg": 3.0,
+        "node_id": 128
+      },
+      {
+        "avg": 6.0,
+        "node_id": 70
+      },
+      {
+        "avg": 3.0,
+        "node_id": 129
+      },
+      {
+        "avg": 2.0,
+        "node_id": 100
+      },
+      {
+        "avg": 2.0,
+        "node_id": 84
+      },
+      {
+        "avg": 0.0,
+        "node_id": 106
+      },
+      {
+        "avg": 0.0,
+        "node_id": 113
+      },
+      {
+        "avg": 0.0,
+        "node_id": 78
+      },
+      {
+        "avg": 0.0,
+        "node_id": 85
+      },
+      {
+        "avg": 0.0,
+        "node_id": 107
+      },
+      {
+        "avg": 0.0,
+        "node_id": 114
+      },
+      {
+        "avg": 0.0,
+        "node_id": 122
+      },
+      {
+        "avg": 0.0,
+        "node_id": 79
+      },
+      {
+        "avg": 0.0,
+        "node_id": 86
+      },
+      {
+        "avg": 0.0,
+        "node_id": 108
+      },
+      {
+        "avg": 0.0,
+        "node_id": 115
+      },
+      {
+        "avg": 0.0,
+        "node_id": 80
+      },
+      {
+        "avg": 0.0,
+        "node_id": 87
+      },
+      {
+        "avg": 0.0,
+        "node_id": 109
+      },
+      {
+        "avg": 0.0,
+        "node_id": 116
+      },
+      {
+        "avg": 0.0,
+        "node_id": 81
+      },
+      {
+        "avg": 0.0,
+        "node_id": 88
+      },
+      {
+        "avg": 0.0,
+        "node_id": 96
+      },
+      {
+        "avg": 0.0,
+        "node_id": 117
+      },
+      {
+        "avg": 0.0,
+        "node_id": 82
+      },
+      {
+        "avg": 0.0,
+        "node_id": 89
+      },
+      {
+        "avg": 0.0,
+        "node_id": 97
+      },
+      {
+        "avg": 0.0,
+        "node_id": 118
+      },
+      {
+        "avg": 0.0,
+        "node_id": 120
+      },
+      {
+        "avg": 0.0,
+        "node_id": 83
+      },
+      {
+        "avg": 0.0,
+        "node_id": 90
+      }
+    ],
+    "backtracks": 0,
+    "branching_factor": 1.75,
+    "elapsed_time_seconds": 0,
+    "finished_eps": 1,
+    "log10_design_space": 10,
+    "ss_size": 130,
+    "steps": 71,
+    "unfinished_eps": 59
+  },
+  "seed": 0,
+  "targets_config_file": "tofino2.toml",
+  "tput_estimation_bps": 0,
+  "tput_estimation_pps": 0
+}
