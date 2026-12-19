@@ -9,6 +9,8 @@ extern "C" {
 #include <lib/state/bloom-filter.h>
 #include <lib/state/token-bucket.h>
 #include <lib/state/lpm.h>
+#include <lib/state/cache.h>
+#include <lib/state/decision-tree.h>
 
 #include <lib/util/math.h>
 #include <lib/util/expirator.h>
@@ -563,7 +565,7 @@ struct LnStats {
 
 PcapReader warmup_reader;
 PcapReader reader;
-std::unordered_map<uint64_t, MapStats> stats_per_map; // by the map's address
+std::unordered_map<uint64_t, MapStats> stats_per_map;
 std::unordered_map<int, PortStats> forwarding_stats_per_route_op;
 std::unordered_map<uint64_t, uint64_t> node_pkt_counter;
 std::unordered_map<int, LnStats> ln_stats_per_node;
@@ -1088,6 +1090,7 @@ bool nf_init() {
   ports.push_back(26);
   ports.push_back(27);
   ports.push_back(28);
+  stats_per_map[1249835474944ULL].init(140);
   forwarding_stats_per_route_op.insert({185, PortStats{}});
   forwarding_stats_per_route_op.insert({182, PortStats{}});
   forwarding_stats_per_route_op.insert({187, PortStats{}});
@@ -1200,6 +1203,7 @@ int nf_process(uint16_t device, uint8_t *buffer, uint16_t packet_length, time_ns
         *(uint32_t*)key = hdr2_slice;
         int index;
         int is_tracing = tb_is_tracing(tb, key, &index);
+        stats_per_map[1249835474944ULL].update(140, key, 4, now);
         // BDDNode 141
         inc_path_counter(141);
         if ((0) == (is_tracing)) {

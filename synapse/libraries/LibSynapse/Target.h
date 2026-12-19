@@ -17,7 +17,10 @@ std::string to_string(TargetType target);
 
 struct targets_config_t {
   Tofino::tna_config_t tofino_config;
-  bps_t controller_capacity;
+  bps_t controller_state_updates_capacity;
+  pps_t controller_packet_io_capacity;
+  time_ns_t controller_table_entry_update_time;
+  time_ns_t controller_full_queue_wait;
 
   targets_config_t(const std::filesystem::path &targets_config_file);
 };

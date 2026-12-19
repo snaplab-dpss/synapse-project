@@ -4,6 +4,7 @@
 #include <LibSynapse/Modules/Tofino/ArithmeticOp.h>
 #include <LibSynapse/Modules/Tofino/RotateLeft.h>
 #include <LibSynapse/Modules/Tofino/RotateLeftShifts.h>
+#include <LibSynapse/Modules/Tofino/SendToController.h>
 #include <LibBDD/Unroll.h>
 #include <LibCore/Expr.h>
 #include <LibSynapse/Modules/Tofino/TofinoContext.h>
@@ -1685,7 +1686,8 @@ Symbols TofinoModuleFactory::get_relevant_dataplane_state(const EP *ep, const BD
 }
 
 void TofinoModuleFactory::speculate_sending_to_controller(const EP *ep, const BDDNode *node, Context &ctx, const speculations_t &speculations,
-                                                          hit_rate_t relative_hr_sent_to_controller, bool local_recirculation_decision) {
+                                                          hit_rate_t relative_hr_sent_to_controller, bool local_recirculation_decision,
+                                                          addr_t cached_map, u32 cache_capacity) {
   const Profiler &profiler       = ctx.get_profiler();
   const hit_rate_t node_hr       = profiler.get_hr(node);
   const hit_rate_t controller_hr = node_hr * relative_hr_sent_to_controller.value;
@@ -1693,6 +1695,15 @@ void TofinoModuleFactory::speculate_sending_to_controller(const EP *ep, const BD
   port_ingress_t controller_node_egress = ep->get_speculative_node_egress(controller_hr, node, speculations, local_recirculation_decision);
 
   ctx.get_mutable_perf_oracle().add_controller_traffic(controller_node_egress);
+
+  const bool waiting_packets_forwarded = SendToControllerFactory::is_waiting_traffic_forwarded(ep, node, node);
+  if (waiting_packets_forwarded) {
+    ctx.get_mutable_perf_oracle().add_controller_traffic_forwarded_past_gate(controller_hr);
+  }
+  if (std::optional<controller_state_updates_t> updates = get_fcfs_cache_controller_state_updates(ep, ctx, node, cached_map, cache_capacity)) {
+    updates->waiting_packets_lost = !waiting_packets_forwarded;
+    ctx.get_mutable_perf_oracle().add_controller_state_updates(*updates);
+  }
 
   node->visit_nodes([&ctx, relative_hr_sent_to_controller, controller_node_egress](const BDDNode *future_node) {
     if (future_node->get_type() != BDDNodeType::Route) {

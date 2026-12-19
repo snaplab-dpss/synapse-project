@@ -37,6 +37,19 @@ class SendToControllerFactory : public TofinoModuleFactory {
 public:
   SendToControllerFactory() : TofinoModuleFactory(ModuleType::Tofino_SendToController, "SendToController") {}
 
+  // The device the NF forwards the packet to from `rest` on, when the data plane can do so without
+  // the controller: every path forwards it there, the device comes from what the data plane holds at
+  // the hand-off, and every header goes back as it was borrowed. Null otherwise.
+  static klee::ref<klee::Expr> get_forwarding_without_controller(const EP *ep, const BDDNode *rest, const Symbols &dataplane_symbols);
+
+  // Whether a punt gate at `punt`, before the NF's `rest`, forwards the packets it refuses, as far
+  // as speculation can tell from what the data plane holds there.
+  static bool is_waiting_traffic_forwarded(const EP *ep, const BDDNode *punt, const BDDNode *rest);
+  static bool is_forced_hand_off(const BDDNode *node);
+  // The hand-off at `node`, before the NF's `rest`, as the controller writes the switch's state from it;
+  // nothing when it writes none.
+  static std::optional<controller_state_updates_t> get_controller_state_updates(const Context &ctx, const BDDNode *rest, hit_rate_t hr);
+
 protected:
   virtual std::optional<spec_impl_t> speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const override;
   virtual std::vector<impl_t> process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const override;

@@ -28,6 +28,7 @@ struct bdd_profile_t {
   struct meta_t {
     u64 pkts;
     u64 bytes;
+    time_ns_t elapsed;
   };
 
   struct fwd_stats_t {

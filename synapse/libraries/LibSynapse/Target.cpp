@@ -112,7 +112,10 @@ targets_config_t::targets_config_t(const std::filesystem::path &targets_config_f
     tofino_config.recirculation_ports.push_back(recirc_port);
   }
 
-  controller_capacity = *config["controller"]["capacity_pps"].value<pps_t>();
+  controller_state_updates_capacity  = *config["controller"]["state_updates_capacity_pps"].value<pps_t>();
+  controller_packet_io_capacity      = *config["controller"]["packet_io_capacity_pps"].value<pps_t>();
+  controller_table_entry_update_time = *config["controller"]["table_entry_update_time_ns"].value<time_ns_t>();
+  controller_full_queue_wait         = *config["controller"]["full_queue_wait_ns"].value<time_ns_t>();
 
   if (tofino_config.properties.total_recirc_ports != static_cast<int>(tofino_config.recirculation_ports.size())) {
     panic("Invalid config file: total_recirc_ports size does not match the number of provided recirculation ports.");

@@ -120,7 +120,8 @@ public:
   }
 
   static void speculate_sending_to_controller(const EP *ep, const BDDNode *node, Context &ctx, const speculations_t &speculations,
-                                              hit_rate_t relative_hr_sent_to_controller, bool local_recirculation_decision);
+                                              hit_rate_t relative_hr_sent_to_controller, bool local_recirculation_decision, addr_t cached_map,
+                                              u32 cache_capacity);
 
   // ======================================================================
   //  Stateless compute steps (op_*, rotate_left)
@@ -364,6 +365,17 @@ public:
   // insert, sees every pair once) and the share of the traffic those pairs carry, measured where
   // the traffic reads the map (its busiest map_get: an NF may insert on one kind of packet and
   // serve another, as when pairs are learned from DNS responses and their data is counted).
+  // Ticks of the data plane's clock (ingress_mac_tstamp[47:16]) a cache slot stays claimed after it
+  // sends a packet to the controller: a key the controller is installing sends one packet per
+  // window and loses the rest, instead of every packet until its entry lands. 8.4 ms covers the
+  // controller's install latency when its queue is not full, which is what keeps it from filling.
+  static constexpr u64 FCFS_CACHE_PUNT_GATE_TICKS{128};
+  static constexpr time_ns_t FCFS_CACHE_PUNT_GATE_TICK_NS{1 << 16};
+
+  // What the controller does for the keys a cache of `map` has no free slot for, handed off at
+  // `hand_off`: each waiting key sends one packet per gate window on every pipe its packets reach.
+  static std::optional<controller_state_updates_t> get_fcfs_cache_controller_state_updates(const EP *ep, const Context &ctx, const BDDNode *hand_off,
+                                                                                           addr_t map, u32 cache_capacity);
   static hit_rate_t get_fcfs_cache_success_rate(const Context &ctx, const BDD *bdd, const BDDNode *map_op, klee::ref<klee::Expr> key,
                                                 u32 cache_capacity);
   static hit_rate_t get_fcfs_ct_cache_hit_rate(const Context &ctx, const BDD *bdd, const BDDNode *map_op, klee::ref<klee::Expr> key,

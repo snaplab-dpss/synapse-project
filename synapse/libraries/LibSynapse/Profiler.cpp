@@ -391,6 +391,10 @@ const bdd_profile_t *Profiler::get_bdd_profile() const { return bdd_profile.get(
 
 bytes_t Profiler::get_avg_pkt_bytes() const { return avg_pkt_size; }
 
+pps_t Profiler::get_avg_pps() const {
+  return bdd_profile->meta.elapsed > 0 ? static_cast<pps_t>(bdd_profile->meta.pkts * 1e9 / bdd_profile->meta.elapsed) : 0;
+}
+
 ProfilerNode *Profiler::get_node(const std::vector<klee::ref<klee::Expr>> &constraints) const {
   ProfilerNode *current = root.get();
 

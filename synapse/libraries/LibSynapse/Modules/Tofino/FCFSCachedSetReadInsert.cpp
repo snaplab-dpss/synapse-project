@@ -319,7 +319,12 @@ std::unique_ptr<EP> concretize(const EP *ep, const BDDNode *node, const pattern_
   EPLeaf on_cached_insert_failed_leaf(cached_insert_success_else_node, rebuilt_bdd_result.on_cached_insert_failed);
 
   new_ep->process_leaf(fcfs_cs_read_insert_node, {on_read_leaf, on_cached_insert_success_leaf, on_cached_insert_failed_leaf});
+  const bdd_node_id_t hand_off_id = rebuilt_bdd_result.on_cached_insert_failed->get_id();
   new_ep->replace_bdd(std::move(rebuilt_bdd_result.bdd));
+  if (const std::optional<controller_state_updates_t> state_updates = TofinoModuleFactory::get_fcfs_cache_controller_state_updates(
+          new_ep.get(), new_ep->get_ctx(), new_ep->get_bdd()->get_node_by_id(hand_off_id), fcfs_cs_data.obj, fcfs_cs->cache_capacity)) {
+    new_ep->get_mutable_ctx().get_mutable_perf_oracle().set_state_updates_at_hand_off(hand_off_id, *state_updates);
+  }
 
   return new_ep;
 }
@@ -400,7 +405,7 @@ std::optional<spec_impl_t> FCFSCachedSetReadInsertFactory::speculate(const EP *e
   }
 
   speculate_sending_to_controller(ep, pattern.dchain_allocate_new_index, new_ctx, speculations, 1_hr - chosen_success_estimation,
-                                  requires_recirculation);
+                                  requires_recirculation, data.obj, chosen_cache_capacity);
 
   spec_impl_t spec_impl(decide(ep, node, {{FCFS_CACHED_SET_CACHE_SIZE_PARAM, chosen_cache_capacity}}), new_ctx);
 

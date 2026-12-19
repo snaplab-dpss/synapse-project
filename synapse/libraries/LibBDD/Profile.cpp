@@ -30,6 +30,7 @@ void from_json(const json &j, bdd_profile_t::config_t &config) {
 void from_json(const json &j, bdd_profile_t::meta_t &meta) {
   j.at("pkts").get_to(meta.pkts);
   j.at("bytes").get_to(meta.bytes);
+  j.at("elapsed").get_to(meta.elapsed);
 }
 
 void from_json(const json &j, std::unordered_map<u32, u64> &crc32_hashes_per_mask) {
@@ -246,8 +247,9 @@ u64 bdd_profile_t::threshold_top_k_flows(u64 map, u32 k) const {
 bdd_profile_t build_random_bdd_profile(const BDD &bdd, const std::unordered_set<u16> &available_devs) {
   bdd_profile_t bdd_profile;
 
-  bdd_profile.meta.pkts  = 100'000;
-  bdd_profile.meta.bytes = bdd_profile.meta.pkts * 250; // 250B size packets
+  bdd_profile.meta.pkts    = 100'000;
+  bdd_profile.meta.bytes   = bdd_profile.meta.pkts * 250; // 250B size packets
+  bdd_profile.meta.elapsed = 0;
 
   const BDDNode *root                   = bdd.get_root();
   bdd_profile.counters[root->get_id()]  = bdd_profile.meta.pkts;
@@ -370,8 +372,9 @@ void bdd_profile_t::validate_against_bdd(const BDD &bdd) const {
       assert_or_panic(node->get_type() == BDDNodeType::Call, "Node ID %lu in profile is not a Call node", node_stats.node);
       const Call *call_node = dynamic_cast<const Call *>(node);
       const call_t &call    = call_node->get_call();
-      assert_or_panic(call.function_name == "map_get" || call.function_name == "map_put" || call.function_name == "map_erase",
-                      "Node ID %lu in profile is not a map operation", node_stats.node);
+      assert_or_panic(call.function_name == "map_get" || call.function_name == "map_put" || call.function_name == "map_erase" ||
+                          call.function_name == "tb_is_tracing",
+                      "Node ID %lu in profile is not a keyed lookup", node_stats.node);
     }
   }
 
@@ -390,8 +393,9 @@ void bdd_profile_t::validate_against_bdd(const BDD &bdd) const {
 bdd_profile_t build_uniform_bdd_profile(const BDD &bdd, const std::unordered_set<u16> &available_devs) {
   bdd_profile_t bdd_profile;
 
-  bdd_profile.meta.pkts  = bdd.get_root()->get_leaves().size() * 1000;
-  bdd_profile.meta.bytes = bdd_profile.meta.pkts * 250; // 250B size packets
+  bdd_profile.meta.pkts    = bdd.get_root()->get_leaves().size() * 1000;
+  bdd_profile.meta.bytes   = bdd_profile.meta.pkts * 250; // 250B size packets
+  bdd_profile.meta.elapsed = 0;
 
   const BDDNode *root                   = bdd.get_root();
   bdd_profile.counters[root->get_id()]  = bdd_profile.meta.pkts;

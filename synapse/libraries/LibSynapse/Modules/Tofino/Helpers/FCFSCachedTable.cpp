@@ -175,6 +175,64 @@ hit_rate_t round(hit_rate_t hr) {
   return hr;
 }
 
+namespace {
+size_t count_ingress_pipes(const EP *ep, const BDDNode *node) {
+  std::unordered_set<u16> pipes;
+  for (const tofino_port_t &port : TofinoModuleFactory::get_tna(ep).plausible_ingress_ports_in_bdd_node(ep->get_bdd(), node)) {
+    pipes.insert(port.pipe);
+  }
+  return pipes.size();
+}
+} // namespace
+
+std::optional<controller_state_updates_t> TofinoModuleFactory::get_fcfs_cache_controller_state_updates(const EP *ep, const Context &ctx,
+                                                                                                       const BDDNode *hand_off, addr_t map,
+                                                                                                       u32 cache_capacity) {
+  const LibBDD::bdd_profile_t *bdd_profile = ctx.get_profiler().get_bdd_profile();
+  const auto map_stats                     = bdd_profile->stats_per_map.find(map);
+  if (map_stats == bdd_profile->stats_per_map.end() || bdd_profile->meta.elapsed == 0) {
+    return std::nullopt;
+  }
+
+  double elapsed_sec = 0;
+  double new_keys    = 0;
+  double active_keys = 0;
+  for (const LibBDD::bdd_profile_t::map_stats_t::epoch_t &epoch : map_stats->second.epochs) {
+    if (!epoch.warmup) {
+      elapsed_sec += epoch.dt_ns / 1e9;
+      new_keys += epoch.pkts_per_new_flow.size();
+      active_keys += epoch.flows * epoch.dt_ns / 1e9;
+    }
+  }
+  if (elapsed_sec == 0) {
+    return std::nullopt;
+  }
+  active_keys /= elapsed_sec;
+
+  double key_pps = 0;
+  for (const LibBDD::bdd_profile_t::map_stats_t::node_t &node : map_stats->second.nodes) {
+    if (node.flows > 0) {
+      key_pps = std::max(key_pps, static_cast<double>(node.pkts) / node.flows / (bdd_profile->meta.elapsed / 1e9));
+    }
+  }
+
+  // The cache keeps a table per lookup of the map, each written on install and aged out by the controller.
+  const double tables = ep->get_bdd()->get_map_gets(map).size();
+
+  // A cache that only a new key fills holds an active key until it leaves: in steady state N active
+  // keys share it with the C it holds, and a new key finds its slot taken N/(N+C) of the time.
+  return controller_state_updates_t{
+      .keys_per_sec_in_profile   = new_keys / elapsed_sec * active_keys / (active_keys + cache_capacity),
+      .tables_written_per_key    = tables,
+      .tables_expired_per_key    = tables,
+      .objs_written_per_key      = {},
+      .key_idle_timeout_sec      = ctx.get_expiration_data() ? ctx.get_expiration_data()->expiration_time / 1e9 : 0,
+      .key_pps_in_profile        = key_pps,
+      .max_key_pps_to_controller = count_ingress_pipes(ep, hand_off) * 1e9 / (FCFS_CACHE_PUNT_GATE_TICKS * FCFS_CACHE_PUNT_GATE_TICK_NS),
+      .waiting_packets_lost      = true,
+  };
+}
+
 hit_rate_t TofinoModuleFactory::get_fcfs_cache_success_rate(const Context &ctx, const BDD *bdd, const BDDNode *map_op, klee::ref<klee::Expr> key,
                                                             u32 cache_capacity) {
   const Profiler &profiler = ctx.get_profiler();

@@ -5,6 +5,7 @@
 #include <LibSynapse/Modules/Tofino/Forward.h>
 #include <LibSynapse/Modules/Tofino/Drop.h>
 #include <LibSynapse/Modules/Tofino/Broadcast.h>
+#include <LibSynapse/Modules/Tofino/SendToController.h>
 #include <LibSynapse/ExecutionPlan.h>
 #include <LibSynapse/Visualizers/EPVisualizer.h>
 
@@ -192,7 +193,15 @@ std::optional<spec_impl_t> GuardedMapTableGuardCheckFactory::speculate(const EP 
   new_ctx.get_mutable_profiler().set(branch_direction.get_failure_node()->get_ordered_branch_constraints(), 0_hr);
   new_ctx.get_mutable_profiler().set(branch_direction.get_success_node()->get_ordered_branch_constraints(), success_hr);
 
-  return spec_impl_t(decide(ep, node), new_ctx);
+  // The guard only admits the allocation: the plan hands it, and all that follows it, to the controller.
+  new_ctx.get_mutable_perf_oracle().add_controller_traffic(ep->get_speculative_node_egress(success_hr, node, speculations));
+  if (const std::optional<controller_state_updates_t> updates = SendToControllerFactory::get_controller_state_updates(new_ctx, node, success_hr)) {
+    new_ctx.get_mutable_perf_oracle().add_controller_state_updates(*updates);
+  }
+
+  spec_impl_t spec_impl(decide(ep, node), new_ctx);
+  spec_impl.next_target = TargetType::Controller;
+  return spec_impl;
 }
 
 std::vector<impl_t> GuardedMapTableGuardCheckFactory::process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const {

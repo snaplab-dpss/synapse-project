@@ -2003,6 +2003,19 @@ BDDSynthesizer::success_condition_t BDDSynthesizer::tb_is_tracing(coder_t &coder
   coder << ")";
   coder << ";\n";
 
+  if (target == BDDSynthesizerTarget::Profiler) {
+    nodes_to_map.insert({call_node->get_id(), tb_addr});
+    coder.indent();
+    coder << "stats_per_map[" << transpiler.transpile(tb_addr) << "]";
+    coder << ".update(";
+    coder << call_node->get_id() << ", ";
+    coder << k.name << ", ";
+    coder << key->getWidth() / 8 << ", ";
+    coder << "now";
+    coder << ")";
+    coder << ";\n";
+  }
+
   stack_add(it);
   stack_add(index);
 

@@ -253,7 +253,10 @@ min_expiration_time_ms                     = 100
 max_capacity_pps                           = 2_250_000_000
 
 [controller]
-capacity_pps = 100 # pps
+state_updates_capacity_pps  = 750
+packet_io_capacity_pps      = 100_000
+table_entry_update_time_ns  = 150_000
+full_queue_wait_ns          = 392_000_000
 
 [x86]
 capacity_pps = 120_000_000 # pps

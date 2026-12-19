@@ -36,9 +36,11 @@
 #include <LibSynapse/Modules/Tofino/DchainTableLookup.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableRead.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableReadInsert.h>
+#include <LibSynapse/Modules/Tofino/FCFSCachedTableInsert.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedTableIsIndexAllocated.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedSetRead.h>
 #include <LibSynapse/Modules/Tofino/FCFSCachedSetReadInsert.h>
+#include <LibSynapse/Modules/Tofino/FCFSCachedSetInsert.h>
 #include <LibSynapse/Modules/Tofino/HHTableRead.h>
 #include <LibSynapse/Modules/Tofino/MeterUpdate.h>
 #include <LibSynapse/Modules/Tofino/ModifyHeader.h>
@@ -47,6 +49,8 @@
 #include <LibSynapse/Modules/Tofino/DecisionTreePredict.h>
 
 #include <LibBDD/Visitors/BDDVisualizer.h>
+#include <LibBDD/Config.h>
+#include <LibBDD/Functions.h>
 
 namespace LibSynapse {
 namespace Tofino {
@@ -99,10 +103,170 @@ std::unique_ptr<BDD> replicate_hdr_parsing_ops(const EP *ep, const BDDNode *node
   return new_bdd;
 }
 
-// The device the NF forwards the packet to from `rest` on, when the data plane can do so without
-// the controller: every path forwards it there, the device comes from what the data plane holds at
-// the hand-off, and every header goes back as it was borrowed. Null otherwise.
-klee::ref<klee::Expr> forwarding_without_controller(const EP *ep, const BDDNode *rest, const Symbols &dataplane_symbols) {
+bool has_min_max_not_computed_yet(const TNA &tna, const EPNode *leaf) {
+  std::unordered_set<LibBDD::bdd_node_id_t> implemented_after;
+  for (const EPNode *ep_node = leaf; ep_node; ep_node = ep_node->get_prev()) {
+    const Module *module = ep_node->get_module();
+    if (!module || !module->get_node()) {
+      continue;
+    }
+    if (module->get_type() == ModuleType::Tofino_Ignore) {
+      const Call *vector_return = TofinoModuleFactory::get_vector_return_computing_min_max(tna, module->get_node());
+      if (vector_return && !implemented_after.contains(vector_return->get_id())) {
+        return true;
+      }
+    }
+    implemented_after.insert(module->get_node()->get_id());
+  }
+  return false;
+}
+
+bool is_cell_read_on_switch_and_written_by_controller(const Module *module, const BDDNode *controller_start) {
+  const VectorRegisterLookup *lookup = dynamic_cast<const VectorRegisterLookup *>(module);
+  // A cell the switch only compared never left it: there is no value to read again.
+  return lookup && !lookup->get_compared() && controller_start->is_vector_written_in_subtree(lookup->get_obj());
+}
+
+struct cached_insert_t {
+  addr_t obj;
+  symbol_t success;
+};
+
+std::optional<cached_insert_t> get_cached_insert(const Module *module) {
+  if (const FCFSCachedTableReadInsert *read_insert = dynamic_cast<const FCFSCachedTableReadInsert *>(module)) {
+    return cached_insert_t{read_insert->get_obj(), read_insert->get_cached_insert_success()};
+  }
+  if (const FCFSCachedTableInsert *insert = dynamic_cast<const FCFSCachedTableInsert *>(module)) {
+    return cached_insert_t{insert->get_obj(), insert->get_success()};
+  }
+  if (const FCFSCachedSetReadInsert *read_insert = dynamic_cast<const FCFSCachedSetReadInsert *>(module)) {
+    return cached_insert_t{read_insert->get_obj(), read_insert->get_cached_insert_success()};
+  }
+  if (const FCFSCachedSetInsert *insert = dynamic_cast<const FCFSCachedSetInsert *>(module)) {
+    return cached_insert_t{insert->get_obj(), insert->get_success()};
+  }
+  return std::nullopt;
+}
+
+std::unordered_set<addr_t> get_objs_with_successful_cached_insert_on_path(const EPNode *leaf, const SymbolManager *symbol_manager) {
+  Symbols symbols_in_conditions_held;
+  std::vector<cached_insert_t> cached_inserts;
+  const EPNode *child = nullptr;
+  for (const EPNode *node = leaf; node; child = node, node = node->get_prev()) {
+    const If *if_module = dynamic_cast<const If *>(node->get_module());
+    if (if_module && child && node->get_children().front() == child) {
+      symbols_in_conditions_held.add(symbol_manager->get_symbols_from_expr(if_module->get_original_condition()));
+    }
+    if (const std::optional<cached_insert_t> cached_insert = get_cached_insert(node->get_module())) {
+      cached_inserts.push_back(*cached_insert);
+    }
+  }
+
+  std::unordered_set<addr_t> objs;
+  for (const cached_insert_t &cached_insert : cached_inserts) {
+    if (symbols_in_conditions_held.has(cached_insert.success.name)) {
+      objs.insert(cached_insert.obj);
+    }
+  }
+  return objs;
+}
+
+} // namespace
+
+bool SendToControllerFactory::is_forced_hand_off(const BDDNode *node) {
+  return node->get_type() == BDDNodeType::Call &&
+         dynamic_cast<const Call *>(node)->get_call().function_name == SendToController::force_send_to_controller_bdd_node_function_name();
+}
+
+namespace {
+u32 get_entries(const DS *ds) {
+  switch (ds->type) {
+  case DSType::VectorRegister:
+    return dynamic_cast<const VectorRegister *>(ds)->capacity;
+  case DSType::Register:
+    return dynamic_cast<const Register *>(ds)->capacity;
+  default:
+    return 0;
+  }
+}
+} // namespace
+
+std::optional<controller_state_updates_t> SendToControllerFactory::get_controller_state_updates(const Context &ctx, const BDDNode *rest,
+                                                                                                hit_rate_t hr) {
+  const DataStructures &switch_ds          = ctx.get_target_ctx<TofinoContext>()->get_data_structures();
+  const LibBDD::bdd_profile_t *bdd_profile = ctx.get_profiler().get_bdd_profile();
+  const PerfOracle &perf_oracle            = ctx.get_perf_oracle();
+
+  std::unordered_set<addr_t> written;
+  rest->visit_nodes([&written](const BDDNode *future_node) {
+    if (future_node->get_type() == BDDNodeType::Call && !is_forced_hand_off(future_node)) {
+      const Call *call_node = dynamic_cast<const Call *>(future_node);
+      if (LibBDD::get_function(call_node->get_call().function_name).state_effect == LibBDD::StateEffect::Stores) {
+        if (const std::optional<addr_t> obj = get_obj_from_call(call_node)) {
+          written.insert(*obj);
+        }
+      }
+    }
+    return BDDNodeVisitAction::Continue;
+  });
+  if (written.empty()) {
+    return std::nullopt;
+  }
+
+  controller_state_updates_t updates{
+      .keys_per_sec_in_profile   = hr.value * ctx.get_profiler().get_avg_pps(),
+      .tables_written_per_key    = 0,
+      .tables_expired_per_key    = 0,
+      .objs_written_per_key      = std::vector<addr_t>(written.begin(), written.end()),
+      .key_idle_timeout_sec      = 0,
+      .key_pps_in_profile        = 0,
+      .max_key_pps_to_controller = std::nullopt,
+      .waiting_packets_lost      = true,
+  };
+  // A waiting key's packets come back here as long as they take the lookup that led here: their rate
+  // is that lookup's, per key.
+  for (const BDDNode *prev = rest->get_prev(); prev && bdd_profile->meta.elapsed > 0; prev = prev->get_prev()) {
+    if (prev->get_type() != BDDNodeType::Call) {
+      continue;
+    }
+    const std::optional<addr_t> obj = get_obj_from_call(dynamic_cast<const Call *>(prev));
+    if (!obj || !written.contains(*obj) || !perf_oracle.has_switch_lookup(*obj)) {
+      continue;
+    }
+    const auto map_stats = bdd_profile->stats_per_map.find(*obj);
+    if (map_stats != bdd_profile->stats_per_map.end()) {
+      for (const LibBDD::bdd_profile_t::map_stats_t::node_t &node : map_stats->second.nodes) {
+        if (node.node == prev->get_id() && node.flows > 0) {
+          updates.key_pps_in_profile = static_cast<double>(node.pkts) / node.flows / (bdd_profile->meta.elapsed / 1e9);
+        }
+      }
+    } else if (switch_ds.has(*obj)) {
+      // Without per-key statistics, the lookup's traffic spread over the entries it indexes.
+      for (const DS *ds : switch_ds.get_ds(*obj)) {
+        const u32 entries = get_entries(ds);
+        if (entries > 0) {
+          updates.key_pps_in_profile = ctx.get_profiler().get_hr(prev).value * ctx.get_profiler().get_avg_pps() / entries;
+        }
+      }
+    }
+    if (updates.key_pps_in_profile > 0) {
+      break;
+    }
+  }
+  if (ctx.get_expiration_data()) {
+    updates.key_idle_timeout_sec = ctx.get_expiration_data()->expiration_time / 1e9;
+  }
+  return updates;
+}
+
+bool SendToControllerFactory::is_waiting_traffic_forwarded(const EP *ep, const BDDNode *punt, const BDDNode *rest) {
+  Symbols dataplane_symbols = get_relevant_dataplane_state(ep, punt);
+  dataplane_symbols.add(ep->get_bdd()->get_device());
+  return !get_forwarding_without_controller(ep, rest, dataplane_symbols).isNull();
+}
+
+klee::ref<klee::Expr> SendToControllerFactory::get_forwarding_without_controller(const EP *ep, const BDDNode *rest,
+                                                                                 const Symbols &dataplane_symbols) {
   klee::ref<klee::Expr> dst_device = rest->get_common_forwarding_device();
   if (dst_device.isNull()) {
     return nullptr;
@@ -130,32 +294,6 @@ klee::ref<klee::Expr> forwarding_without_controller(const EP *ep, const BDDNode 
   return headers_unchanged ? dst_device : nullptr;
 }
 
-bool has_min_max_not_computed_yet(const TNA &tna, const EPNode *leaf) {
-  std::unordered_set<LibBDD::bdd_node_id_t> implemented_after;
-  for (const EPNode *ep_node = leaf; ep_node; ep_node = ep_node->get_prev()) {
-    const Module *module = ep_node->get_module();
-    if (!module || !module->get_node()) {
-      continue;
-    }
-    if (module->get_type() == ModuleType::Tofino_Ignore) {
-      const Call *vector_return = TofinoModuleFactory::get_vector_return_computing_min_max(tna, module->get_node());
-      if (vector_return && !implemented_after.contains(vector_return->get_id())) {
-        return true;
-      }
-    }
-    implemented_after.insert(module->get_node()->get_id());
-  }
-  return false;
-}
-
-bool is_cell_read_on_switch_and_written_by_controller(const Module *module, const BDDNode *controller_start) {
-  const VectorRegisterLookup *lookup = dynamic_cast<const VectorRegisterLookup *>(module);
-  // A cell the switch only compared never left it: there is no value to read again.
-  return lookup && !lookup->get_compared() && controller_start->is_vector_written_in_subtree(lookup->get_obj());
-}
-
-} // namespace
-
 std::optional<spec_impl_t> SendToControllerFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
   Context new_ctx = speculations.ctx;
 
@@ -168,6 +306,19 @@ std::optional<spec_impl_t> SendToControllerFactory::speculate(const EP *ep, cons
   port_ingress_t node_egress = ep->get_speculative_node_egress(node_hr, node, speculations);
 
   new_ctx.get_mutable_perf_oracle().add_controller_traffic(node_egress);
+  if (is_forced_hand_off(node) && is_waiting_traffic_forwarded(ep, node, node->get_next())) {
+    new_ctx.get_mutable_perf_oracle().add_controller_traffic_forwarded_past_gate(node_hr);
+  }
+  if (!is_forced_hand_off(node)) {
+    if (const std::optional<controller_state_updates_t> updates = get_controller_state_updates(new_ctx, node, node_hr)) {
+      new_ctx.get_mutable_perf_oracle().add_controller_state_updates(*updates);
+    }
+  } else {
+    if (std::optional<controller_state_updates_t> updates = new_ctx.get_perf_oracle().get_state_updates_at_hand_off(node->get_id())) {
+      updates->waiting_packets_lost = !is_waiting_traffic_forwarded(ep, node, node->get_next());
+      new_ctx.get_mutable_perf_oracle().add_controller_state_updates(*updates);
+    }
+  }
 
   spec_impl_t spec_impl(decide(ep, node), new_ctx);
   spec_impl.next_target = TargetType::Controller;
@@ -312,6 +463,11 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
   if (!branch_conditions_found) {
     return initial_controller_logic;
   }
+
+  // The packet's own cached insert put the key in the cache, so a live re-read would find it although
+  // the packet's lookup missed: that miss travels with the packet, as a register's value does.
+  const std::unordered_set<addr_t> objs_with_successful_cached_insert =
+      get_objs_with_successful_cached_insert_on_path(active_leaf.node, bdd->get_symbol_manager());
 
   for (const prev_module_t &prev : prev_modules) {
     if (prev.module->get_node() && prev.module->get_node()->get_type() == BDDNodeType::Call) {
@@ -494,6 +650,9 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
     } break;
     case ModuleType::Tofino_FCFSCachedTableRead: {
       const FCFSCachedTableRead *fcfs_ct_read = dynamic_cast<const FCFSCachedTableRead *>(prev.module);
+      if (objs_with_successful_cached_insert.contains(fcfs_ct_read->get_obj())) {
+        break;
+      }
 
       Controller::DataplaneFCFSCachedTableRead *ctrl_fcfs_ct_read =
           new Controller::DataplaneFCFSCachedTableRead(active_leaf.next, fcfs_ct_read->get_obj(), fcfs_ct_read->get_original_key(),
@@ -509,6 +668,9 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
     } break;
     case ModuleType::Tofino_FCFSCachedTableReadInsert: {
       const FCFSCachedTableReadInsert *fcfs_ct_read_insert = dynamic_cast<const FCFSCachedTableReadInsert *>(prev.module);
+      if (objs_with_successful_cached_insert.contains(fcfs_ct_read_insert->get_obj())) {
+        break;
+      }
 
       Controller::DataplaneFCFSCachedTableRead *ctrl_fcfs_ct_read =
           new Controller::DataplaneFCFSCachedTableRead(active_leaf.next, fcfs_ct_read_insert->get_obj(), fcfs_ct_read_insert->get_original_key(),
@@ -541,6 +703,9 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
     } break;
     case ModuleType::Tofino_FCFSCachedSetRead: {
       const FCFSCachedSetRead *fcfs_cs_read = dynamic_cast<const FCFSCachedSetRead *>(prev.module);
+      if (objs_with_successful_cached_insert.contains(fcfs_cs_read->get_obj())) {
+        break;
+      }
 
       Controller::DataplaneFCFSCachedSetRead *ctrl_fcfs_cs_read = new Controller::DataplaneFCFSCachedSetRead(
           active_leaf.next, fcfs_cs_read->get_obj(), fcfs_cs_read->get_original_key(), fcfs_cs_read->get_map_has_this_key());
@@ -555,6 +720,9 @@ initial_controller_logic_t build_initial_controller_logic(const EP *ep, const BD
     } break;
     case ModuleType::Tofino_FCFSCachedSetReadInsert: {
       const FCFSCachedSetReadInsert *fcfs_cs_read_insert = dynamic_cast<const FCFSCachedSetReadInsert *>(prev.module);
+      if (objs_with_successful_cached_insert.contains(fcfs_cs_read_insert->get_obj())) {
+        break;
+      }
 
       Controller::DataplaneFCFSCachedSetRead *ctrl_fcfs_cs_read = new Controller::DataplaneFCFSCachedSetRead(
           active_leaf.next, fcfs_cs_read_insert->get_obj(), fcfs_cs_read_insert->get_original_key(), fcfs_cs_read_insert->get_map_has_this_key());
@@ -880,13 +1048,7 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
     return decline("a min/max left to its register action is not computed until that action's return");
   }
 
-  bool force_send_to_controller_bdd_node = false;
-  if (node->get_type() == BDDNodeType::Call) {
-    const Call *call_node = dynamic_cast<const Call *>(node);
-    if (call_node->get_call().function_name == SendToController::force_send_to_controller_bdd_node_function_name()) {
-      force_send_to_controller_bdd_node = true;
-    }
-  }
+  const bool force_send_to_controller_bdd_node = is_forced_hand_off(node);
 
   // Otherwise we can always send to the controller, at any point in time.
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
@@ -927,7 +1089,7 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
   if (force_send_to_controller_bdd_node) {
     Symbols dataplane_symbols = symbols;
     dataplane_symbols.add(ep->get_bdd()->get_device());
-    gated_dst_device = forwarding_without_controller(ep, node->get_next(), dataplane_symbols);
+    gated_dst_device = get_forwarding_without_controller(ep, node->get_next(), dataplane_symbols);
   }
 
   Module *module   = new SendToController(node, symbols, gated_dst_device);
@@ -958,6 +1120,19 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
 
   const hit_rate_t hr = new_ep->get_ctx().get_profiler().get_hr(s2c_node);
   new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_controller_traffic(new_ep->get_node_egress(hr, s2c_node));
+  if (!gated_dst_device.isNull()) {
+    new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_controller_traffic_forwarded_past_gate(hr);
+  }
+  if (!force_send_to_controller_bdd_node) {
+    if (const std::optional<controller_state_updates_t> updates = get_controller_state_updates(ep->get_ctx(), node, hr)) {
+      new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_controller_state_updates(*updates);
+    }
+  } else {
+    if (std::optional<controller_state_updates_t> updates = ep->get_ctx().get_perf_oracle().get_state_updates_at_hand_off(node->get_id())) {
+      updates->waiting_packets_lost = gated_dst_device.isNull();
+      new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_controller_state_updates(*updates);
+    }
+  }
 
   std::vector<impl_t> impls;
   impls.emplace_back(implement(ep, node, std::move(new_ep)));

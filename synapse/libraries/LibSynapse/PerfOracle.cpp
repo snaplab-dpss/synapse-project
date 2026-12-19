@@ -95,11 +95,16 @@ void port_ingress_t::scale(double factor) {
   }
 }
 
-PerfOracle::PerfOracle(const targets_config_t &targets_config, bytes_t _avg_pkt_size)
+PerfOracle::PerfOracle(const targets_config_t &targets_config, bytes_t _avg_pkt_size, pps_t _profile_pps)
     : front_panel_ports_capacities(get_front_panel_port_capacities(targets_config.tofino_config)),
       recirculation_ports_capacities(get_recirculation_port_capacities(targets_config.tofino_config)),
-      max_switch_capacity(targets_config.tofino_config.properties.max_capacity), controller_capacity(targets_config.controller_capacity),
-      avg_pkt_size(_avg_pkt_size), unaccounted_ingress(1), dropped_ingress(0), controller_dropped_ingress(0) {
+      max_switch_capacity(targets_config.tofino_config.properties.max_capacity),
+      controller_state_updates_capacity(targets_config.controller_state_updates_capacity), avg_pkt_size(_avg_pkt_size), profile_pps(_profile_pps),
+      controller_packet_io_capacity(targets_config.controller_packet_io_capacity),
+      controller_table_entry_update_time(targets_config.controller_table_entry_update_time),
+      controller_full_queue_wait(targets_config.controller_full_queue_wait),
+
+      unaccounted_ingress(1), dropped_ingress(0), controller_dropped_ingress(0), controller_ingress_forwarded_past_gate(0) {
   for (auto [port, capacity] : front_panel_ports_capacities) {
     ports_ingress[port] = port_ingress_t();
   }
@@ -107,35 +112,55 @@ PerfOracle::PerfOracle(const targets_config_t &targets_config, bytes_t _avg_pkt_
 
 PerfOracle::PerfOracle(const PerfOracle &other)
     : front_panel_ports_capacities(other.front_panel_ports_capacities), recirculation_ports_capacities(other.recirculation_ports_capacities),
-      max_switch_capacity(other.max_switch_capacity), controller_capacity(other.controller_capacity), avg_pkt_size(other.avg_pkt_size),
+      max_switch_capacity(other.max_switch_capacity), controller_state_updates_capacity(other.controller_state_updates_capacity),
+      avg_pkt_size(other.avg_pkt_size), profile_pps(other.profile_pps), controller_packet_io_capacity(other.controller_packet_io_capacity),
+      controller_table_entry_update_time(other.controller_table_entry_update_time), controller_full_queue_wait(other.controller_full_queue_wait),
+      controller_state_updates(other.controller_state_updates), state_updates_at_hand_off(other.state_updates_at_hand_off),
+      switch_lookups(other.switch_lookups),
+
       unaccounted_ingress(other.unaccounted_ingress), ports_ingress(other.ports_ingress), recirc_ports_ingress(other.recirc_ports_ingress),
       controller_ingress(other.controller_ingress), dropped_ingress(other.dropped_ingress),
-      controller_dropped_ingress(other.controller_dropped_ingress) {}
+      controller_dropped_ingress(other.controller_dropped_ingress),
+      controller_ingress_forwarded_past_gate(other.controller_ingress_forwarded_past_gate) {}
 
 PerfOracle::PerfOracle(PerfOracle &&other)
     : front_panel_ports_capacities(std::move(other.front_panel_ports_capacities)),
       recirculation_ports_capacities(std::move(other.recirculation_ports_capacities)), max_switch_capacity(std::move(other.max_switch_capacity)),
-      controller_capacity(std::move(other.controller_capacity)), avg_pkt_size(std::move(other.avg_pkt_size)),
+      controller_state_updates_capacity(std::move(other.controller_state_updates_capacity)), avg_pkt_size(std::move(other.avg_pkt_size)),
+      profile_pps(other.profile_pps), controller_packet_io_capacity(other.controller_packet_io_capacity),
+      controller_table_entry_update_time(other.controller_table_entry_update_time), controller_full_queue_wait(other.controller_full_queue_wait),
+      controller_state_updates(other.controller_state_updates), state_updates_at_hand_off(other.state_updates_at_hand_off),
+      switch_lookups(std::move(other.switch_lookups)),
+
       unaccounted_ingress(std::move(other.unaccounted_ingress)), ports_ingress(std::move(other.ports_ingress)),
       recirc_ports_ingress(std::move(other.recirc_ports_ingress)), controller_ingress(std::move(other.controller_ingress)),
-      dropped_ingress(std::move(other.dropped_ingress)), controller_dropped_ingress(std::move(other.controller_dropped_ingress)) {}
+      dropped_ingress(std::move(other.dropped_ingress)), controller_dropped_ingress(std::move(other.controller_dropped_ingress)),
+      controller_ingress_forwarded_past_gate(std::move(other.controller_ingress_forwarded_past_gate)) {}
 
 PerfOracle &PerfOracle::operator=(const PerfOracle &other) {
   if (this == &other) {
     return *this;
   }
 
-  front_panel_ports_capacities   = other.front_panel_ports_capacities;
-  recirculation_ports_capacities = other.recirculation_ports_capacities;
-  max_switch_capacity            = other.max_switch_capacity;
-  controller_capacity            = other.controller_capacity;
-  avg_pkt_size                   = other.avg_pkt_size;
-  unaccounted_ingress            = other.unaccounted_ingress;
-  ports_ingress                  = other.ports_ingress;
-  recirc_ports_ingress           = other.recirc_ports_ingress;
-  controller_ingress             = other.controller_ingress;
-  dropped_ingress                = other.dropped_ingress;
-  controller_dropped_ingress     = other.controller_dropped_ingress;
+  front_panel_ports_capacities           = other.front_panel_ports_capacities;
+  recirculation_ports_capacities         = other.recirculation_ports_capacities;
+  max_switch_capacity                    = other.max_switch_capacity;
+  controller_state_updates_capacity      = other.controller_state_updates_capacity;
+  avg_pkt_size                           = other.avg_pkt_size;
+  profile_pps                            = other.profile_pps;
+  controller_packet_io_capacity          = other.controller_packet_io_capacity;
+  controller_table_entry_update_time     = other.controller_table_entry_update_time;
+  controller_full_queue_wait             = other.controller_full_queue_wait;
+  controller_state_updates               = other.controller_state_updates;
+  state_updates_at_hand_off              = other.state_updates_at_hand_off;
+  switch_lookups                         = other.switch_lookups;
+  unaccounted_ingress                    = other.unaccounted_ingress;
+  ports_ingress                          = other.ports_ingress;
+  recirc_ports_ingress                   = other.recirc_ports_ingress;
+  controller_ingress                     = other.controller_ingress;
+  dropped_ingress                        = other.dropped_ingress;
+  controller_dropped_ingress             = other.controller_dropped_ingress;
+  controller_ingress_forwarded_past_gate = other.controller_ingress_forwarded_past_gate;
 
   return *this;
 }
@@ -173,6 +198,68 @@ void PerfOracle::add_fwd_traffic(u16 port, hit_rate_t hr) {
 }
 
 void PerfOracle::add_controller_traffic(const port_ingress_t &ingress) { controller_ingress += ingress; }
+
+void PerfOracle::add_controller_state_updates(const controller_state_updates_t &updates) {
+  if (updates.keys_per_sec_in_profile > 0) {
+    controller_state_updates.push_back(updates);
+  }
+}
+
+void PerfOracle::set_state_updates_at_hand_off(LibBDD::bdd_node_id_t hand_off, const controller_state_updates_t &updates) {
+  state_updates_at_hand_off[hand_off] = updates;
+}
+
+std::optional<controller_state_updates_t> PerfOracle::get_state_updates_at_hand_off(LibBDD::bdd_node_id_t hand_off) const {
+  const auto found = state_updates_at_hand_off.find(hand_off);
+  if (found == state_updates_at_hand_off.end()) {
+    return std::nullopt;
+  }
+  return found->second;
+}
+
+void PerfOracle::add_switch_lookup(LibBDD::bdd_node_id_t node, addr_t obj, const switch_lookup_tables_t &tables) {
+  switch_lookup_t &lookup = switch_lookups[node];
+  lookup.objs.insert(obj);
+  lookup.tables = tables;
+}
+
+bool PerfOracle::has_switch_lookup(addr_t obj) const {
+  for (const auto &[node, lookup] : switch_lookups) {
+    if (lookup.objs.contains(obj)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+std::optional<switch_lookup_tables_t> PerfOracle::get_written_tables(const controller_state_updates_t &updates) const {
+  switch_lookup_tables_t written{
+      .tables          = updates.tables_written_per_key,
+      .expiring_tables = updates.tables_expired_per_key,
+  };
+  if (updates.objs_written_per_key.empty()) {
+    return written;
+  }
+  bool writes_switch = false;
+  for (const auto &[node, lookup] : switch_lookups) {
+    for (addr_t obj : updates.objs_written_per_key) {
+      if (lookup.objs.contains(obj)) {
+        writes_switch = true;
+        written.tables += lookup.tables.tables;
+        written.expiring_tables += lookup.tables.expiring_tables;
+        break;
+      }
+    }
+  }
+  if (!writes_switch) {
+    return std::nullopt;
+  }
+  return written;
+}
+
+void PerfOracle::add_controller_traffic_forwarded_past_gate(hit_rate_t hr) {
+  controller_ingress_forwarded_past_gate = controller_ingress_forwarded_past_gate + hr;
+}
 
 void PerfOracle::add_controller_traffic(hit_rate_t hr) {
   port_ingress_t ingress;
@@ -378,12 +465,59 @@ double PerfOracle::estimate_tput_exact(pps_t ingress) const {
     controller_tput += share_of_pass(recirc_depth, hr);
   }
 
-  controller_tput = std::min(controller_tput, static_cast<double>(controller_capacity));
+  // The controller's packets are the first ones of new flows: their rate follows the workload's
+  // churn, carried by the profile's own timeline, not the packet rate. Past its capacity it serves
+  // only that many, and the rest are lost, unless a punt gate forwards them.
+  const hit_rate_t total_controller_hr  = controller_ingress.get_total_hr();
+  const double controller_punts_per_sec = total_controller_hr.value * profile_pps;
+  if (controller_punts_per_sec > controller_state_updates_capacity && total_controller_hr > 0) {
+    const double served  = controller_state_updates_capacity / controller_punts_per_sec;
+    const double waiting = (total_controller_hr - controller_ingress_forwarded_past_gate).value / total_controller_hr.value;
+    controller_tput *= 1 - waiting * (1 - served);
+  }
+
+  // Keys waiting on a controller write keep being handed off. Every expiry period the controller stops to
+  // age out the keys that left, a write each: the hand-offs queue meanwhile. Past a stall the path
+  // to the controller drains no longer, every hand-off waits behind a full queue, and the packets
+  // of the keys waiting meanwhile are lost.
+  double flooded_loss = 0;
+  if (!controller_state_updates.empty() && profile_pps > 0) {
+    double stall        = 0;
+    double handed_off   = 0;
+    double waiting      = 0;
+    double writing_time = 0;
+    for (const controller_state_updates_t &updates : controller_state_updates) {
+      const std::optional<switch_lookup_tables_t> tables = get_written_tables(updates);
+      if (!tables) {
+        continue;
+      }
+      const double keys_per_sec = updates.keys_per_sec_in_profile;
+      const double key_pps      = updates.key_pps_in_profile * ingress / profile_pps;
+      const double hand_offs    = updates.max_key_pps_to_controller ? std::min(key_pps, *updates.max_key_pps_to_controller) : key_pps;
+      stall += keys_per_sec * updates.key_idle_timeout_sec * tables->expiring_tables * controller_table_entry_update_time / 1e9;
+      if (updates.max_key_pps_to_controller) {
+        writing_time += keys_per_sec * (tables->tables + tables->expiring_tables) * controller_table_entry_update_time / 1e9;
+      }
+      handed_off += keys_per_sec * hand_offs;
+      if (updates.waiting_packets_lost) {
+        waiting += keys_per_sec * key_pps * controller_full_queue_wait / 1e9;
+      }
+    }
+    // The controller drains the path only while it isn't writing. Only caches' installs count: their
+    // tables are known before they're placed, so speculation sees the same cost placement does.
+    const double capacity = controller_packet_io_capacity * std::max(0.0, 1 - writing_time);
+    // A stall builds a queue that the path drains while new keys keep adding to it: it never drains
+    // once the stall outlasts sqrt(2) times the path's capacity over the rate keys are handed off.
+    // Without any stall, waiting keys' hand-offs during their installs alone may outgrow the path.
+    const bool outgrown = handed_off * controller_table_entry_update_time / 1e9 > capacity;
+    if (handed_off > 0 && (outgrown || stall > std::sqrt(2.0) * capacity / handed_off)) {
+      flooded_loss = waiting;
+    }
+  }
 
   // 3. Finally we calculate the egress throughput for each front-panel port.
   double tput = 0;
 
-  const hit_rate_t total_controller_hr = controller_ingress.get_total_hr();
   hit_rate_t unaccounted_controller_hr = total_controller_hr - controller_dropped_ingress;
 
   for (const auto &[fwd_port, port_ingress] : ports_ingress) {
@@ -413,6 +547,8 @@ double PerfOracle::estimate_tput_exact(pps_t ingress) const {
 
   const hit_rate_t remaining_hr = unaccounted_ingress - unaccounted_controller_hr;
   tput += ingress * remaining_hr.value;
+  tput -= flooded_loss;
+  tput = std::max(tput, 0.0);
 
   // We shouldn't need this here, but sometimes it happens...
   // We should investigate why.
@@ -505,6 +641,9 @@ constexpr const pps_t STABLE_TPUT_SEARCH_PRECISION{1};
 
 pps_t PerfOracle::find_stable_tput(pps_t ingress) const {
   double egress = 0;
+  // The egress at the largest ingress found stable: the last probe may lie past it, where a loss
+  // that sets in at once (a flooded controller) leaves far less.
+  double stable_egress = 0;
 
   ingress = estimate_tput(ingress);
 
@@ -525,7 +664,8 @@ pps_t PerfOracle::find_stable_tput(pps_t ingress) const {
     delta        = ingress - egress;
 
     if (delta <= STABLE_TPUT_PRECISION) {
-      floor = ingress;
+      floor         = ingress;
+      stable_egress = egress;
     } else {
       ceil = ingress;
     }
@@ -534,7 +674,7 @@ pps_t PerfOracle::find_stable_tput(pps_t ingress) const {
     precision = ingress > prev_ingress ? ingress - prev_ingress : prev_ingress - ingress;
   }
 
-  return static_cast<pps_t>(std::llround(egress));
+  return static_cast<pps_t>(std::llround(stable_egress));
 }
 
 } // namespace LibSynapse

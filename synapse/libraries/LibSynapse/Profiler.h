@@ -240,6 +240,7 @@ public:
 
   const bdd_profile_t *get_bdd_profile() const;
   bytes_t get_avg_pkt_bytes() const;
+  pps_t get_avg_pps() const;
 
   // Estimation is relative to the parent node.
   // E.g. if the parent node has a hit rate of 0.5, and the estimation_rel is

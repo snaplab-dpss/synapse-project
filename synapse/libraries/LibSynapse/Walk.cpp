@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <deque>
 #include <map>
 #include <sstream>
@@ -27,6 +28,7 @@ struct offer_t {
   std::string module;
   bdd_node_id_t node;                // the BDD node this child processed
   std::optional<bdd_node_id_t> next; // what the child's plan does next; none when it is finished
+  std::string params;                // the module's variant, e.g. a data structure's size
   bool reordered;
   std::string score;
 };
@@ -35,6 +37,9 @@ struct offer_t {
 struct rule_t {
   std::string module;
   std::optional<bdd_node_id_t> next;
+  std::optional<std::string> params;
+
+  bool picks(const offer_t &offer) const { return module == offer.module && (!params || *params == offer.params); }
 };
 
 struct reorder_note_t {
@@ -82,10 +87,11 @@ void load_rules() {
       line = line.substr(0, hash);
     }
     std::istringstream ss(line);
-    std::string node_kv, module_kv, next_kv;
+    std::string node_kv, module_kv, next_kv, params_kv;
     if (!(ss >> node_kv >> module_kv >> next_kv)) {
       continue; // blank or comment
     }
+    ss >> params_kv;
     auto value = [](const std::string &kv, const char *key) -> std::optional<std::string> {
       const std::string prefix = std::string(key) + "=";
       if (kv.rfind(prefix, 0) != 0) {
@@ -100,16 +106,29 @@ void load_rules() {
       std::cerr << "[walk] ignoring malformed line: " << line << "\n";
       continue;
     }
-    rules[static_cast<bdd_node_id_t>(std::stoull(*node))].push_back(rule_t{*mod, next_from_string(*nxt)});
+    rules[static_cast<bdd_node_id_t>(std::stoull(*node))].push_back(rule_t{*mod, next_from_string(*nxt), value(params_kv, "params")});
     rules_read++;
   }
   std::cerr << "[walk] " << rules_read << " decision(s) read from " << config.file << "\n";
 }
 
+// Without spaces, so a walk line stays one token per field.
+std::string get_params(const impl_t &impl) {
+  const std::map<std::string, i32> sorted(impl.decision.params.begin(), impl.decision.params.end());
+  std::stringstream params;
+  for (const auto &[key, value] : sorted) {
+    params << (params.tellp() > 0 ? "," : "") << key << "=" << value;
+  }
+  return params.str();
+}
+
 void record(const offer_t &pick) {
   std::ofstream out(config.file, std::ios::app);
-  out << "node=" << pick.node << " module=" << pick.module << " next=" << next_to_string(pick.next) << "  # step " << step_count << ", ep " << pick.ep
-      << "\n";
+  out << "node=" << pick.node << " module=" << pick.module << " next=" << next_to_string(pick.next);
+  if (!pick.params.empty()) {
+    out << " params=" << pick.params;
+  }
+  out << "  # step " << step_count << ", ep " << pick.ep << "\n";
 }
 
 void show() {
@@ -118,6 +137,9 @@ void show() {
   for (size_t i = 0; i < offers.size(); i++) {
     const offer_t &o = offers[i];
     std::cerr << "  [" << i << "] " << o.module << " (" << o.factory << ")  node=" << o.node << "  next=" << next_to_string(o.next);
+    if (!o.params.empty()) {
+      std::cerr << "  params=" << o.params;
+    }
     if (o.reordered) {
       std::cerr << "  [R: " << next_to_string(o.next) << " moved up]";
     }
@@ -148,10 +170,29 @@ std::optional<size_t> replay_pick() {
   }
   const rule_t &rule = it->second.front();
   for (size_t i = 0; i < offers.size(); i++) {
-    if (rule.module == offers[i].module && rule.next == offers[i].next) {
+    if (rule.picks(offers[i]) && rule.next == offers[i].next) {
       it->second.pop_front();
       return i;
     }
+  }
+
+  // Nodes a module creates get ids in generation order, which the forced picks change: fall back to
+  // the module alone when only one offered child has it.
+  std::optional<size_t> by_module;
+  for (size_t i = 0; i < offers.size(); i++) {
+    if (rule.picks(offers[i])) {
+      if (by_module) {
+        by_module.reset();
+        break;
+      }
+      by_module = i;
+    }
+  }
+  if (by_module) {
+    std::cerr << "[walk] the recorded pick for this visit, " << rule.module << " next=" << next_to_string(rule.next)
+              << ", matched by module alone (offered next=" << next_to_string(offers[*by_module].next) << ")\n";
+    it->second.pop_front();
+    return by_module;
   }
   std::cerr << "[walk] the recorded pick for this visit, " << rule.module << " next=" << next_to_string(rule.next)
             << ", is not among the offered children\n";
@@ -219,6 +260,7 @@ void offered(const ModuleFactory *factory, const std::vector<impl_t> &impls, con
         to_string(impl.decision.module),
         impl.decision.node,
         next ? std::optional<bdd_node_id_t>(next->get_id()) : std::nullopt,
+        get_params(impl),
         impl.bdd_reordered,
         score.str(),
     });
@@ -251,7 +293,16 @@ void dump_step() {
 }
 
 choice_t choose() {
-  if (!on || offers.size() < 2) {
+  if (!on) {
+    return {choice_t::Kind::None, 0};
+  }
+
+  if (offers.size() < 2) {
+    // A walk taken from a whole path records this step too, though there was nothing to choose.
+    auto it = rules.find(step_node->get_id());
+    if (offers.size() == 1 && it != rules.end() && !it->second.empty() && it->second.front().picks(offers.front())) {
+      it->second.pop_front();
+    }
     return {choice_t::Kind::None, 0};
   }
 

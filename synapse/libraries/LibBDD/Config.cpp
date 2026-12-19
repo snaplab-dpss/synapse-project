@@ -28,6 +28,9 @@ std::optional<addr_t> get_obj_from_call(const Call *node_call) {
              call.function_name == "dchain_rejuvenate_index") {
     obj = call.args.at("chain").expr;
     assert(!obj.isNull() && "Invalid dchain object");
+  } else if (call.function_name == "tb_is_tracing" || call.function_name == "tb_trace" || call.function_name == "tb_update_and_check") {
+    obj = call.args.at("tb").expr;
+    assert(!obj.isNull() && "Invalid token bucket object");
   }
 
   if (!obj.isNull()) {

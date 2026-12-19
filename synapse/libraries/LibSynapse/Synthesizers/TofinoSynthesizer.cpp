@@ -2162,19 +2162,13 @@ void TofinoSynthesizer::transpile_fcfs_cs_decl(const FCFSCachedSet *fcfs_cs, con
   transpile_punt_gate_decl(&fcfs_cs->reg_punt_gate, fcfs_cs_internals.punt_gate_claim);
 }
 
-// Ticks of the data plane's clock (ingress_mac_tstamp[47:16], 65.5 us) a slot stays claimed after
-// a punt: a flow the controller is installing sends one packet up per window and loses the rest,
-// instead of every packet until its entry lands. 8.4 ms covers the controller's install latency
-// when it is not flooded, which this is what keeps it from being.
-constexpr const u64 PUNT_GATE_TICKS{128};
-
 void TofinoSynthesizer::transpile_punt_gate_decl(const Register *reg, const code_t &claim_action) {
   if (!punt_gate_declared) {
     punt_gate_declared = true;
     code_template.get(MARKER_INGRESS_METADATA) << "  bit<32> punt_deadline; // meta.time minus the punt gate's window\n";
     coder_t &apply_start = code_template.get(MARKER_INGRESS_APPLY_START);
     apply_start.indent();
-    apply_start << "meta.punt_deadline = meta.time - " << PUNT_GATE_TICKS << ";\n";
+    apply_start << "meta.punt_deadline = meta.time - " << TofinoModuleFactory::FCFS_CACHE_PUNT_GATE_TICKS << ";\n";
   }
 
   transpile_register_decl(reg);
@@ -6097,8 +6091,16 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
     return EPVisitor::Action::skipChildren;
   }
 
-  const var_t cond_var = alloc_var("cond", solver_toolbox.exprBuilder->True(), FORCE_BOOL);
-  cond_var.declare(ingress, "false");
+  // The flag is false on the paths that miss every ladder only through the metadata's implicit
+  // zero: bf-p4c drops the `= false`. Overlaid with another field, the zero becomes a write in the
+  // branch holding the ladder, ordered after every reader of that field, even one on the other
+  // branch of an enclosing if, and bf-p4c 9.13.4 aborts ("Metadata initialization analysis
+  // incorrect. Live ranges between ... overlap").
+  const var_t cond_var = alloc_var("cond", solver_toolbox.exprBuilder->True(), FORCE_BOOL | IS_INGRESS_METADATA);
+  declare_var_in_ingress_metadata(cond_var);
+  declare_no_overlay(cond_var);
+  ingress.indent();
+  ingress << cond_var.name << " = false;\n";
 
   // Each alternative is a ladder of its conditions that sets the flag at the bottom: the flag is
   // set when any ladder is gone down to the end.

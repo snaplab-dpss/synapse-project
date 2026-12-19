@@ -434,7 +434,7 @@ void Context::bdd_pre_processing_log() {
 }
 
 Context::Context(const BDD *bdd, const TargetsView &targets, const targets_config_t &targets_config, const Profiler &_profiler)
-    : profiler(_profiler), perf_oracle(targets_config, profiler.get_avg_pkt_bytes()) {
+    : profiler(_profiler), perf_oracle(targets_config, profiler.get_avg_pkt_bytes(), profiler.get_avg_pps()) {
   S().expiration_data = build_expiration_data(bdd);
   for (const TargetView &target : targets.elements) {
     target_ctxs[target.type] = target.base_ctx->clone();
@@ -722,11 +722,61 @@ const loops_t &Context::get_loops(const BDD *bdd) const {
 
 void Context::invalidate_loops() { loops.set(std::optional<loops_t>()); }
 
+namespace {
+// The tables a lookup implemented with `impl` keeps its keys in on the switch, as its data structure
+// builds them; nothing for an implementation off the switch.
+std::optional<switch_lookup_tables_t> get_switch_lookup_tables(DSImpl impl, bool expiring_map) {
+  switch (impl) {
+  case DSImpl::Tofino_MapTable:
+  case DSImpl::Tofino_GuardedMapTable:
+    return switch_lookup_tables_t{.tables = 1, .expiring_tables = expiring_map ? 1.0 : 0.0};
+  case DSImpl::Tofino_MapSetTable:
+  case DSImpl::Tofino_DchainTable:
+  case DSImpl::Tofino_FCFSCachedTable:
+  case DSImpl::Tofino_FCFSCachedSet:
+  case DSImpl::Tofino_HeavyHitterTable:
+  case DSImpl::Tofino_Meter: // its bucket lives as long as its entry, which the controller ages out
+    return switch_lookup_tables_t{.tables = 1, .expiring_tables = 1};
+  case DSImpl::Tofino_VectorTable:
+  case DSImpl::Tofino_CacheTable:
+    return switch_lookup_tables_t{.tables = 1, .expiring_tables = 0};
+  case DSImpl::Tofino_VectorRegister:
+  case DSImpl::Tofino_CountMinSketch:
+  case DSImpl::Tofino_BloomFilter:
+  case DSImpl::Tofino_CuckooHashTable:
+  case DSImpl::Tofino_LPM:
+  case DSImpl::Tofino_DecisionTreeTables:
+    return switch_lookup_tables_t{.tables = 0, .expiring_tables = 0};
+  case DSImpl::Controller_Map:
+  case DSImpl::Controller_Vector:
+  case DSImpl::Controller_DoubleChain:
+  case DSImpl::Controller_ConsistentHashTable:
+  case DSImpl::Controller_CountMinSketch:
+  case DSImpl::Controller_BloomFilter:
+  case DSImpl::Controller_TokenBucket:
+  case DSImpl::Controller_LPM:
+  case DSImpl::Controller_Cache:
+  case DSImpl::Controller_DecisionTree:
+  case DSImpl::x86_Map:
+  case DSImpl::x86_Vector:
+  case DSImpl::x86_DoubleChain:
+  case DSImpl::x86_ConsistentHashTable:
+  case DSImpl::x86_CountMinSketch:
+  case DSImpl::x86_TokenBucket:
+    return std::nullopt;
+  }
+  return std::nullopt;
+}
+} // namespace
+
 void Context::save_ds_impl(bdd_node_id_t node_id, addr_t obj, DSImpl impl) {
   assert(can_impl_ds(obj, impl) && "Incompatible implementation");
   S().ds_impls[obj]                                           = impl;
   S().ds_impls_decisions_per_bdd_node_and_obj[{node_id, obj}] = impl;
   S().ds_usage_counts[{obj, impl}]++;
+  if (const std::optional<switch_lookup_tables_t> tables = get_switch_lookup_tables(impl, get_map_coalescing_objs(obj).has_value())) {
+    perf_oracle.mutate().add_switch_lookup(node_id, obj, *tables);
+  }
 }
 
 bool Context::has_ds_impl(addr_t obj) const { return S().ds_impls.find(obj) != S().ds_impls.end(); }

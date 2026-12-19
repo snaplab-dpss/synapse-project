@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from argparse import ArgumentParser
 from pathlib import Path
 from itertools import product
+from typing import Optional
 
 from helpers.orchestrator import Orchestrator, Task
 
@@ -119,6 +120,7 @@ def run_synapse(
     churn_fpm: int,
     heuristic: str,
     seed: int,
+    walks: Optional[dict[str, Path]] = None,
     skip_synthesis: bool = True,
     skip_execution: bool = False,
     show_cmds_output: bool = False,
@@ -169,6 +171,12 @@ def run_synapse(
     profile_visualizer_cmd += f" --name {name}"
     profile_visualizer_cmd += f" --out {OUT_DIR}"
     profile_visualizer_cmd += " --skip-synthesis" if skip_synthesis else ""
+
+    if walks:
+        if name not in walks:
+            raise SystemExit(f"No walk for {name}")
+        files_consumed.append(walks[name])
+        profile_visualizer_cmd += f" --walk-replay {walks[name]}"
 
     return Task(
         f"run_synapse_{name}",
@@ -287,6 +295,7 @@ if __name__ == "__main__":
     parser.add_argument("--debug", action="store_true", default=False, help="Enable debug mode (synapse runs much slower)")
 
     parser.add_argument("--synthesize", action="store_true", default=False, help="Synthesize solutions")
+    parser.add_argument("--walks", type=Path, nargs="+", default=[], help="Recorded walks to replay, one per solution, named <solution>.walk")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="Directory for the solutions")
     parser.add_argument("--configs-dir", type=Path, default=CONFIGS_DIR, help="Directory of the targets' configuration files")
     parser.add_argument("--no-plots", action="store_true", default=False, help="Don't plot the solutions' estimates and data structures")
@@ -308,6 +317,7 @@ if __name__ == "__main__":
     Path.mkdir(OUT_DIR, parents=True, exist_ok=True)
 
     nfs = [NFs[nf_name] for nf_name in args.nfs]
+    walks = {walk.name.removesuffix(".walk"): walk.resolve() for walk in args.walks}
     sweep_heuristics = [h for h in args.heuristics if h != GALLIUM_HEURISTIC]
     combinations = list(product(args.total_flows, args.zipf_params, args.churns, sweep_heuristics))
     if GALLIUM_HEURISTIC in args.heuristics:
@@ -340,6 +350,7 @@ if __name__ == "__main__":
                     churn,
                     heuristic,
                     args.seed,
+                    walks=walks,
                     skip_synthesis=not args.synthesize,
                     skip_execution=args.dry_run,
                     show_cmds_output=args.show_cmds_output,
