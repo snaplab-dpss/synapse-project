@@ -47,7 +47,7 @@ Stateful Implementations:
   1252251402240: Tofino::VectorRegister
 
 Search Metadata:
-  Elapsed time:       214 seconds
+  Elapsed time:       246 seconds
   Steps:              252
   Backtracks:         3
   Search space size:  1'286
@@ -299,9 +299,9 @@ Search Metadata:
     Node 73: 8
 
 Global Stats:
-  Num phase 1 speculations: 615'282 (100%)
-  Num phase 2 speculations: 2'226 (0.361785%)
-  Num speculated modules:   10'384'121
+  Num phase 1 speculations: 585'921 (100%)
+  Num phase 2 speculations: 2'082 (0.355338%)
+  Num speculated modules:   9'782'302
   Num EPs generated:        1'286
 
 Switch placement:

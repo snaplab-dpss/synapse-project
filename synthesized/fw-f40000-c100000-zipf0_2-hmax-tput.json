@@ -2,22 +2,22 @@
   "bdd": "fw.bdd",
   "global_stats": {
     "num_execution_plans_generated": 178,
-    "num_phase1_speculations": 13053,
+    "num_phase1_speculations": 12389,
     "num_phase2_speculations": 212,
-    "num_speculated_modules": 139691,
-    "time_per_instantiation_us": 372,
-    "time_per_speculation_us": 50,
-    "total_time_spent_generating_execution_plans_us": 66354,
-    "total_time_spent_speculating_us": 7036596
+    "num_speculated_modules": 133231,
+    "time_per_instantiation_us": 479,
+    "time_per_speculation_us": 67,
+    "total_time_spent_generating_execution_plans_us": 85414,
+    "total_time_spent_speculating_us": 8979398
   },
   "heuristic": {
     "meta": [
       {
-        "description": "508.17 Gbps (721.83 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Tput"
       },
       {
-        "description": "508.17 Gbps (721.83 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Spec"
       },
       {
@@ -39,7 +39,7 @@
     ],
     "score": [
       0,
-      721000000,
+      2250000000,
       56,
       -9,
       -36536384,
@@ -496,7 +496,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.259259259259259,
-    "elapsed_time_seconds": 7,
+    "elapsed_time_seconds": 9,
     "finished_eps": 1,
     "log10_design_space": 21,
     "ss_size": 178,
@@ -505,6 +505,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 508168956416,
-  "tput_estimation_pps": 721830904
+  "tput_estimation_bps": 1584000000000,
+  "tput_estimation_pps": 2250000000
 }

@@ -15,7 +15,7 @@ Args:
 
 Winner:
   Score: <0,0,0,0,24,68>
-  Tput: 70.40 Kbps (100.00 pps)
+  Tput: 0.00 bps (0.00 pps)
 
 Stateful Implementations:
   1240708677632: Controller::LPM

@@ -2,13 +2,13 @@
   "bdd": "kvs.bdd",
   "global_stats": {
     "num_execution_plans_generated": 172,
-    "num_phase1_speculations": 7169,
-    "num_phase2_speculations": 86,
-    "num_speculated_modules": 88052,
-    "time_per_instantiation_us": 659,
-    "time_per_speculation_us": 53,
-    "total_time_spent_generating_execution_plans_us": 113432,
-    "total_time_spent_speculating_us": 4745402
+    "num_phase1_speculations": 6096,
+    "num_phase2_speculations": 40,
+    "num_speculated_modules": 76295,
+    "time_per_instantiation_us": 674,
+    "time_per_speculation_us": 63,
+    "total_time_spent_generating_execution_plans_us": 116046,
+    "total_time_spent_speculating_us": 4854091
   },
   "heuristic": {
     "meta": [
@@ -486,6 +486,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2-kvs.toml",
-  "tput_estimation_bps": 1372621483200,
-  "tput_estimation_pps": 1949746425
+  "tput_estimation_bps": 1372621481792,
+  "tput_estimation_pps": 1949746423
 }

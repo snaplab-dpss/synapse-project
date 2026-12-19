@@ -14,13 +14,13 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,2'240'000'000,56,-8,-15'646'784,0>
+  Score: <0,2'250'000'000,56,-8,-15'567'424,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 56 / 62
   Stages: 8
-  Memory Usage: 15646784 bits
+  Memory Usage: 15567424 bits
 
 Stateful Implementations:
   1248761733120: Tofino::VectorTable
@@ -29,7 +29,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       7 seconds
+  Elapsed time:       9 seconds
   Steps:              56
   Backtracks:         0
   Search space size:  178
@@ -109,9 +109,9 @@ Search Metadata:
     Node 249: 0
 
 Global Stats:
-  Num phase 1 speculations: 12'381 (100%)
-  Num phase 2 speculations: 213 (1.72038%)
-  Num speculated modules:   134'349
+  Num phase 1 speculations: 12'855 (100%)
+  Num phase 2 speculations: 215 (1.6725%)
+  Num speculated modules:   137'449
   Num EPs generated:        178
 
 Switch placement:
@@ -152,9 +152,9 @@ Objs: [fcfs_cs_1249835474944_table_155]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 17'408/1'310'720 B (1.32812%)
+SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 17'408/786'432 B (2.21354%)
+MapRAM: 16'416/786'432 B (2.0874%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
@@ -163,9 +163,9 @@ Objs: [fcfs_cs_1249835474944_hash_142,fcfs_cs_1249835474944_hash_155,fcfs_cs_124
 -------------------------------------
 -------------------------------------
 Stage 4
-SRAM: 68'608/1'310'720 B (5.23438%)
+SRAM: 65'632/1'310'720 B (5.00732%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 68'608/786'432 B (8.72396%)
+MapRAM: 65'632/786'432 B (8.34554%)
 Logical IDs: 8/16
 Hash Dist Units: 0/6
 Stateful ALUs: 4/4
@@ -174,9 +174,9 @@ Objs: [fcfs_cs_1249835474944_reg_key_0,fcfs_cs_1249835474944_reg_key_1,fcfs_cs_1
 -------------------------------------
 -------------------------------------
 Stage 5
-SRAM: 17'408/1'310'720 B (1.32812%)
+SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 17'408/786'432 B (2.21354%)
+MapRAM: 16'416/786'432 B (2.0874%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4

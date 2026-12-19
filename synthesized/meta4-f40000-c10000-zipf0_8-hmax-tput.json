@@ -1,23 +1,23 @@
 {
   "bdd": "meta4.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 367,
-    "num_phase1_speculations": 80557,
-    "num_phase2_speculations": 716,
-    "num_speculated_modules": 1148360,
-    "time_per_instantiation_us": 644,
-    "time_per_speculation_us": 93,
-    "total_time_spent_generating_execution_plans_us": 236633,
-    "total_time_spent_speculating_us": 107764354
+    "num_execution_plans_generated": 350,
+    "num_phase1_speculations": 56414,
+    "num_phase2_speculations": 715,
+    "num_speculated_modules": 910545,
+    "time_per_instantiation_us": 542,
+    "time_per_speculation_us": 114,
+    "total_time_spent_generating_execution_plans_us": 189879,
+    "total_time_spent_speculating_us": 104509244
   },
   "heuristic": {
     "meta": [
       {
-        "description": "1.58 Tbps (2.24 Gpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Tput"
       },
       {
-        "description": "1.58 Tbps (2.24 Gpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Spec"
       },
       {
@@ -25,24 +25,24 @@
         "name": "Recirculations"
       },
       {
-        "description": "114 / 121",
+        "description": "108 / 112",
         "name": "BDD Progress"
       },
       {
-        "description": "11",
+        "description": "5",
         "name": "Stages"
       },
       {
-        "description": "26231552 bits",
+        "description": "34773120 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
-      2240000000,
-      114,
-      -11,
-      -26231552,
+      2250000000,
+      108,
+      -5,
+      -34773120,
       0
     ]
   },
@@ -77,11 +77,11 @@
     },
     {
       "addr": 1241111330816,
-      "implementation": "Tofino::FCFSCachedTable"
+      "implementation": "Tofino::DchainTable"
     },
     {
       "addr": 1247687991296,
-      "implementation": "Tofino::FCFSCachedTable"
+      "implementation": "Tofino::MapTable"
     }
   ],
   "name": "meta4-f40000-c10000-zipf0_8-hmax-tput",
@@ -243,62 +243,18 @@
     "avg_children_per_node": [
       {
         "avg": 0.0,
-        "node_id": 282
-      },
-      {
-        "avg": 0.0,
-        "node_id": 281
-      },
-      {
-        "avg": 0.0,
-        "node_id": 280
-      },
-      {
-        "avg": 0.0,
-        "node_id": 290
-      },
-      {
-        "avg": 0.0,
-        "node_id": 289
-      },
-      {
-        "avg": 0.0,
-        "node_id": 288
-      },
-      {
-        "avg": 0.0,
-        "node_id": 287
-      },
-      {
-        "avg": 0.0,
-        "node_id": 286
-      },
-      {
-        "avg": 0.0,
-        "node_id": 285
-      },
-      {
-        "avg": 0.0,
-        "node_id": 284
-      },
-      {
-        "avg": 2.0,
-        "node_id": 291
-      },
-      {
-        "avg": 2.0,
         "node_id": 109
       },
       {
-        "avg": 3.0,
+        "avg": 0.0,
         "node_id": 108
       },
       {
-        "avg": 3.0,
+        "avg": 0.0,
         "node_id": 107
       },
       {
-        "avg": 3.0,
+        "avg": 0.0,
         "node_id": 106
       },
       {
@@ -310,7 +266,7 @@
         "node_id": 117
       },
       {
-        "avg": 3.0,
+        "avg": 0.0,
         "node_id": 105
       },
       {
@@ -322,7 +278,7 @@
         "node_id": 116
       },
       {
-        "avg": 3.0,
+        "avg": 0.0,
         "node_id": 104
       },
       {
@@ -334,7 +290,7 @@
         "node_id": 115
       },
       {
-        "avg": 4.0,
+        "avg": 0.0,
         "node_id": 103
       },
       {
@@ -394,7 +350,7 @@
         "node_id": 110
       },
       {
-        "avg": 0.0,
+        "avg": 2.0,
         "node_id": 91
       },
       {
@@ -402,7 +358,7 @@
         "node_id": 121
       },
       {
-        "avg": 0.0,
+        "avg": 4.0,
         "node_id": 90
       },
       {
@@ -410,7 +366,7 @@
         "node_id": 120
       },
       {
-        "avg": 5.0,
+        "avg": 3.0,
         "node_id": 89
       },
       {
@@ -458,10 +414,6 @@
         "node_id": 64
       },
       {
-        "avg": 0.0,
-        "node_id": 277
-      },
-      {
         "avg": 4.0,
         "node_id": 150
       },
@@ -480,10 +432,6 @@
       {
         "avg": 3.0,
         "node_id": 63
-      },
-      {
-        "avg": 0.0,
-        "node_id": 276
       },
       {
         "avg": 3.0,
@@ -594,20 +542,12 @@
         "node_id": 46
       },
       {
-        "avg": 0.0,
-        "node_id": 278
-      },
-      {
         "avg": 3.0,
         "node_id": 151
       },
       {
         "avg": 5.0,
         "node_id": 47
-      },
-      {
-        "avg": 0.0,
-        "node_id": 279
       },
       {
         "avg": 2.0,
@@ -726,20 +666,12 @@
         "node_id": 125
       },
       {
-        "avg": 0.0,
-        "node_id": 274
-      },
-      {
         "avg": 3.0,
         "node_id": 147
       },
       {
         "avg": 4.0,
         "node_id": 61
-      },
-      {
-        "avg": 0.0,
-        "node_id": 275
       },
       {
         "avg": 3.0,
@@ -751,16 +683,16 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 3.279279279279279,
-    "elapsed_time_seconds": 113,
+    "branching_factor": 3.1818181818181817,
+    "elapsed_time_seconds": 108,
     "finished_eps": 1,
-    "log10_design_space": 51,
-    "ss_size": 367,
-    "steps": 114,
-    "unfinished_eps": 253
+    "log10_design_space": 48,
+    "ss_size": 350,
+    "steps": 109,
+    "unfinished_eps": 241
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 1577504588352,
-  "tput_estimation_pps": 2240773563
+  "tput_estimation_bps": 1584000000000,
+  "tput_estimation_pps": 2250000000
 }

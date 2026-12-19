@@ -14,9 +14,9 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,16'100'000,57,-5,-2'108'096,0>
-  Tput: 11.40 Gbps (16.20 Mpps)
-  Spec: 11.40 Gbps (16.20 Mpps)
+  Score: <0,425'000,57,-5,-2'108'096,0>
+  Tput: 299.60 Mbps (425.56 Kpps)
+  Spec: 299.55 Mbps (425.50 Kpps)
   Recirculations: 0
   BDD Progress: 57 / 60
   Stages: 5

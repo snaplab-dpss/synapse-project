@@ -15,7 +15,7 @@ Args:
 
 Winner:
   Score: <0,0,0,0,30,52>
-  Tput: 1.18 Tbps (1.68 Gpps)
+  Tput: 1.04 Tbps (1.48 Gpps)
 
 Stateful Implementations:
   1251982962688: Tofino::CMS

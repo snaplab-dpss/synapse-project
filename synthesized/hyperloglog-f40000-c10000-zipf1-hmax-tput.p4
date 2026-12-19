@@ -120,9 +120,12 @@ struct synapse_ingress_metadata_t {
   bit<32> op_add_86_out;
   bit<32> divide_19_denom;
   bit<32> vector_reg_value1;
+  bool cond0;
   bit<32> ln_5c875c9c_0_key;
   bit<32> ln_5c875c9c_0_out;
   bit<32> hdr_val0;
+  bool cond1;
+  bool cond2;
   bit<32> hdr_val1;
   bit<16> pkt_len;
   bit<1> pc_7;
@@ -249,6 +252,9 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("ingress", "meta.cond0")
+@pa_no_overlay("ingress", "meta.cond1")
+@pa_no_overlay("ingress", "meta.cond2")
 @pa_solitary("ingress", "meta.pc_7")
 
 
@@ -751,13 +757,13 @@ control Ingress(
               // BDD node 21:if
               // EP node  1034:If
               // BDD node 23:if
-              bool cond0 = false;
+              meta.cond0 = false;
               if ((24w0x000000) == (quotient0[31:8])){
                 if ((quotient0[7:0]) < (8w0xa0)){
-                  cond0 = true;
+                  meta.cond0 = true;
                 }
               }
-              if (cond0) {
+              if (meta.cond0) {
                 // EP node  1035:Then
                 // BDD node 23:if
                 // EP node  1457:If
@@ -807,24 +813,24 @@ control Ingress(
               // BDD node 21:if
               // EP node  2119:If
               // BDD node 36:if
-              bool cond1 = false;
+              meta.cond1 = false;
               if ((24w0x000000) == (quotient0[31:8])){
                 if ((quotient0[7:0]) < (8w0xa0)){
-                  cond1 = true;
+                  meta.cond1 = true;
                 }
               }
-              if (cond1) {
+              if (meta.cond1) {
                 // EP node  2120:Then
                 // BDD node 36:if
                 // EP node  2308:If
                 // BDD node 37:if
-                bool cond2 = false;
+                meta.cond2 = false;
                 if ((24w0x000000) == (meta.vector_reg_value1[31:8])){
                   if ((meta.vector_reg_value1[7:0]) <= (8w0x3e)){
-                    cond2 = true;
+                    meta.cond2 = true;
                   }
                 }
-                if (cond2) {
+                if (meta.cond2) {
                   // EP node  2309:Then
                   // BDD node 37:if
                   // EP node  2438:Ln

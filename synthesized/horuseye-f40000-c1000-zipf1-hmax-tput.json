@@ -7,8 +7,8 @@
     "num_speculated_modules": 192643,
     "time_per_instantiation_us": 125,
     "time_per_speculation_us": 8,
-    "total_time_spent_generating_execution_plans_us": 25400,
-    "total_time_spent_speculating_us": 1640427
+    "total_time_spent_generating_execution_plans_us": 25396,
+    "total_time_spent_speculating_us": 1728047
   },
   "heuristic": {
     "meta": [

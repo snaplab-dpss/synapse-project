@@ -28,7 +28,7 @@ Stateful Implementations:
   1249835474944: Tofino::HHTable
 
 Search Metadata:
-  Elapsed time:       5 seconds
+  Elapsed time:       4 seconds
   Steps:              49
   Backtracks:         0
   Search space size:  172
@@ -103,9 +103,9 @@ Search Metadata:
     Node 52: 2
 
 Global Stats:
-  Num phase 1 speculations: 7'850 (100%)
-  Num phase 2 speculations: 141 (1.79618%)
-  Num speculated modules:   93'839
+  Num phase 1 speculations: 6'020 (100%)
+  Num phase 2 speculations: 40 (0.664452%)
+  Num speculated modules:   75'185
   Num EPs generated:        172
 
 Switch placement:

@@ -2,13 +2,13 @@
   "bdd": "hyperloglog.bdd",
   "global_stats": {
     "num_execution_plans_generated": 169,
-    "num_phase1_speculations": 6610,
-    "num_phase2_speculations": 61,
-    "num_speculated_modules": 118888,
-    "time_per_instantiation_us": 208,
-    "time_per_speculation_us": 15,
-    "total_time_spent_generating_execution_plans_us": 35319,
-    "total_time_spent_speculating_us": 1872223
+    "num_phase1_speculations": 8891,
+    "num_phase2_speculations": 97,
+    "num_speculated_modules": 169577,
+    "time_per_instantiation_us": 196,
+    "time_per_speculation_us": 13,
+    "total_time_spent_generating_execution_plans_us": 33214,
+    "total_time_spent_speculating_us": 2325611
   },
   "heuristic": {
     "meta": [

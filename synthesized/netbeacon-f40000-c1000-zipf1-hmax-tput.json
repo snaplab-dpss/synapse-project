@@ -2,13 +2,13 @@
   "bdd": "netbeacon.bdd",
   "global_stats": {
     "num_execution_plans_generated": 1286,
-    "num_phase1_speculations": 661787,
-    "num_phase2_speculations": 2487,
-    "num_speculated_modules": 10910607,
-    "time_per_instantiation_us": 369,
-    "time_per_speculation_us": 14,
-    "total_time_spent_generating_execution_plans_us": 474718,
-    "total_time_spent_speculating_us": 163575832
+    "num_phase1_speculations": 606777,
+    "num_phase2_speculations": 2164,
+    "num_speculated_modules": 10036182,
+    "time_per_instantiation_us": 418,
+    "time_per_speculation_us": 17,
+    "total_time_spent_generating_execution_plans_us": 537713,
+    "total_time_spent_speculating_us": 179270712
   },
   "heuristic": {
     "meta": [
@@ -1256,7 +1256,7 @@
     ],
     "backtracks": 3,
     "branching_factor": 4.729166666666667,
-    "elapsed_time_seconds": 224,
+    "elapsed_time_seconds": 251,
     "finished_eps": 1,
     "log10_design_space": 136,
     "ss_size": 1286,

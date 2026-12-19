@@ -142,6 +142,7 @@ struct synapse_ingress_metadata_t {
   bit<32> vector_reg_value1;
   bit<16> vector_reg_value2;
   bit<16> vector_reg_value3;
+  bool cond0;
   bit<16> vector_reg_value4;
   bool hit0;
   bit<16> vector_reg_value5;
@@ -319,6 +320,7 @@ parser IngressParser(
 
 
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1247687987200_0_read_1022_index0")
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1247687987200_0_write_4639_index0")
 @pa_solitary("ingress", "meta.pc_135")
 @pa_solitary("ingress", "meta.pc_137")
@@ -466,8 +468,8 @@ control Ingress(
     size = 36;
   }
 
-  Hash<bit<15>>(HashAlgorithm_t.CRC32) fcfs_ct_1249835474944_hash_142;
-  Hash<bit<15>>(HashAlgorithm_t.CRC32) fcfs_ct_1249835474944_hash_163;
+  Hash<bit<14>>(HashAlgorithm_t.CRC32) fcfs_ct_1249835474944_hash_142;
+  Hash<bit<14>>(HashAlgorithm_t.CRC32) fcfs_ct_1249835474944_hash_163;
   Register<bit<32>,_>(65536, 0) fcfs_ct_1249835474944_reg_liveness;
   RegisterAction<bit<32>, bit<32>, bool>(fcfs_ct_1249835474944_reg_liveness) fcfs_ct_1249835474944_reg_liveness_query_timestamp = {
     void apply(inout bit<32> alarm, out bool was_alive) {
@@ -490,14 +492,14 @@ control Ingress(
     }
   };
 
-  Register<bit<32>,_>(32768, 0) fcfs_ct_1249835474944_reg_key_0;
-  RegisterAction<bit<32>, bit<15>, void>(fcfs_ct_1249835474944_reg_key_0) fcfs_ct_1249835474944_reg_key_0_write = {
+  Register<bit<32>,_>(16384, 0) fcfs_ct_1249835474944_reg_key_0;
+  RegisterAction<bit<32>, bit<14>, void>(fcfs_ct_1249835474944_reg_key_0) fcfs_ct_1249835474944_reg_key_0_write = {
     void apply(inout bit<32> value) {
       value = meta.fcfs_ct_1249835474944_key_32b_0;
     }
   };
 
-  RegisterAction<bit<32>, bit<15>, bit<8>>(fcfs_ct_1249835474944_reg_key_0) fcfs_ct_1249835474944_reg_key_0_check_value = {
+  RegisterAction<bit<32>, bit<14>, bit<8>>(fcfs_ct_1249835474944_reg_key_0) fcfs_ct_1249835474944_reg_key_0_check_value = {
     void apply(inout bit<32> curr_value, out bit<8> match) {
       if (curr_value == meta.fcfs_ct_1249835474944_key_32b_0) {
         match = 1;
@@ -507,14 +509,14 @@ control Ingress(
     }
   };
 
-  Register<bit<32>,_>(32768, 0) fcfs_ct_1249835474944_reg_key_1;
-  RegisterAction<bit<32>, bit<15>, void>(fcfs_ct_1249835474944_reg_key_1) fcfs_ct_1249835474944_reg_key_1_write = {
+  Register<bit<32>,_>(16384, 0) fcfs_ct_1249835474944_reg_key_1;
+  RegisterAction<bit<32>, bit<14>, void>(fcfs_ct_1249835474944_reg_key_1) fcfs_ct_1249835474944_reg_key_1_write = {
     void apply(inout bit<32> value) {
       value = meta.fcfs_ct_1249835474944_key_32b_1;
     }
   };
 
-  RegisterAction<bit<32>, bit<15>, bit<8>>(fcfs_ct_1249835474944_reg_key_1) fcfs_ct_1249835474944_reg_key_1_check_value = {
+  RegisterAction<bit<32>, bit<14>, bit<8>>(fcfs_ct_1249835474944_reg_key_1) fcfs_ct_1249835474944_reg_key_1_check_value = {
     void apply(inout bit<32> curr_value, out bit<8> match) {
       if (curr_value == meta.fcfs_ct_1249835474944_key_32b_1) {
         match = 1;
@@ -524,14 +526,14 @@ control Ingress(
     }
   };
 
-  Register<bit<16>,_>(32768, 0) fcfs_ct_1249835474944_reg_key_2;
-  RegisterAction<bit<16>, bit<15>, void>(fcfs_ct_1249835474944_reg_key_2) fcfs_ct_1249835474944_reg_key_2_write = {
+  Register<bit<16>,_>(16384, 0) fcfs_ct_1249835474944_reg_key_2;
+  RegisterAction<bit<16>, bit<14>, void>(fcfs_ct_1249835474944_reg_key_2) fcfs_ct_1249835474944_reg_key_2_write = {
     void apply(inout bit<16> value) {
       value = meta.fcfs_ct_1249835474944_key_16b_2;
     }
   };
 
-  RegisterAction<bit<16>, bit<15>, bit<8>>(fcfs_ct_1249835474944_reg_key_2) fcfs_ct_1249835474944_reg_key_2_check_value = {
+  RegisterAction<bit<16>, bit<14>, bit<8>>(fcfs_ct_1249835474944_reg_key_2) fcfs_ct_1249835474944_reg_key_2_check_value = {
     void apply(inout bit<16> curr_value, out bit<8> match) {
       if (curr_value == meta.fcfs_ct_1249835474944_key_16b_2) {
         match = 1;
@@ -541,14 +543,14 @@ control Ingress(
     }
   };
 
-  Register<bit<16>,_>(32768, 0) fcfs_ct_1249835474944_reg_key_3;
-  RegisterAction<bit<16>, bit<15>, void>(fcfs_ct_1249835474944_reg_key_3) fcfs_ct_1249835474944_reg_key_3_write = {
+  Register<bit<16>,_>(16384, 0) fcfs_ct_1249835474944_reg_key_3;
+  RegisterAction<bit<16>, bit<14>, void>(fcfs_ct_1249835474944_reg_key_3) fcfs_ct_1249835474944_reg_key_3_write = {
     void apply(inout bit<16> value) {
       value = meta.fcfs_ct_1249835474944_key_16b_3;
     }
   };
 
-  RegisterAction<bit<16>, bit<15>, bit<8>>(fcfs_ct_1249835474944_reg_key_3) fcfs_ct_1249835474944_reg_key_3_check_value = {
+  RegisterAction<bit<16>, bit<14>, bit<8>>(fcfs_ct_1249835474944_reg_key_3) fcfs_ct_1249835474944_reg_key_3_check_value = {
     void apply(inout bit<16> curr_value, out bit<8> match) {
       if (curr_value == meta.fcfs_ct_1249835474944_key_16b_3) {
         match = 1;
@@ -558,8 +560,8 @@ control Ingress(
     }
   };
 
-  Register<bit<32>,_>(32768, 0) fcfs_ct_1249835474944_reg_punt_gate;
-  RegisterAction<bit<32>, bit<15>, bool>(fcfs_ct_1249835474944_reg_punt_gate) fcfs_ct_1249835474944_reg_punt_gate_claim_if_stale = {
+  Register<bit<32>,_>(16384, 0) fcfs_ct_1249835474944_reg_punt_gate;
+  RegisterAction<bit<32>, bit<14>, bool>(fcfs_ct_1249835474944_reg_punt_gate) fcfs_ct_1249835474944_reg_punt_gate_claim_if_stale = {
     void apply(inout bit<32> stamp, out bool claimed) {
       if (stamp < meta.punt_deadline) {
         claimed = true;
@@ -652,7 +654,7 @@ control Ingress(
     idle_timeout = true;
   }
 
-  bit<15> fcfs_ct_1249835474944_hash_163_value;
+  bit<14> fcfs_ct_1249835474944_hash_163_value;
   action fcfs_ct_1249835474944_hash_163_calc() {
     fcfs_ct_1249835474944_hash_163_value = fcfs_ct_1249835474944_hash_163.get({
       meta.fcfs_ct_1249835474944_key_32b_0,
@@ -660,7 +662,7 @@ control Ingress(
       meta.fcfs_ct_1249835474944_key_16b_2,
       meta.fcfs_ct_1249835474944_key_16b_3
       });
-      fcfs_ct_1249835474944_table_163_get_value_param0[14:0] = fcfs_ct_1249835474944_hash_163_value;
+      fcfs_ct_1249835474944_table_163_get_value_param0[13:0] = fcfs_ct_1249835474944_hash_163_value;
   }
   bool punt_allowed0 = true;
   bit<8> match_counter0 = 0;
@@ -676,7 +678,7 @@ control Ingress(
   action fcfs_ct_1249835474944_check_key_3_163() {
     match_counter0 = match_counter0 + fcfs_ct_1249835474944_reg_key_3_check_value.execute(fcfs_ct_1249835474944_hash_163_value);
   }
-  action punt_gate_8290() {
+  action punt_gate_8130() {
     punt_allowed0 = fcfs_ct_1249835474944_reg_punt_gate_claim_if_stale.execute(fcfs_ct_1249835474944_hash_163_value);
   }
 
@@ -849,7 +851,7 @@ control Ingress(
                 if ((32w0x00000000) == (vector_table_1251982962688_139_get_value_param0)){
                   // EP node  305:Then
                   // BDD node 141:if
-                  // EP node  562:FCFSCachedTableIsIndexAllocated
+                  // EP node  546:FCFSCachedTableIsIndexAllocated
                   // BDD node 142:dchain_is_index_allocated
                   bit<32> index0 = (bit<32>)(hdr.hdr2.data0[15:0]);
                   bit<32> is_allocated0 = 0;
@@ -864,6 +866,7 @@ control Ingress(
                     // EP node  1022:VectorRegisterLookup
                     // BDD node 144:vector_borrow
                     meta.regexec_vector_register_1247687987200_0_read_1022_index0 = index0;
+                    meta.cond0 = false;
                     meta.vector_register_1247687987200_0_index = (bit<16>)(meta.regexec_vector_register_1247687987200_0_read_1022_index0);
                     meta.vector_register_1247687987200_0_op = 1;
                     meta.vector_register_1247687987200_1_op = 1;
@@ -879,13 +882,12 @@ control Ingress(
                     // BDD node 146:dchain_rejuvenate_index
                     // EP node  1397:If
                     // BDD node 147:if
-                    bool cond0 = false;
                     if ((meta.vector_reg_value1) == (hdr.hdr1.data5)){
                       if ((meta.vector_reg_value3) == (hdr.hdr2.data0[31:16])){
-                        cond0 = true;
+                        meta.cond0 = true;
                       }
                     }
-                    if (cond0) {
+                    if (meta.cond0) {
                       // EP node  1398:Then
                       // BDD node 147:if
                       // EP node  2695:ChecksumUpdate
@@ -925,7 +927,7 @@ control Ingress(
                 } else {
                   // EP node  306:Else
                   // BDD node 141:if
-                  // EP node  829:FCFSCachedTableReadInsert
+                  // EP node  813:FCFSCachedTableReadInsert
                   // BDD node 163:map_get
                   meta.fcfs_ct_1249835474944_key_32b_0 = hdr.hdr1.data5;
                   meta.fcfs_ct_1249835474944_key_32b_1 = hdr.hdr1.data6;
@@ -945,7 +947,7 @@ control Ingress(
                         meta.hit0 = true;
                       }
                       else {
-                        punt_gate_8290();
+                        punt_gate_8130();
                       }
                     } else {
                       fcfs_ct_1249835474944_reg_key_0_write.execute(fcfs_ct_1249835474944_hash_163_value);
@@ -955,10 +957,10 @@ control Ingress(
                       cached_insert_success0 = 1;
                     }
                   }
-                  // EP node  830:If
+                  // EP node  814:If
                   // BDD node 163:map_get
                   if (meta.hit0){
-                    // EP node  831:Then
+                    // EP node  815:Then
                     // BDD node 163:map_get
                     // EP node  1507:Ignore
                     // BDD node 181:dchain_rejuvenate_index
@@ -984,12 +986,12 @@ control Ingress(
                     vector_register_1248761733120_0_tbl.apply();
                     nf_dev[15:0] = meta.vector_reg_value4;
                   } else {
-                    // EP node  832:Else
+                    // EP node  816:Else
                     // BDD node 163:map_get
-                    // EP node  833:If
+                    // EP node  817:If
                     // BDD node 163:map_get
                     if ((cached_insert_success0) != (32w0x00000000)){
-                      // EP node  834:Then
+                      // EP node  818:Then
                       // BDD node 163:map_get
                       // EP node  4339:Ignore
                       // BDD node 171:vector_borrow
@@ -1027,7 +1029,7 @@ control Ingress(
                       vector_register_1248761733120_0_tbl.apply();
                       nf_dev[15:0] = meta.vector_reg_value4;
                     } else {
-                      // EP node  835:Else
+                      // EP node  819:Else
                       // BDD node 163:map_get
                       // EP node  6218:SendToController
                       // BDD node 281:tofino_force_send_to_controller

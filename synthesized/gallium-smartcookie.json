@@ -7,13 +7,13 @@
     "num_speculated_modules": 0,
     "time_per_instantiation_us": 229,
     "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 572032,
+    "total_time_spent_generating_execution_plans_us": 571056,
     "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
-        "description": "901.12 Kbps (1.28 Kpps)",
+        "description": "718.78 Kbps (1.02 Kpps)",
         "name": "Tput"
       }
     ],
@@ -2034,6 +2034,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2-smartcookie.toml",
-  "tput_estimation_bps": 901120,
-  "tput_estimation_pps": 1280
+  "tput_estimation_bps": 718784,
+  "tput_estimation_pps": 1021
 }

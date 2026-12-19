@@ -14,9 +14,9 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,670'000'000,69,-6,-35'046'720,0>
-  Tput: 472.12 Gbps (670.62 Mpps)
-  Spec: 472.12 Gbps (670.62 Mpps)
+  Score: <0,2'250'000'000,69,-6,-35'046'720,0>
+  Tput: 1.58 Tbps (2.25 Gpps)
+  Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 69 / 75
   Stages: 6
@@ -30,7 +30,7 @@ Stateful Implementations:
   1251982962688: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       7 seconds
+  Elapsed time:       10 seconds
   Steps:              69
   Backtracks:         0
   Search space size:  217
@@ -119,9 +119,9 @@ Search Metadata:
     Node 154: 2
 
 Global Stats:
-  Num phase 1 speculations: 15'493 (100%)
-  Num phase 2 speculations: 185 (1.19409%)
-  Num speculated modules:   178'444
+  Num phase 1 speculations: 16'003 (100%)
+  Num phase 2 speculations: 194 (1.21227%)
+  Num speculated modules:   182'010
   Num EPs generated:        217
 
 Switch placement:

@@ -117,6 +117,7 @@ struct synapse_ingress_metadata_t {
   bit<16> hash_69_in1;
   bit<32> vector_reg_value0;
   bit<32> vector_reg_value1;
+  bool cond0;
   bit<32> compared0;
   bit<32> difference0;
   bit<32> op_lshr_131_out;
@@ -124,6 +125,7 @@ struct synapse_ingress_metadata_t {
   bit<32> vector_reg_value2;
   bit<32> regexec_vector_register_1248761733120_0_update_513_index0;
   bit<32> vector_reg_value3;
+  bool cond1;
   bit<32> compared1;
   bit<32> difference1;
   bit<16> pkt_len;
@@ -271,7 +273,9 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1248761733120_0_update_513_index0")
+@pa_no_overlay("ingress", "meta.cond1")
 @pa_solitary("ingress", "meta.pc_65")
 @pa_solitary("ingress", "meta.pc_67")
 
@@ -521,19 +525,19 @@ control Ingress(
                 bit<32> hll_hash0 = hash_69_value;
                 // EP node  164:VectorRegisterLookup
                 // BDD node 70:vector_borrow
+                meta.cond0 = false;
                 regexec_vector_register_1249835474944_0_read_164();
                 regexec_vector_register_1249835474944_1_read_164();
                 // EP node  213:If
                 // BDD node 71:if
-                bool cond0 = false;
                 if ((meta.vector_reg_value0) != (hll_hash0)){
                   compared0_compute();
                   difference0_compute();
                   if (((meta.compared0)[31:31] == 0 && meta.difference0[31:31] == 1)){
-                    cond0 = true;
+                    meta.cond0 = true;
                   }
                 }
-                if (cond0) {
+                if (meta.cond0) {
                   // EP node  214:Then
                   // BDD node 71:if
                   // EP node  261:Ignore
@@ -547,21 +551,21 @@ control Ingress(
                   // BDD node 74:vector_return
                   meta.vector_register_1248761733120_0_operand = meta.time;
                   meta.regexec_vector_register_1248761733120_0_update_513_index0 = (meta.op_lshr_131_out) & (32w0x0000ffff);
+                  meta.cond1 = false;
                   regexec_vector_register_1248761733120_0_update_513();
                   // EP node  593:VectorRegisterLookup
                   // BDD node 75:vector_borrow
                   regexec_vector_register_1246614245376_0_read_593();
                   // EP node  659:If
                   // BDD node 76:if
-                  bool cond1 = false;
                   compared1_compute();
                   difference1_compute();
                   if (((meta.compared1)[31:31] == 0 && meta.difference1[31:31] == 1)){
                     if ((32w0x0000000e) != (meta.vector_reg_value3)){
-                      cond1 = true;
+                      meta.cond1 = true;
                     }
                   }
-                  if (cond1) {
+                  if (meta.cond1) {
                     // EP node  660:Then
                     // BDD node 76:if
                     // EP node  769:SendToController

@@ -103,9 +103,9 @@ Search Metadata:
     Node 52: 2
 
 Global Stats:
-  Num phase 1 speculations: 7'645 (100%)
-  Num phase 2 speculations: 136 (1.77894%)
-  Num speculated modules:   91'490
+  Num phase 1 speculations: 6'096 (100%)
+  Num phase 2 speculations: 40 (0.656168%)
+  Num speculated modules:   76'295
   Num EPs generated:        172
 
 Switch placement:

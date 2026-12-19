@@ -14,9 +14,9 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,1'680'000'000,57,-5,-2'108'096,0>
-  Tput: 1.18 Tbps (1.68 Gpps)
-  Spec: 1.18 Tbps (1.68 Gpps)
+  Score: <0,2'250'000'000,57,-5,-2'108'096,0>
+  Tput: 1.58 Tbps (2.25 Gpps)
+  Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 57 / 60
   Stages: 5
@@ -98,9 +98,9 @@ Search Metadata:
     Node 179: 4
 
 Global Stats:
-  Num phase 1 speculations: 4'392 (100%)
-  Num phase 2 speculations: 47 (1.07013%)
-  Num speculated modules:   78'889
+  Num phase 1 speculations: 4'287 (100%)
+  Num phase 2 speculations: 47 (1.09634%)
+  Num speculated modules:   77'337
   Num EPs generated:        170
 
 Switch placement:

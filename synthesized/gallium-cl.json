@@ -5,15 +5,15 @@
     "num_phase1_speculations": 0,
     "num_phase2_speculations": 0,
     "num_speculated_modules": 0,
-    "time_per_instantiation_us": 2248,
+    "time_per_instantiation_us": 1456,
     "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 341697,
+    "total_time_spent_generating_execution_plans_us": 221457,
     "total_time_spent_speculating_us": 0
   },
   "heuristic": {
     "meta": [
       {
-        "description": "1.18 Tbps (1.68 Gpps)",
+        "description": "1.04 Tbps (1.48 Gpps)",
         "name": "Tput"
       }
     ],
@@ -433,6 +433,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 1184298772800,
-  "tput_estimation_pps": 1682242575
+  "tput_estimation_bps": 1044450779328,
+  "tput_estimation_pps": 1483594857
 }

@@ -34,7 +34,7 @@ Stateful Implementations:
   1247687991296: Tofino::MapTable
 
 Search Metadata:
-  Elapsed time:       129 seconds
+  Elapsed time:       109 seconds
   Steps:              109
   Backtracks:         0
   Search space size:  350
@@ -156,9 +156,9 @@ Search Metadata:
     Node 62: 3
 
 Global Stats:
-  Num phase 1 speculations: 61'012 (100%)
-  Num phase 2 speculations: 705 (1.15551%)
-  Num speculated modules:   978'580
+  Num phase 1 speculations: 56'484 (100%)
+  Num phase 2 speculations: 715 (1.26585%)
+  Num speculated modules:   910'590
   Num EPs generated:        350
 
 Switch placement:

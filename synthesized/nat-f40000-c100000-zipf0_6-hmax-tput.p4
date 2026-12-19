@@ -142,6 +142,7 @@ struct synapse_ingress_metadata_t {
   bit<32> vector_reg_value1;
   bit<16> vector_reg_value2;
   bit<16> vector_reg_value3;
+  bool cond0;
   bit<16> vector_reg_value4;
   bool hit0;
   bit<16> vector_reg_value5;
@@ -319,6 +320,7 @@ parser IngressParser(
 
 
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1247687987200_0_read_1022_index0")
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1247687987200_0_write_4639_index0")
 @pa_solitary("ingress", "meta.pc_135")
 @pa_solitary("ingress", "meta.pc_137")
@@ -864,6 +866,7 @@ control Ingress(
                     // EP node  1022:VectorRegisterLookup
                     // BDD node 144:vector_borrow
                     meta.regexec_vector_register_1247687987200_0_read_1022_index0 = index0;
+                    meta.cond0 = false;
                     meta.vector_register_1247687987200_0_index = (bit<16>)(meta.regexec_vector_register_1247687987200_0_read_1022_index0);
                     meta.vector_register_1247687987200_0_op = 1;
                     meta.vector_register_1247687987200_1_op = 1;
@@ -879,13 +882,12 @@ control Ingress(
                     // BDD node 146:dchain_rejuvenate_index
                     // EP node  1397:If
                     // BDD node 147:if
-                    bool cond0 = false;
                     if ((meta.vector_reg_value1) == (hdr.hdr1.data5)){
                       if ((meta.vector_reg_value3) == (hdr.hdr2.data0[31:16])){
-                        cond0 = true;
+                        meta.cond0 = true;
                       }
                     }
-                    if (cond0) {
+                    if (meta.cond0) {
                       // EP node  1398:Then
                       // BDD node 147:if
                       // EP node  2695:ChecksumUpdate

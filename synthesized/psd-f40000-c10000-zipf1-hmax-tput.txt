@@ -14,13 +14,13 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,2'240'000'000,73,-12,-12'867'840,0>
+  Score: <0,2'250'000'000,73,-12,-12'836'096,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 73 / 82
   Stages: 12
-  Memory Usage: 12867840 bits
+  Memory Usage: 12836096 bits
 
 Stateful Implementations:
   1251982962688: Tofino::VectorRegister
@@ -31,7 +31,7 @@ Stateful Implementations:
   1246614245376: Tofino::VectorTable
 
 Search Metadata:
-  Elapsed time:       9 seconds
+  Elapsed time:       11 seconds
   Steps:              74
   Backtracks:         0
   Search space size:  225
@@ -129,9 +129,9 @@ Search Metadata:
     Node 163: 3
 
 Global Stats:
-  Num phase 1 speculations: 16'700 (100%)
-  Num phase 2 speculations: 159 (0.952096%)
-  Num speculated modules:   207'320
+  Num phase 1 speculations: 16'213 (100%)
+  Num phase 2 speculations: 159 (0.980695%)
+  Num speculated modules:   200'901
   Num EPs generated:        225
 
 Switch placement:
@@ -172,9 +172,9 @@ Objs: [fcfs_ct_1249835474944_hash_145,fcfs_ct_1249835474944_reg_liveness]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 17'408/1'310'720 B (1.32812%)
+SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 17'408/786'432 B (2.21354%)
+MapRAM: 16'416/786'432 B (2.0874%)
 Logical IDs: 2/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
@@ -183,9 +183,9 @@ Objs: [fcfs_ct_1249835474944_reg_key_0]
 -------------------------------------
 -------------------------------------
 Stage 4
-SRAM: 17'408/1'310'720 B (1.32812%)
+SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 17'408/786'432 B (2.21354%)
+MapRAM: 16'416/786'432 B (2.0874%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4

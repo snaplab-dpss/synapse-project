@@ -198,6 +198,7 @@ struct synapse_egress_metadata_t {
   bit<32> op_xor_456_out;
   bit<32> op_xor_344_out;
   bit<32> cond_operand_90_0_out;
+  bool cond0;
   bit<32> hdr_val0;
   bit<8> hdr_val1;
   bit<32> op_lshr_446_out;
@@ -391,6 +392,7 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("egress", "eg_md.cond0")
 @pa_solitary("ingress", "meta.pc_3")
 @pa_solitary("ingress", "meta.pc_5")
 @pa_solitary("ingress", "meta.pc_201")
@@ -1948,13 +1950,13 @@ control Egress(
         // BDD node 344:op_xor
         // EP node  663509:If
         // BDD node 90:if
-        bool cond0 = false;
+        eg_md.cond0 = false;
         if ((eg_md.cond_operand_90_0_out[31:8]) == (24w0x000000)){
           if ((eg_md.cond_operand_90_0_out[7:0]) <= (8w0x02)){
-            cond0 = true;
+            eg_md.cond0 = true;
           }
         }
-        if (cond0) {
+        if (eg_md.cond0) {
           // EP node  663510:Then
           // BDD node 90:if
           // EP node  673692:ChecksumUpdate

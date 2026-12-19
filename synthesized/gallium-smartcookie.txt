@@ -15,7 +15,7 @@ Args:
 
 Winner:
   Score: <0,0,0,0,119,456>
-  Tput: 901.12 Kbps (1.28 Kpps)
+  Tput: 718.78 Kbps (1.02 Kpps)
 
 Stateful Implementations:
   1247687987200: Tofino::VectorRegister

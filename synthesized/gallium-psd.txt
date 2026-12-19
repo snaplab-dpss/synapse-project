@@ -15,7 +15,7 @@ Args:
 
 Winner:
   Score: <0,0,0,0,34,72>
-  Tput: 492.10 Kbps (699.00 pps)
+  Tput: 0.00 bps (0.00 pps)
 
 Stateful Implementations:
   1248761733120: Tofino::BloomFilter

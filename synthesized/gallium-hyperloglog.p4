@@ -133,6 +133,7 @@ struct synapse_ingress_metadata_t {
   bit<32> op_add_86_out;
   bit<32> divide_19_denom;
   bit<32> vector_reg_value2;
+  bool cond0;
   bit<32> ln_5c875c9c_0_key;
   bit<32> ln_5c875c9c_0_out;
   bit<16> pkt_len;
@@ -267,6 +268,7 @@ parser IngressParser(
 
 
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1249835474944_0_read_208_index0")
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_solitary("ingress", "meta.pc_7")
 
 
@@ -764,13 +766,13 @@ control Ingress(
                 // BDD node 22:vector_return
                 // EP node  1759:If
                 // BDD node 23:if
-                bool cond0 = false;
+                meta.cond0 = false;
                 if ((24w0x000000) == (quotient0[31:8])){
                   if ((quotient0[7:0]) < (8w0xa0)){
-                    cond0 = true;
+                    meta.cond0 = true;
                   }
                 }
-                if (cond0) {
+                if (meta.cond0) {
                   // EP node  1760:Then
                   // BDD node 23:if
                   // EP node  2279:If

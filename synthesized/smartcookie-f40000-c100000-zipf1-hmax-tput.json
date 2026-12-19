@@ -2,13 +2,13 @@
   "bdd": "smartcookie.bdd",
   "global_stats": {
     "num_execution_plans_generated": 3064,
-    "num_phase1_speculations": 208793,
-    "num_phase2_speculations": 1982,
-    "num_speculated_modules": 3424258,
-    "time_per_instantiation_us": 424,
-    "time_per_speculation_us": 52,
-    "total_time_spent_generating_execution_plans_us": 1299687,
-    "total_time_spent_speculating_us": 178891741
+    "num_phase1_speculations": 174739,
+    "num_phase2_speculations": 446,
+    "num_speculated_modules": 3027934,
+    "time_per_instantiation_us": 426,
+    "time_per_speculation_us": 50,
+    "total_time_spent_generating_execution_plans_us": 1306851,
+    "total_time_spent_speculating_us": 153385634
   },
   "heuristic": {
     "meta": [
@@ -2045,7 +2045,7 @@
     ],
     "backtracks": 4,
     "branching_factor": 6.629385964912281,
-    "elapsed_time_seconds": 207,
+    "elapsed_time_seconds": 178,
     "finished_eps": 1,
     "log10_design_space": 352,
     "ss_size": 3064,
@@ -2054,6 +2054,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2-smartcookie.toml",
-  "tput_estimation_bps": 188495441024,
-  "tput_estimation_pps": 267749206
+  "tput_estimation_bps": 188495440320,
+  "tput_estimation_pps": 267749205
 }

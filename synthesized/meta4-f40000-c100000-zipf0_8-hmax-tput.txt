@@ -14,13 +14,13 @@ Args:
   Not greedy:         0
 
 Winner:
-  Score: <0,740'000'000,114,-11,-32'326'400,0>
-  Tput: 521.40 Gbps (740.63 Mpps)
-  Spec: 521.40 Gbps (740.62 Mpps)
+  Score: <0,2'250'000'000,114,-11,-26'036'480,0>
+  Tput: 1.58 Tbps (2.25 Gpps)
+  Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 114 / 121
   Stages: 11
-  Memory Usage: 32326400 bits
+  Memory Usage: 26036480 bits
 
 Stateful Implementations:
   1240306024448: Tofino::LPM
@@ -34,7 +34,7 @@ Stateful Implementations:
   1247687991296: Tofino::FCFSCachedTable
 
 Search Metadata:
-  Elapsed time:       114 seconds
+  Elapsed time:       116 seconds
   Steps:              114
   Backtracks:         0
   Search space size:  367
@@ -173,9 +173,9 @@ Search Metadata:
     Node 62: 3
 
 Global Stats:
-  Num phase 1 speculations: 81'695 (100%)
-  Num phase 2 speculations: 718 (0.878879%)
-  Num speculated modules:   1'158'441
+  Num phase 1 speculations: 73'729 (100%)
+  Num phase 2 speculations: 888 (1.20441%)
+  Num speculated modules:   1'040'339
   Num EPs generated:        367
 
 Switch placement:
@@ -260,24 +260,24 @@ Objs: [fcfs_ct_1247687991296_hash_136,fcfs_ct_1247687991296_hash_50,fcfs_ct_1247
 -------------------------------------
 -------------------------------------
 Stage 7
-SRAM: 294'912/1'310'720 B (22.5%)
+SRAM: 32'832/1'310'720 B (2.50488%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 294'912/786'432 B (37.5%)
+MapRAM: 32'832/786'432 B (4.1748%)
 Logical IDs: 4/16
 Hash Dist Units: 0/6
 Stateful ALUs: 2/4
-Exact Match Crossbar: 4/128 B (3.125%)
+Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [fcfs_ct_1247687991296_reg_key_0,fcfs_ct_1247687991296_reg_key_1]
 -------------------------------------
 -------------------------------------
 Stage 8
-SRAM: 147'456/1'310'720 B (11.25%)
+SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 147'456/786'432 B (18.75%)
+MapRAM: 16'416/786'432 B (2.0874%)
 Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 2/128 B (1.5625%)
+Exact Match Crossbar: 1/128 B (0.78125%)
 Objs: [fcfs_ct_1247687991296_reg_punt_gate]
 -------------------------------------
 -------------------------------------

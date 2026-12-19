@@ -2,22 +2,22 @@
   "bdd": "meta4.bdd",
   "global_stats": {
     "num_execution_plans_generated": 367,
-    "num_phase1_speculations": 94048,
-    "num_phase2_speculations": 1246,
-    "num_speculated_modules": 1314631,
-    "time_per_instantiation_us": 651,
-    "time_per_speculation_us": 89,
-    "total_time_spent_generating_execution_plans_us": 239143,
-    "total_time_spent_speculating_us": 117665838
+    "num_phase1_speculations": 73729,
+    "num_phase2_speculations": 888,
+    "num_speculated_modules": 1040339,
+    "time_per_instantiation_us": 646,
+    "time_per_speculation_us": 109,
+    "total_time_spent_generating_execution_plans_us": 237265,
+    "total_time_spent_speculating_us": 113985107
   },
   "heuristic": {
     "meta": [
       {
-        "description": "543.22 Gbps (771.63 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Tput"
       },
       {
-        "description": "543.22 Gbps (771.62 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Spec"
       },
       {
@@ -33,16 +33,16 @@
         "name": "Stages"
       },
       {
-        "description": "32326400 bits",
+        "description": "26036480 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
-      771000000,
+      2250000000,
       114,
       -11,
-      -32326400,
+      -26036480,
       0
     ]
   },
@@ -752,7 +752,7 @@
     ],
     "backtracks": 0,
     "branching_factor": 3.279279279279279,
-    "elapsed_time_seconds": 123,
+    "elapsed_time_seconds": 118,
     "finished_eps": 1,
     "log10_design_space": 51,
     "ss_size": 367,
@@ -761,6 +761,6 @@
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 543224276672,
-  "tput_estimation_pps": 771625393
+  "tput_estimation_bps": 1584000000000,
+  "tput_estimation_pps": 2250000000
 }

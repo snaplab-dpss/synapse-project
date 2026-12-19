@@ -1,23 +1,23 @@
 {
   "bdd": "fw.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 178,
-    "num_phase1_speculations": 13053,
-    "num_phase2_speculations": 212,
-    "num_speculated_modules": 139691,
-    "time_per_instantiation_us": 384,
-    "time_per_speculation_us": 49,
-    "total_time_spent_generating_execution_plans_us": 68438,
-    "total_time_spent_speculating_us": 6913238
+    "num_execution_plans_generated": 154,
+    "num_phase1_speculations": 10332,
+    "num_phase2_speculations": 211,
+    "num_speculated_modules": 113484,
+    "time_per_instantiation_us": 342,
+    "time_per_speculation_us": 71,
+    "total_time_spent_generating_execution_plans_us": 52747,
+    "total_time_spent_speculating_us": 8107440
   },
   "heuristic": {
     "meta": [
       {
-        "description": "49.88 Gbps (70.85 Mpps)",
+        "description": "149.43 Mbps (212.26 Kpps)",
         "name": "Tput"
       },
       {
-        "description": "49.88 Gbps (70.85 Mpps)",
+        "description": "149.25 Mbps (212.00 Kpps)",
         "name": "Spec"
       },
       {
@@ -25,24 +25,24 @@
         "name": "Recirculations"
       },
       {
-        "description": "56 / 62",
+        "description": "48 / 51",
         "name": "BDD Progress"
       },
       {
-        "description": "9",
+        "description": "5",
         "name": "Stages"
       },
       {
-        "description": "36536384 bits",
+        "description": "13990272 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
-      70800000,
-      56,
-      -9,
-      -36536384,
+      212000,
+      48,
+      -5,
+      -13990272,
       0
     ]
   },
@@ -53,11 +53,11 @@
     },
     {
       "addr": 1249835474944,
-      "implementation": "Tofino::FCFSCachedSet"
+      "implementation": "Tofino::MapSetTable"
     },
     {
       "addr": 1240352161792,
-      "implementation": "Tofino::FCFSCachedSet"
+      "implementation": "Tofino::MapSetTable"
     },
     {
       "addr": 1251982962688,
@@ -219,247 +219,27 @@
   ],
   "profile_file": "fw-f40000-c1000000-zipf0_4.json",
   "search_meta": {
-    "avg_bdd_size": 51,
+    "avg_bdd_size": 49,
     "avg_children_per_node": [
       {
         "avg": 0.0,
-        "node_id": 255
+        "node_id": 173
       },
       {
         "avg": 0.0,
-        "node_id": 254
+        "node_id": 172
       },
       {
         "avg": 0.0,
-        "node_id": 253
+        "node_id": 171
       },
       {
         "avg": 0.0,
-        "node_id": 252
+        "node_id": 170
       },
       {
         "avg": 0.0,
-        "node_id": 251
-      },
-      {
-        "avg": 0.0,
-        "node_id": 250
-      },
-      {
-        "avg": 0.0,
-        "node_id": 159
-      },
-      {
-        "avg": 4.0,
-        "node_id": 150
-      },
-      {
-        "avg": 3.0,
-        "node_id": 146
-      },
-      {
-        "avg": 3.0,
-        "node_id": 175
-      },
-      {
-        "avg": 0.0,
-        "node_id": 158
-      },
-      {
-        "avg": 4.0,
-        "node_id": 149
-      },
-      {
-        "avg": 3.0,
-        "node_id": 145
-      },
-      {
-        "avg": 3.0,
-        "node_id": 174
-      },
-      {
-        "avg": 0.0,
-        "node_id": 157
-      },
-      {
-        "avg": 3.0,
-        "node_id": 148
-      },
-      {
-        "avg": 3.0,
-        "node_id": 144
-      },
-      {
-        "avg": 4.0,
-        "node_id": 143
-      },
-      {
-        "avg": 32.0,
-        "node_id": 142
-      },
-      {
-        "avg": 3.0,
-        "node_id": 141
-      },
-      {
-        "avg": 0.0,
-        "node_id": 259
-      },
-      {
-        "avg": 0.0,
-        "node_id": 260
-      },
-      {
-        "avg": 2.0,
-        "node_id": 133
-      },
-      {
-        "avg": 0.0,
-        "node_id": 156
-      },
-      {
-        "avg": 2.0,
-        "node_id": 185
-      },
-      {
-        "avg": 0.0,
-        "node_id": 261
-      },
-      {
-        "avg": 3.0,
-        "node_id": 134
-      },
-      {
-        "avg": 0.0,
-        "node_id": 262
-      },
-      {
-        "avg": 3.0,
-        "node_id": 135
-      },
-      {
-        "avg": 2.0,
-        "node_id": 263
-      },
-      {
-        "avg": 3.0,
-        "node_id": 136
-      },
-      {
-        "avg": 4.0,
-        "node_id": 155
-      },
-      {
-        "avg": 3.0,
-        "node_id": 184
-      },
-      {
-        "avg": 4.0,
-        "node_id": 137
-      },
-      {
-        "avg": 5.0,
-        "node_id": 138
-      },
-      {
-        "avg": 3.0,
-        "node_id": 181
-      },
-      {
-        "avg": 8.0,
-        "node_id": 139
-      },
-      {
-        "avg": 0.0,
-        "node_id": 257
-      },
-      {
-        "avg": 3.0,
-        "node_id": 182
-      },
-      {
-        "avg": 5.0,
-        "node_id": 140
-      },
-      {
-        "avg": 0.0,
-        "node_id": 258
-      },
-      {
-        "avg": 2.0,
-        "node_id": 183
-      },
-      {
-        "avg": 0.0,
-        "node_id": 165
-      },
-      {
-        "avg": 4.0,
-        "node_id": 176
-      },
-      {
-        "avg": 2.0,
-        "node_id": 147
-      },
-      {
-        "avg": 3.0,
-        "node_id": 151
-      },
-      {
-        "avg": 0.0,
-        "node_id": 160
-      },
-      {
-        "avg": 0.0,
-        "node_id": 166
-      },
-      {
-        "avg": 3.0,
-        "node_id": 177
-      },
-      {
-        "avg": 3.0,
-        "node_id": 152
-      },
-      {
-        "avg": 0.0,
-        "node_id": 161
-      },
-      {
-        "avg": 0.0,
-        "node_id": 167
-      },
-      {
-        "avg": 3.0,
-        "node_id": 178
-      },
-      {
-        "avg": 3.0,
-        "node_id": 153
-      },
-      {
-        "avg": 0.0,
-        "node_id": 162
-      },
-      {
-        "avg": 3.0,
-        "node_id": 168
-      },
-      {
-        "avg": 3.0,
-        "node_id": 179
-      },
-      {
-        "avg": 3.0,
-        "node_id": 154
-      },
-      {
-        "avg": 0.0,
-        "node_id": 163
-      },
-      {
-        "avg": 4.0,
-        "node_id": 169
+        "node_id": 164
       },
       {
         "avg": 2.0,
@@ -467,44 +247,204 @@
       },
       {
         "avg": 0.0,
-        "node_id": 164
+        "node_id": 169
       },
       {
-        "avg": 3.0,
-        "node_id": 170
-      },
-      {
-        "avg": 3.0,
-        "node_id": 171
-      },
-      {
-        "avg": 3.0,
-        "node_id": 172
+        "avg": 0.0,
+        "node_id": 163
       },
       {
         "avg": 2.0,
-        "node_id": 173
+        "node_id": 154
+      },
+      {
+        "avg": 3.0,
+        "node_id": 179
       },
       {
         "avg": 0.0,
-        "node_id": 248
+        "node_id": 168
       },
       {
         "avg": 0.0,
-        "node_id": 249
+        "node_id": 162
+      },
+      {
+        "avg": 3.0,
+        "node_id": 153
+      },
+      {
+        "avg": 3.0,
+        "node_id": 178
+      },
+      {
+        "avg": 0.0,
+        "node_id": 167
+      },
+      {
+        "avg": 0.0,
+        "node_id": 161
+      },
+      {
+        "avg": 3.0,
+        "node_id": 152
+      },
+      {
+        "avg": 3.0,
+        "node_id": 177
+      },
+      {
+        "avg": 0.0,
+        "node_id": 166
+      },
+      {
+        "avg": 0.0,
+        "node_id": 160
+      },
+      {
+        "avg": 3.0,
+        "node_id": 151
+      },
+      {
+        "avg": 2.0,
+        "node_id": 147
+      },
+      {
+        "avg": 4.0,
+        "node_id": 176
+      },
+      {
+        "avg": 0.0,
+        "node_id": 165
+      },
+      {
+        "avg": 2.0,
+        "node_id": 183
+      },
+      {
+        "avg": 5.0,
+        "node_id": 140
+      },
+      {
+        "avg": 3.0,
+        "node_id": 182
+      },
+      {
+        "avg": 8.0,
+        "node_id": 139
+      },
+      {
+        "avg": 3.0,
+        "node_id": 181
+      },
+      {
+        "avg": 5.0,
+        "node_id": 138
+      },
+      {
+        "avg": 4.0,
+        "node_id": 137
+      },
+      {
+        "avg": 3.0,
+        "node_id": 184
+      },
+      {
+        "avg": 3.0,
+        "node_id": 155
+      },
+      {
+        "avg": 3.0,
+        "node_id": 136
+      },
+      {
+        "avg": 3.0,
+        "node_id": 135
+      },
+      {
+        "avg": 3.0,
+        "node_id": 134
+      },
+      {
+        "avg": 2.0,
+        "node_id": 185
+      },
+      {
+        "avg": 3.0,
+        "node_id": 156
+      },
+      {
+        "avg": 2.0,
+        "node_id": 133
+      },
+      {
+        "avg": 3.0,
+        "node_id": 141
+      },
+      {
+        "avg": 32.0,
+        "node_id": 142
+      },
+      {
+        "avg": 3.0,
+        "node_id": 143
+      },
+      {
+        "avg": 3.0,
+        "node_id": 144
+      },
+      {
+        "avg": 0.0,
+        "node_id": 148
+      },
+      {
+        "avg": 2.0,
+        "node_id": 157
+      },
+      {
+        "avg": 0.0,
+        "node_id": 174
+      },
+      {
+        "avg": 3.0,
+        "node_id": 145
+      },
+      {
+        "avg": 4.0,
+        "node_id": 149
+      },
+      {
+        "avg": 0.0,
+        "node_id": 158
+      },
+      {
+        "avg": 3.0,
+        "node_id": 175
+      },
+      {
+        "avg": 3.0,
+        "node_id": 146
+      },
+      {
+        "avg": 4.0,
+        "node_id": 150
+      },
+      {
+        "avg": 0.0,
+        "node_id": 159
       }
     ],
     "backtracks": 0,
-    "branching_factor": 3.259259259259259,
-    "elapsed_time_seconds": 7,
+    "branching_factor": 2.981132075471698,
+    "elapsed_time_seconds": 8,
     "finished_eps": 1,
-    "log10_design_space": 21,
-    "ss_size": 178,
-    "steps": 56,
-    "unfinished_eps": 122
+    "log10_design_space": 17,
+    "ss_size": 154,
+    "steps": 49,
+    "unfinished_eps": 105
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 49876031040,
-  "tput_estimation_pps": 70846635
+  "tput_estimation_bps": 149433152,
+  "tput_estimation_pps": 212263
 }

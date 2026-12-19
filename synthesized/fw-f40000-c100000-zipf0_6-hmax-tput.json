@@ -1,27 +1,27 @@
 {
   "bdd": "fw.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 203,
-    "num_phase1_speculations": 15357,
-    "num_phase2_speculations": 247,
-    "num_speculated_modules": 166607,
-    "time_per_instantiation_us": 370,
-    "time_per_speculation_us": 174,
-    "total_time_spent_generating_execution_plans_us": 75302,
-    "total_time_spent_speculating_us": 28990727
+    "num_execution_plans_generated": 178,
+    "num_phase1_speculations": 12389,
+    "num_phase2_speculations": 212,
+    "num_speculated_modules": 133231,
+    "time_per_instantiation_us": 426,
+    "time_per_speculation_us": 64,
+    "total_time_spent_generating_execution_plans_us": 75882,
+    "total_time_spent_speculating_us": 8565911
   },
   "heuristic": {
     "meta": [
       {
-        "description": "622.35 Gbps (884.02 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Tput"
       },
       {
-        "description": "622.35 Gbps (884.02 Mpps)",
+        "description": "1.58 Tbps (2.25 Gpps)",
         "name": "Spec"
       },
       {
-        "description": "1",
+        "description": "0",
         "name": "Recirculations"
       },
       {
@@ -29,21 +29,21 @@
         "name": "BDD Progress"
       },
       {
-        "description": "8",
+        "description": "9",
         "name": "Stages"
       },
       {
-        "description": "36798272 bits",
+        "description": "36536384 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
-      884000000,
+      2250000000,
       56,
-      -8,
-      -36798272,
-      -1
+      -9,
+      -36536384,
+      0
     ]
   },
   "implementations": [
@@ -52,16 +52,16 @@
       "implementation": "Tofino::VectorTable"
     },
     {
-      "addr": 1251982962688,
-      "implementation": "Tofino::VectorRegister"
+      "addr": 1249835474944,
+      "implementation": "Tofino::FCFSCachedSet"
     },
     {
       "addr": 1240352161792,
       "implementation": "Tofino::FCFSCachedSet"
     },
     {
-      "addr": 1249835474944,
-      "implementation": "Tofino::FCFSCachedSet"
+      "addr": 1251982962688,
+      "implementation": "Tofino::VectorTable"
     }
   ],
   "name": "fw-f40000-c100000-zipf0_6-hmax-tput",
@@ -290,11 +290,11 @@
         "node_id": 144
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 143
       },
       {
-        "avg": 62.0,
+        "avg": 32.0,
         "node_id": 142
       },
       {
@@ -346,7 +346,7 @@
         "node_id": 136
       },
       {
-        "avg": 2.5,
+        "avg": 4.0,
         "node_id": 155
       },
       {
@@ -366,7 +366,7 @@
         "node_id": 181
       },
       {
-        "avg": 6.0,
+        "avg": 8.0,
         "node_id": 139
       },
       {
@@ -378,7 +378,7 @@
         "node_id": 182
       },
       {
-        "avg": 4.0,
+        "avg": 5.0,
         "node_id": 140
       },
       {
@@ -394,7 +394,7 @@
         "node_id": 165
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 176
       },
       {
@@ -458,7 +458,7 @@
         "node_id": 163
       },
       {
-        "avg": 3.0,
+        "avg": 4.0,
         "node_id": 169
       },
       {
@@ -495,16 +495,16 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 3.675925925925926,
-    "elapsed_time_seconds": 30,
+    "branching_factor": 3.259259259259259,
+    "elapsed_time_seconds": 9,
     "finished_eps": 1,
-    "log10_design_space": 20,
-    "ss_size": 203,
-    "steps": 57,
-    "unfinished_eps": 146
+    "log10_design_space": 21,
+    "ss_size": 178,
+    "steps": 56,
+    "unfinished_eps": 122
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",
-  "tput_estimation_bps": 622349514688,
-  "tput_estimation_pps": 884019197
+  "tput_estimation_bps": 1584000000000,
+  "tput_estimation_pps": 2250000000
 }

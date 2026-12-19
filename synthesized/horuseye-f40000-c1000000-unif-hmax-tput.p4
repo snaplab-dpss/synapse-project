@@ -119,18 +119,21 @@ struct synapse_ingress_metadata_t {
   bit<4> vector_register_1249835474944_0_read_conditional_write_142_tests;
   bit<8> vector_reg_value0;
   bit<8> vector_reg_value1;
+  bool cond0;
   bit<32> op_lshr_131_out;
   bit<32> vector_register_1248761733120_0_operand;
   bit<8> vector_reg_value2;
   bit<32> vector_reg_value3;
   bit<32> regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0;
   bit<32> vector_reg_value4;
+  bool cond1;
   bit<32> reg_incr0;
   bit<32> reg_new0;
   bit<32> vector_register_1253056708608_0_operand;
   bit<32> vector_reg_value5;
   bool hit0;
   bit<32> vector_reg_value6;
+  bool cond2;
   bit<32> reg_incr1;
   bit<16> reg_incr_index0;
   bit<32> reg_new1;
@@ -282,7 +285,10 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_no_overlay("ingress", "meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0")
+@pa_no_overlay("ingress", "meta.cond1")
+@pa_no_overlay("ingress", "meta.cond2")
 @pa_solitary("ingress", "meta.pc_65")
 @pa_solitary("ingress", "meta.pc_67")
 
@@ -690,13 +696,13 @@ control Ingress(
                 vector_register_1249835474944_0_read_conditional_write_142_decode.apply();
                 // EP node  213:If
                 // BDD node 71:if
-                bool cond0 = false;
+                meta.cond0 = false;
                 if ((meta.vector_reg_value0) == (8w0x01)){
                   if ((meta.vector_reg_value1) == (8w0x01)){
-                    cond0 = true;
+                    meta.cond0 = true;
                   }
                 }
-                if (cond0) {
+                if (meta.cond0) {
                   // EP node  214:Then
                   // BDD node 71:if
                   // EP node  260:ArithmeticOp
@@ -706,19 +712,19 @@ control Ingress(
                   // BDD node 73:vector_borrow
                   meta.vector_register_1248761733120_0_operand = meta.time;
                   meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0 = (meta.op_lshr_131_out) & (32w0x0000ffff);
+                  meta.cond1 = false;
                   regexec_vector_register_1248761733120_0_age_below_15258_and_store_361();
                   // EP node  450:VectorRegisterConditionalUpdate
                   // BDD node 75:vector_borrow
                   regexec_vector_register_1246614245376_0_read_conditional_write_450();
                   // EP node  527:If
                   // BDD node 76:if
-                  bool cond1 = false;
                   if ((meta.vector_reg_value2) == (8w0x01)){
                     if ((32w0x0000000e) != (meta.vector_reg_value4)){
-                      cond1 = true;
+                      meta.cond1 = true;
                     }
                   }
-                  if (cond1) {
+                  if (meta.cond1) {
                     // EP node  528:Then
                     // BDD node 76:if
                     // EP node  576:Ignore
@@ -783,16 +789,16 @@ control Ingress(
                   // BDD node 71:if
                   // EP node  2356:VectorRegisterConditionalUpdate
                   // BDD node 101:vector_borrow
+                  meta.cond2 = false;
                   regexec_vector_register_1247687987200_0_read_conditional_write_2356();
                   // EP node  2968:If
                   // BDD node 102:if
-                  bool cond2 = false;
                   if ((meta.vector_reg_value1) == (8w0x01)){
                     if ((32w0x0000000e) != (meta.vector_reg_value6)){
-                      cond2 = true;
+                      meta.cond2 = true;
                     }
                   }
-                  if (cond2) {
+                  if (meta.cond2) {
                     // EP node  2969:Then
                     // BDD node 102:if
                     // EP node  3353:Ignore

@@ -125,6 +125,7 @@ struct synapse_ingress_metadata_t {
   bit<2> leaving;
   bit<32> key_32b_0;
   bool hit0;
+  bool cond0;
   bit<32> key_32b_1;
   bit<16> key_16b_2;
   bit<16> key_16b_3;
@@ -300,6 +301,7 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("ingress", "meta.cond0")
 @pa_solitary("ingress", "meta.pc_135")
 @pa_solitary("ingress", "meta.pc_137")
 
@@ -620,13 +622,13 @@ control Ingress(
                     dchain_table_1240352161792_146.apply();
                     // EP node  1212:If
                     // BDD node 147:if
-                    bool cond0 = false;
+                    meta.cond0 = false;
                     if ((vector_table_1247687987200_144_get_value_param0[63:32]) == (hdr.hdr1.data5)){
                       if ((vector_table_1247687987200_144_get_value_param0[15:0]) == (hdr.hdr2.data0[31:16])){
-                        cond0 = true;
+                        meta.cond0 = true;
                       }
                     }
-                    if (cond0) {
+                    if (meta.cond0) {
                       // EP node  1213:Then
                       // BDD node 147:if
                       // EP node  2412:ChecksumUpdate

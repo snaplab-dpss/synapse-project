@@ -15,7 +15,7 @@ Args:
 
 Winner:
   Score: <0,0,0,0,109,240>
-  Tput: 7.16 Mbps (10.17 Kpps)
+  Tput: 0.00 bps (0.00 pps)
 
 Stateful Implementations:
   1241178439680: Controller::DecisionTree
