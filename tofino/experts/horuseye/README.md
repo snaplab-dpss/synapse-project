@@ -30,6 +30,8 @@ rules.upstream.json   upstream's 44 whitelist entries (ranges of packet count an
                       per protocol), taken out of its P4 and kept for provenance
 p4/horuseye.p4        data plane (upstream iot_dect_waterflow8.p4)
 p4/Makefile           APP := horuseye; includes tofino/tools/Makefile
+p4-tofino1-single-pass/
+                      the same network function in one pass, for Tofino 1 (see below)
 ```
 
 ## Changes vs. upstream: to compile and run on Tofino 2
@@ -86,6 +88,38 @@ p4/Makefile           APP := horuseye; includes tofino/tools/Makefile
 Compiles with 0 errors. 9 of 20 stages, all in ingress. Totals from
 [`p4/horuseye-resources.txt`](p4/horuseye-resources.txt): SRAM 85, map RAM 79, TCAM 11, stateful
 ALUs 7, gateways 23, exact-match crossbar 95 B, ternary crossbar 25 B, hash bits 324.
+
+## Alternative: one pass on Tofino 1
+
+`p4-tofino1-single-pass/horuseye.p4` is `p4/horuseye.p4` rewritten by hand to take no resubmit.
+It is written for Tofino 1. `p4/horuseye.p4` reads its registers in a first pass and writes them
+in a second. Here each read and its write are one register action, and the seven registers
+become four:
+
+| Register | Entry | Action |
+|---|---|---|
+| `first_bucket_owner` | 64 bits: check value, time | The flow uses the slot if it holds it or the holder is silent for 1 s, and then holds it. Both tests come back as `this.predicate()`. |
+| `first_bucket_burst` | 32 bits: count [31:24], total length [23:0] | Adds the packet, or starts the next burst with it if the burst is over. Returns the old burst. |
+| `second_bucket_time` | 32 bits: time | Tests 1 s of silence and stores the time. |
+| `second_bucket_burst` | as `first_bucket_burst` | as `first_bucket_burst` |
+
+The parser, hashes, timeout, whitelist table and its key names are those of `p4/horuseye.p4`, so
+`horuseye.py` installs the whitelist unchanged. Tofino does not zero metadata that the parser does
+not set, so the parser zeroes the whitelist's keys: the bucket a packet does not use still keys
+the whitelist.
+
+On Tofino 1 (bf-p4c 9.13.4, `--target tofino --arch tna`), `p4/horuseye.p4` takes 10 of 12 stages
+and two passes. This program takes 8 stages and one pass:
+[`p4-tofino1-single-pass/horuseye-resources.txt`](p4-tofino1-single-pass/horuseye-resources.txt).
+Stages 0-2 compute the hashes and the index, 3 the first bucket's owner, 4 the first bucket's
+burst or the second bucket's time, 5 the second bucket's burst, 5-6 the end flags, and 7 the
+whitelist.
+
+`tests/horuseye.py` passes on the Tofino 1 model. From `tests/`, in the SDE container:
+
+    sudo -E python3 horuseye.py --target tofino1 --up \
+        --p4 ../tofino/experts/horuseye/p4-tofino1-single-pass/horuseye.p4 \
+        --controller ../tofino/experts/horuseye/horuseye.py
 
 ## Controller
 
