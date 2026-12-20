@@ -185,10 +185,20 @@ export function boxPlot({ groups, max: largest, format, xLabel }) {
   return svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "chart", role: "img" }, ...children);
 }
 
-export function dataTable(header, rows) {
-  return element(
-    "div",
-    { class: "table-scroll" },
-    element("table", { class: "numbers" }, element("thead", {}, element("tr", {}, ...header.map((h) => element("th", {}, h)))), element("tbody", {}, ...rows.map((row) => element("tr", {}, ...row.map((cell, i) => element("td", { "data-label": header[i] }, String(cell))))))),
-  );
+// A table under its subtitle. A column is a name, or a group: { group, columns }, whose name spans its columns'.
+export function dataTable(caption, columns, rows) {
+  const hasGroups = columns.some((c) => typeof c !== "string");
+  const groups = columns.map((c) => (typeof c === "string" ? { group: null, columns: [c] } : c));
+  const labels = groups.flatMap(({ group, columns: names }) => names.map((name) => (group ? `${group}: ${name}` : name)));
+  const groupRow = groups.map(({ group, columns: names }) => (group ? element("th", { colspan: names.length, class: "spanning" }, group) : element("th", { rowspan: 2 }, names[0])));
+  const nameRow = groups.flatMap(({ group, columns: names }) => (group ? names.map((name) => element("th", {}, name)) : []));
+  const head = hasGroups ? [element("tr", {}, ...groupRow), element("tr", {}, ...nameRow)] : [element("tr", {}, ...labels.map((name) => element("th", {}, name)))];
+  const table = element("table", { class: "numbers" }, element("thead", {}, ...head), element("tbody", {}, ...rows.map((row) => element("tr", {}, ...row.map((cell, i) => element("td", { "data-label": labels[i] }, String(cell)))))));
+  const wrapper = element("div", { class: "table-block" }, element("h3", {}, caption), table);
+  // A table wider than its section turns each row into a card, rather than make the page scroll sideways.
+  new ResizeObserver(() => {
+    wrapper.classList.remove("cards");
+    wrapper.classList.toggle("cards", table.scrollWidth > wrapper.clientWidth);
+  }).observe(wrapper);
+  return wrapper;
 }

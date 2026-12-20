@@ -2,7 +2,7 @@
   color-scheme: light;
   --page: #fdfdfd; --surface: #ffffff; --raised: #f0f1f3; --line: #e1e3e6;
   --text: #191919; --muted: #5f6368; --accent: #2370cd; --on-accent: #ffffff;
-  --match: #ffd75e; --current: #f47230; --comment: #5f7a61; --keyword: #2370cd; --string: #8a4b08;
+  --match: #ffd75e; --current: #f47230; --comment: #59636e; --keyword: #cf222e; --control: #cf222e; --string: #0a3069; --number: #0550ae; --function: #6639ba; --type: #6639ba; --variable: #1f2328; --constant: #0550ae;
   --r0: #cce3fd; --r1: #9dc8f7; --r2: #6aabf1; --r3: #338ced; --r4: #2370cd; --r5: #1757ac; --r6: #0e3d7e;
   --t0: #191919; --t1: #191919; --t2: #191919; --t3: #191919; --t4: #ffffff; --t5: #ffffff; --t6: #ffffff;
   --k0: #257de0; --k1: #f47230; --k2: #00b894; --k3: #f2a600; --k4: #ee7fac; --k5: #008a17; --k6: #6a4ce2; --k7: #ec4647;
@@ -30,7 +30,7 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
 kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
 
 /* The control board: every control of every page is here, and nothing else. Each kind of control has its own look:
-   views are blocks, choices of one are a segmented track, filters are pills, actions are outlined buttons. */
+   views are blocks, choices of one are a segmented track, filters are outlined cells, actions are outlined buttons. */
 #board {
   color-scheme: dark;
   --surface: #141517; --region: #222327; --region-line: #3a3c42; --raised: #303237; --line: #45484f; --text: #f3f3f4; --muted: #9c9fa6; --accent: #f2a93b; --on-accent: #18191b; --chosen: #f3f3f4; --on-chosen: #18191b; --well: #161719;
@@ -80,8 +80,11 @@ button.link:disabled { opacity: .4; }
 .segmented button:hover:not(:disabled) { color: var(--text); }
 .segmented button[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); font-weight: 600; }
 
-.pills { display: flex; flex-wrap: wrap; gap: 5px; }
-.pills button { border: 1px solid var(--line); background: none; color: var(--text); border-radius: 999px !important; padding: 2px 11px; }
+/* A filter's values on an even grid, so that its rows line up; names too unequal for a grid make a list instead. */
+.pills { display: grid; grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); gap: 4px; }
+.pills button { border: 1px solid var(--line); background: none; color: var(--text); padding: 3px 0; text-align: center; white-space: nowrap; }
+.pills.by-ds { grid-template-columns: minmax(0, 1fr); }
+.pills.by-ds button { text-align: left; padding: 2px 9px; }
 .pills button:hover:not(:disabled) { border-color: var(--muted); }
 .pills button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
@@ -118,24 +121,19 @@ button.link:disabled { opacity: .4; }
 .page-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .scale { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .scale i { width: 16px; height: 10px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px 20px; display: grid; gap: 16px; min-width: 0; }
-.card.focus { background: none; border: 0; border-radius: 0; padding: 0; }
-.card header { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
-.card header h2 { font-size: 17px; }
-.card header .muted { font-size: 12.5px; }
 /* Plots grow with the screen. An NF's maps share its row, as many as fit, and wrap below when they don't.
    Every map on a page has the same size: the columns are the same for every NF (auto-fill keeps a column
    an NF leaves empty), and their cells grow with the map, so a map keeps its shape whatever its width. */
 :root { --plot: clamp(560px, 36vw, 760px); --cell: 26px; }
-.systems, .maps { display: grid; gap: 20px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
+.maps { display: grid; gap: 20px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
 .matrix { display: grid; }
 /* Each NF a section under a heading that stays at the top while its maps scroll by. */
 .nf-row { padding: 0 0 32px; display: grid; gap: 16px; }
 /* A grey band, unlike the page title above it, which is bare text over a rule. */
-.nf-row header, .card.focus header { position: sticky; top: 0; z-index: 2; background: var(--raised); display: flex; gap: 12px; align-items: baseline; padding: 9px 14px; border-radius: 6px; box-shadow: 0 0 0 6px var(--page); }
-.nf-row h2, .card.focus header h2 { font-size: 18px; font-weight: 700; }
-.nf-row header .muted, .card.focus header .muted { font-size: 14px; }
-.maps > .system, .systems > .system { container-type: inline-size; max-width: 760px; }
+.nf-row header { position: sticky; top: 0; z-index: 2; background: var(--raised); display: flex; gap: 12px; align-items: baseline; padding: 9px 14px; border-radius: 6px; box-shadow: 0 0 0 6px var(--page); }
+.nf-row h2 { font-size: 18px; font-weight: 700; }
+.nf-row header .muted { font-size: 14px; }
+.maps > .system { container-type: inline-size; max-width: 760px; }
 .system .heatmap .cell { height: clamp(22px, 4.4cqi, 40px); font-size: clamp(12px, 1.8cqi, 15px); }
 @container (max-width: 330px) { .system .heatmap .cell { font-size: 10px; letter-spacing: -.05em; padding: 0 1px; } .heatmap { border-spacing: 1px; } }
 .system { display: grid; gap: 6px; min-width: 0; align-content: start; border-left: 4px solid var(--system, var(--line)); padding-left: 12px; }
@@ -143,7 +141,6 @@ button.link:disabled { opacity: .4; }
 .system h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
 .system-name { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
 .system-name::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--system); }
-.system h3 > span:not(.system-name) { font-weight: 400; color: var(--muted); }
 .heatmap { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .heatmap th { font-weight: 400; font-size: 11.5px; color: var(--muted); padding: 0 4px 0 0; text-align: right; }
 .heatmap tfoot th { text-align: center; padding: 0; }
@@ -180,7 +177,6 @@ a.cell:hover { box-shadow: 0 0 0 2px var(--text); }
 .panel h2 { font-size: 17px; }
 .panel .heatmap, .panel .utilization { width: 100%; max-width: var(--plot); }
 .panel table.numbers { width: auto; min-width: min(100%, 520px); }
-.panel table.numbers :is(th, td) { padding: 4px 10px; }
 .panel h3 { font-size: 13px; margin-top: 6px; }
 .utilization { display: grid; gap: 10px; }
 .bars { display: grid; grid-template-columns: max-content 1fr 48px; gap: 5px 10px; align-items: center; font-size: 12.5px; }
@@ -190,16 +186,18 @@ a.cell:hover { box-shadow: 0 0 0 2px var(--text); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chips span { background: var(--raised); border-radius: 4px; padding: 2px 8px; font-size: 12.5px; }
 
-.code { display: grid; grid-template-columns: minmax(max-content, 1fr); align-content: start; position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--surface); margin: 0; padding: 8px 0; font: 12.5px/1.5 var(--mono); tab-size: 2; counter-reset: line; }
+.code { display: grid; grid-template-columns: minmax(max-content, 1fr); align-content: start; position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--surface); margin: 0; padding: 8px 0; font: 12px/20px var(--mono); tab-size: 2; counter-reset: line; }
 /* Code is the one place that scrolls sideways: wrapped code is harder to read than a long line. */
-.code div { counter-increment: line; white-space: pre; padding: 0 16px 0 7ch; text-indent: -7ch; min-height: 1.5em; background: var(--surface); }
+.code div { counter-increment: line; white-space: pre; padding: 0 16px 0 7ch; text-indent: -7ch; min-height: 20px; background: var(--surface); }
 /* Line numbers stay at the left edge while the code scrolls under them. */
 .code div::before { content: counter(line); display: inline-block; width: 7ch; padding-right: 2ch; text-align: right; color: var(--muted); user-select: none; text-indent: 0; position: sticky; left: 0; background: inherit; }
 .code .probe { position: absolute; visibility: hidden; white-space: pre; }
 .code .hit { background: color-mix(in srgb, var(--match) 40%, var(--surface)); }
 .code .current { background: color-mix(in srgb, var(--current) 40%, var(--surface)); }
-.code .c { color: var(--comment); } .code .k { color: var(--keyword); } .code .s { color: var(--string); }
-.code a { color: inherit; text-decoration-color: var(--accent); }
+/* Code in Visual Studio Code's "Light+" colours; comments also in italics, so that they read apart from code. */
+.code .c { color: var(--comment); } .code :is(.k, .p) { color: var(--keyword); } .code .kc { color: var(--control); }
+.code .s { color: var(--string); } .code .n { color: var(--number); } .code .f { color: var(--function); } .code .t { color: var(--type); }
+.code .v { color: var(--variable); } .code .e { color: var(--constant); }
 .code { border: 0; }
 
 /* The bar over a graph or a file: finding on the left, moving on the right */
@@ -270,14 +268,35 @@ table.pipeline td.objects .chips span { font: 11px var(--mono); overflow-wrap: a
 .chart .point:is(:hover, :focus) circle:first-child { r: 6; stroke: var(--text); }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
 .chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-table.numbers { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; width: 100%; }
-table.numbers th, table.numbers td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+/* Tables read like the text around them: body-size type, room in every cell, a rule under the header. */
+table.numbers { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; width: 100%; }
+/* Cells give up their room before a wide table outgrows its section. */
+table.numbers th, table.numbers td { padding: 7px clamp(6px, 0.8cqi, 14px); text-align: right; border-bottom: 1px solid var(--line); }
 table.numbers td { white-space: nowrap; }
-table.numbers :is(th, td):first-child { text-align: left; }
-table.numbers th { font-weight: 600; color: var(--muted); }
-.table-scroll { min-width: 0; }
+/* The rows' names, and their column's name: a second header row starts with a value's column. */
+table.numbers :is(tbody td:first-child, thead tr:first-child > th:first-child) { text-align: left; padding-left: 8px; }
+table.numbers th { font-weight: 600; color: var(--text); vertical-align: bottom; border-bottom: 2px solid var(--text); }
+table.numbers tbody tr:nth-child(even) { background: color-mix(in srgb, var(--raised) 55%, var(--page)); }
+table.numbers tbody tr:hover { background: var(--raised); }
+table.numbers td:first-child { font-weight: 600; }
+/* A group's name spans its columns, ruled off from them. */
+table.numbers thead th.spanning { text-align: center; border-bottom: 0; padding-bottom: 6px; background: linear-gradient(var(--muted), var(--muted)) center bottom / calc(100% - 20px) 1px no-repeat; }
+table.numbers thead th[rowspan] { vertical-align: bottom; }
+/* A table set apart from the plot above it, under its own caption. */
+.table-block { min-width: 0; width: 100%; display: grid; gap: 8px; margin-top: 18px; justify-items: start; }
+.table-block > table.numbers { max-width: 100%; }
+/* A table wider than its section: each row a card, each value under its column's name. */
+.cards table.numbers { width: 100%; }
+.cards table.numbers thead { display: none; }
+.cards table.numbers, .cards table.numbers tbody { display: block; }
+.cards table.numbers tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cards table.numbers td { display: block; border: 0; padding: 0 8px !important; text-align: left !important; white-space: normal; }
+.cards table.numbers tr > :first-child { grid-column: 1 / -1; }
+.cards table.numbers td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11.5px; color: var(--muted); }
 .heatmap.share { table-layout: auto; }
 .heatmap.share th[scope="row"] { text-align: left; font-size: 12px; color: var(--text); white-space: nowrap; }
+.heatmap.share thead th { text-align: center; font-size: 12.5px; color: var(--text); padding: 0 0 4px; }
+.heatmap.share thead th[rowspan] { text-align: left; vertical-align: bottom; font-weight: 600; }
 .heatmap.share .cell { justify-content: center; height: 22px; }
 
 @media (max-width: 760px) {
@@ -305,7 +324,6 @@ table.numbers th { font-weight: 600; color: var(--muted); }
   :is(table.numbers, table.pipeline) tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   :is(table.numbers, table.pipeline) :is(td, th) { display: block; border: 0; padding: 0 !important; text-align: left !important; white-space: normal; }
   :is(table.numbers, table.pipeline) tr > :first-child { grid-column: 1 / -1; font-weight: 600; color: var(--text); }
-  .panel > .table-scroll { width: 100%; }
   :is(table.numbers, table.pipeline) td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; color: var(--muted); }
   table.pipeline td.objects { grid-column: 1 / -1; width: auto; }
 }

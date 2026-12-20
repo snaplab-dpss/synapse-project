@@ -196,7 +196,7 @@ function getCellLook(solution, { metric, max, categories }) {
   return [step, value === null ? "–" : (metric.formatCell ?? metric.format)(value)];
 }
 
-// look: { focused, opens }; a cell opens its solution, if it has a page and look.opens.
+// look: { opens }; a cell opens its solution, if it has a page and look.opens.
 function buildCell(solution, scale, look, single = false) {
   const [colour, text] = getCellLook(solution, scale);
   const label = `${solution.nf_label}, ${solution.system}, ${describeWorkload(solution)}: ${scale.metric.label} ${text}`;
@@ -245,15 +245,11 @@ function buildSystem(system, shown, all, mode, scale, look, label = system) {
     shown.filter((s) => s.churn_fpm !== null),
     (s) => `${s.flows} ${s.heuristic}`,
   );
-  const count = new Set(shown.map((s) => s.program)).size;
-  const isAgnostic = workloadAgnostic.length === shown.length;
-  const isForOneWorkload = mode === "predicted" && isAgnostic && shown.length === 1;
-  const note = isForOneWorkload ? describePrediction(shown[0]) : shown[0].is_expert ? "expert solution" : system === "Gallium" ? (mode === "predicted" && !isAgnostic ? "one solution, predicted under each workload" : "one solution for every workload") : isAgnostic ? "one solution for every workload" : `${shown.length} workloads, ${count} ${count === 1 ? "program" : "programs"}`;
   return element(
     "div",
     // Each system keeps one colour, the one the statistics' charts give it.
     { class: `system by-${shown[0].is_expert ? "expert" : system.toLowerCase()}` },
-    element("h3", {}, element("span", { class: "system-name" }, label), ...(look.focused ? [element("span", {}, note)] : [])),
+    element("h3", {}, element("span", { class: "system-name" }, label)),
     ...workloadAgnostic.map((s) => element("div", { class: "single-map" }, buildCell(s, scale, look, true), element("span", { class: "caption" }, mode === "predicted" ? describePrediction(s) : "every workload"))),
     ...[...groups.values()].flatMap((group) => {
       const { flows, heuristic } = group[0];
@@ -291,21 +287,7 @@ function getNfScale(ofNf, mode, metricScale) {
   return [all, { ...metricScale, categories: metricScale.metric.category ? getCategories(metricScale.metric, all) : null }];
 }
 
-// One NF: its systems side by side, with values and axes.
-function buildFocus(ofNf, mode, metricScale, look) {
-  const [all, scale] = getNfScale(ofNf, mode, metricScale);
-  const name = ofNf[0].nf_name === ofNf[0].nf_label ? "" : ofNf[0].nf_name;
-  return element(
-    "section",
-    { class: "card focus" },
-    element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)),
-    element("div", { class: "systems" }, ...[...Map.groupBy(ofNf, (s) => s.system)].map(([system, ofSystem]) => buildSystem(system, ofSystem, all, mode, scale, look))),
-    ...(scale.categories ? buildCategoryLegend(scale.categories, metricScale.metric) : []),
-    ...(mode === "measured" && notes[ofNf[0].nf] ? [element("p", { class: "muted small" }, notes[ofNf[0].nf])] : []),
-  );
-}
-
-// Many NFs: a section each, its maps one under the other, Gallium's then Tessera's then the experts'.
+// The NFs shown: a section each, with its maps, Gallium's then Tessera's then the experts'. A filter only removes some.
 function buildMatrix(shown, mode, metricScale, look) {
   const rows = [...Map.groupBy(shown, (s) => s.nf).values()].map((ofNf) => {
     const [all, scale] = getNfScale(ofNf, mode, metricScale);
@@ -315,13 +297,9 @@ function buildMatrix(shown, mode, metricScale, look) {
       ...[...bySystem].filter(([, ofSystem]) => ofSystem[0].is_expert).map(([system, ofSystem]) => buildSystem(system, ofSystem, all, mode, scale, look, `${system} (expert)`)),
     ];
     const name = ofNf[0].nf_name === ofNf[0].nf_label ? "" : ofNf[0].nf_name;
-    return element("section", { class: "nf-row" }, element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)), element("div", { class: "maps" }, ...maps));
+    return element("section", { class: "nf-row" }, element("header", {}, element("h2", {}, ofNf[0].nf_label), element("span", { class: "muted" }, name)), element("div", { class: "maps" }, ...maps), ...(scale.categories ? buildCategoryLegend(scale.categories, metricScale.metric) : []));
   });
   return element("div", { class: "matrix" }, ...rows);
-}
-
-function buildGrid(shown, mode, metricScale, look) {
-  return look.focused ? buildFocus(shown, mode, metricScale, look) : buildMatrix(shown, mode, metricScale, look);
 }
 
 function getScale(filters) {
@@ -383,7 +361,10 @@ function showOverview(query) {
     for (const [key, , value, name] of FACETS) {
       const choices = new Map(offered.filter((s) => value(s) !== null).map((s) => [String(value(s)), name(s)]));
       const ordered = key === "churn" || key === "skew" ? [...choices].sort((a, b) => a[0] - b[0]) : [...choices];
-      clear(filterRows.get(key).body, ...options(ordered.map(([option, text]) => ({ label: text, pressed: filters[key].has(option), onclick: () => toggle(key, option) }))).children);
+      const body = filterRows.get(key).body;
+      // An ordered axis on one row; the NFs, many more, four to a row.
+      body.style.setProperty("--columns", key === "nf" ? 4 : ordered.length);
+      clear(body, ...options(ordered.map(([option, text]) => ({ label: text, pressed: filters[key].has(option), onclick: () => toggle(key, option) }))).children);
     }
     const dataStructures = [...new Set(solutions.flatMap((s) => s.data_structures))].sort();
     clear(filterRows.get("ds").body, ...options(dataStructures.map((name) => ({ label: name, pressed: filters.ds === name, onclick: () => set({ ds: filters.ds === name ? "" : name }) }))).children);
@@ -415,8 +396,8 @@ function showOverview(query) {
       });
     } else {
       const shown = entries[filters.mode].filter((s) => matches(s, filters));
-      const look = { focused: filters.nf.size === 1, opens: true };
-      content = shown.length === 0 ? element("p", { class: "notice" }, "Nothing matches these filters.") : buildGrid(shown, filters.mode, getScale(filters), look);
+      const look = { opens: true };
+      content = shown.length === 0 ? element("p", { class: "notice" }, "Nothing matches these filters.") : buildMatrix(shown, filters.mode, getScale(filters), look);
     }
     clear(
       page,
@@ -582,7 +563,7 @@ async function showSolution(name, tab, target) {
     const content = element("div", { class: "page-content" });
     clear(body, bar, content);
     Object.assign(tools, { find, move });
-    closeTab = GRAPHS[tab] ? await openGraph(content, tools, solution, tab, GRAPHS[tab], target, go) : await openCode(content, tools, solution, tab, target, go);
+    closeTab = GRAPHS[tab] ? await openGraph(content, tools, solution, tab, GRAPHS[tab], target, go) : await openCode(content, tools, solution, tab, target);
   }
 }
 

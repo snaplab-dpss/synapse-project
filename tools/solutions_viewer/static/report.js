@@ -108,11 +108,11 @@ function buildFacts(title, lines) {
 function buildImplementations(lines) {
   const rows = lines.map(([object, implementation]) => {
     const [target, kind] = implementation.split("::");
-    return element("tr", {}, element("td", { "data-label": "Implementation" }, kind ?? implementation), element("td", { "data-label": "Target" }, target), element("td", { class: "muted", "data-label": "Object" }, object));
+    return element("tr", {}, element("td", { "data-label": "Data structure" }, kind ?? implementation), element("td", { "data-label": "Target" }, target), element("td", { class: "muted", "data-label": "Object address" }, object));
   });
   return panel(
     "Stateful implementations",
-    element("table", { class: "numbers" }, element("thead", {}, element("tr", {}, element("th", {}, "Implementation"), element("th", {}, "Target"), element("th", {}, "Object"))), element("tbody", {}, ...rows)),
+    element("table", { class: "numbers" }, element("thead", {}, element("tr", {}, element("th", {}, "Data structure"), element("th", {}, "Target"), element("th", {}, "Object address"))), element("tbody", {}, ...rows)),
   );
 }
 

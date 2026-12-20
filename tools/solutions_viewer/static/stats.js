@@ -90,8 +90,8 @@ function buildTiles(solutions, measured) {
   );
 }
 
-// A mean with its range, for a table.
-const withRange = (entry, format) => (entry ? (entry.count > 1 ? `${format(entry.value)} (${format(entry.low)} – ${format(entry.high)})` : format(entry.value)) : "–");
+// A summary's mean and its range, each a table's cell.
+const meanAndRange = (entry, format) => (entry ? [format(entry.value), `${format(entry.low)} – ${format(entry.high)}`] : ["–", "–"]);
 
 function buildThroughput(measured, nfs) {
   const best = getBestExperts(measured);
@@ -107,8 +107,9 @@ function buildThroughput(measured, nfs) {
     return Object.keys(values).length > 0 ? [{ label, values }] : [];
   });
   const table = dataTable(
-    ["NF", ...SYSTEMS.flatMap((s) => [`${s.label} (Mpps)`, "Sustained"])],
-    rows.map((row) => [row.label, ...SYSTEMS.flatMap((s) => (row.values[s.key] ? [withRange(row.values[s.key], formatMpps), `${row.values[s.key].sustained} of ${row.values[s.key].count}`] : ["–", "–"]))]),
+    "Per NF",
+    ["NF", ...SYSTEMS.map((s) => ({ group: s.label, columns: ["Mean (Mpps)", "Range (Mpps)", "Workloads sustained"] }))],
+    rows.map((row) => [row.label, ...SYSTEMS.flatMap((s) => [...meanAndRange(row.values[s.key], formatMpps), row.values[s.key] ? `${row.values[s.key].sustained} of ${row.values[s.key].count}` : "–"])]),
   );
   return panel("Measured throughput", legend(SYSTEMS), horizontalBars({ rows, series: SYSTEMS, format: formatMpps }), table);
 }
@@ -125,7 +126,8 @@ function buildStagesByChurn(solutions) {
   const groups = churns.map((churn) => ({ label: formatChurn(churn), values: tessera.filter((s) => s.churn_fpm === churn).map((s) => 100 * s.stages) }));
   const percent = (v) => `${formatCount(v, 0)}%`;
   const table = dataTable(
-    ["Churn (fpm)", "Solutions", "Median", "Middle half", "Range"],
+    "Tessera, per churn",
+    ["Churn (flows per minute)", "Solutions", { group: "Pipeline stages used (% of the switch's)", columns: ["Median", "25th – 75th percentile", "Range"] }],
     groups.map(({ label, values }) => {
       const sorted = [...values].sort((a, b) => a - b);
       const [low, q1, mid, q3, high] = [0, 0.25, 0.5, 0.75, 1].map((q) => quantile(sorted, q));
@@ -150,7 +152,12 @@ function buildDataStructures(solutions) {
     element(
       "table",
       { class: "heatmap share" },
-      element("thead", {}, element("tr", {}, element("th", {}, ""), ...churns.map((c) => element("th", { scope: "col" }, `${formatChurn(c)} fpm`)))),
+      element(
+        "thead",
+        {},
+        element("tr", {}, element("th", { rowspan: 2, scope: "col" }, "Data structure"), element("th", { colspan: churns.length, class: "spanning" }, "Tessera's solutions that use it (%), per churn (flows per minute)")),
+        element("tr", {}, ...churns.map((c) => element("th", { scope: "col" }, formatChurn(c)))),
+      ),
       element("tbody", {}, ...names.map((name) => element("tr", {}, element("th", { scope: "row" }, name), ...churns.map((c) => cell(share(name, c)))))),
     ),
   );
@@ -174,8 +181,9 @@ function buildResources(solutions, experts, nfs, resource) {
   const rows = getResourceRows(solutions, experts, nfs, resource);
   const percent = (v) => `${formatCount(v, 1)}%`;
   const table = dataTable(
-    ["NF", ...SYSTEMS.map((s) => s.label)],
-    rows.map((row) => [row.label, ...SYSTEMS.map((s) => withRange(row.values[s.key], percent))]),
+    `${RESOURCE_METRICS[resource]} used, per NF (% of the switch's)`,
+    ["NF", ...SYSTEMS.map((s) => ({ group: s.label, columns: ["Mean", "Range"] }))],
+    rows.map((row) => [row.label, ...SYSTEMS.flatMap((s) => meanAndRange(row.values[s.key], percent))]),
   );
   return panel(`Switch resources: ${RESOURCE_METRICS[resource]}`, legend(SYSTEMS), horizontalBars({ rows, series: SYSTEMS, format: (v) => `${formatCount(v, 0)}%` }), table);
 }
@@ -188,13 +196,19 @@ function buildSearch(solutions, nfs) {
   });
   const thousands = (v) => formatCount(v / 1000, v < 10000 ? 1 : 0);
   const table = dataTable(
-    ["NF", "Time (s)", "BDD nodes", "Steps", "Backtracks", "Spec. (×10³)", "Components spec. (×10³)", "Plans built", "Spec. (µs)", "Commit (µs)"],
+    "Tessera, per NF",
+    [
+      "NF",
+      { group: "Search time (s)", columns: ["Mean", "Range"] },
+      { group: "Mean per search", columns: ["BDD size (nodes)", "Steps", "Backtracks", "Speculations (thousands)", "Modules speculated (thousands)", "Plans generated"] },
+      { group: "Median per search", columns: ["Time per module speculated (µs)", "Time per plan generated (µs)"] },
+    ],
     rows.map(({ label, solutions: ofNf, values }) => {
       const m = (key) => mean(ofNf.map((s) => s[key]));
       const md = (key) => median(ofNf.map((s) => s[key]));
       return [
         label,
-        withRange(values.time, (v) => formatCount(v, 0)),
+        ...meanAndRange(values.time, (v) => formatCount(v, 0)),
         formatCount(m("bdd_nodes"), 0),
         formatCount(m("search_steps"), 0),
         formatCount(m("backtracks"), 1),
@@ -227,8 +241,9 @@ function buildDesigns(solutions, nfs) {
     ];
   });
   const table = dataTable(
-    ["NF", "Workloads", "P4 programs", "Sets of data structures", "Recirculations"],
-    rows.map(({ label, values: { programs, recirculations } }) => [label, programs.count, programs.value, programs.structures, withRange(recirculations, (v) => formatCount(v, 1))]),
+    "Tessera, per NF",
+    ["NF", "Workloads", "Distinct P4 programs", "Distinct sets of data structures", { group: "Recirculations in the plan", columns: ["Mean", "Range"] }],
+    rows.map(({ label, values: { programs, recirculations } }) => [label, programs.count, programs.value, programs.structures, ...meanAndRange(recirculations, (v) => formatCount(v, 1))]),
   );
   return panel(
     "How much the design varies",
