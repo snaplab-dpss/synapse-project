@@ -1,5 +1,5 @@
 """
-Black-box packet I/O against the Tofino 2 model, plus helpers shared by the NF test scripts.
+Black-box packet I/O against the Tofino model, plus helpers shared by the NF test scripts.
 
 Port model
 ----------
@@ -207,12 +207,6 @@ class KVSHeader(Packet):
         ByteField("status", 0),
         ShortField("port", 0),
     ]
-
-    @staticmethod
-    def guess_payload_class(pkt, **kargs):
-        if isinstance(pkt, UDP) and (pkt.dport == KVS_PORT or pkt.sport == KVS_PORT):
-            return KVSHeader
-        return None
 
 
 bind_layers(UDP, KVSHeader, dport=KVS_PORT)
@@ -530,11 +524,12 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     controller) must already be running (`testbed.py up <nf>`). With --up it is brought up
     before the test and torn down after it, unless --keep is given.
     """
-    parser = ArgumentParser(description="Black-box test for a P4 program and its controller on the Tofino 2 model")
+    parser = ArgumentParser(description="Black-box test for a P4 program and its controller on the Tofino model")
     parser.add_argument("--p4", type=Path, required=True, help="P4 program under test (its synapse report, if any, is the .json next to it)")
     parser.add_argument("--controller", type=Path, required=True, help=".cpp: a program that starts bf_switchd itself; .py: a script run against a bf_switchd the testbed starts")
     parser.add_argument("--up", action="store_true", help="build (unless --no-build) and start the testbed first")
     parser.add_argument("--no-build", action="store_true", help="with --up: skip the build step")
+    parser.add_argument("--target", choices=testbed.TARGETS, default=testbed.TOFINO2.name, help="with --up: the Tofino the program is built for and the model runs")
     parser.add_argument("--keep", action="store_true", help="with --up: leave the testbed running afterwards")
     parser.add_argument("--quiet", action="store_true", help="don't print every packet sent/received")
     parser.add_argument("--seed", type=int, help="seed the random flows (default: a fresh one, printed below)")
@@ -566,7 +561,7 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     try:
         testbed.require_root()
         if args.up:
-            testbed.up(p4, controller, do_build=not args.no_build, controller_args=controller_args)
+            testbed.up(p4, controller, do_build=not args.no_build, controller_args=controller_args, target=testbed.TARGETS[args.target])
         else:
             testbed.assert_up(p4, controller)
     except testbed.TestbedError as e:

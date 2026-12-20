@@ -57,9 +57,9 @@ debug: $(APP).p4
 debug-tofino2: $(APP).p4
 	$(ENV_VARS) $(P4C) $(P4C_DEBUG_FLAGS) $(P4_TNA2_BUILD_FLAGS) -o $(BUILD_DIR) $(APP).p4 $(P4_COMPILATION_VARS)
 
-install: $(P4_ASSEMBLY_TNA1)
+install-tofino1: $(P4_ASSEMBLY_TNA1)
 $(P4_ASSEMBLY_TNA1): $(APP).p4
-	$(ENV_VARS) $(P4_BUILD) $(APP).p4 $(P4_COMPILATION_VARS)
+	$(ENV_VARS) $(P4_BUILD) --with-tofino $(APP).p4 P4_VERSION=p4_16 P4_ARCHITECTURE=tna $(P4_COMPILATION_VARS)
 
 install-tofino2: $(P4_ASSEMBLY_TNA2)
 $(P4_ASSEMBLY_TNA2): $(APP).p4
@@ -87,10 +87,10 @@ $(CONTROLLER_BIN): $(CONTROLLER)
 
 controller: controller-release controller-debug
 
-run-packet-sender: install
+run-packet-sender: install-tofino1
 	sudo $(PACKET_SENDER)
 
-run-dev: install controller-debug
+run-dev: install-tofino1 controller-debug
 	@tmux new-session -d -s synapse-p4-dev
 	@tmux split-window -v -d -p 33
 	@tmux split-window -h -d -p 33

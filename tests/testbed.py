@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""
-Lifecycle of the Tofino 2 model testbed: a P4 program and its controller.
+r"""
+Lifecycle of the Tofino model testbed: a P4 program and its controller.
 
 Runs inside the SDE container (needs $SDE and $SDE_INSTALL) as root:
 
     sudo -E ./testbed.py up --p4 ../synthesized/nat-f40000-c0-unif-hmax-tput.p4 \
                            --controller ../synthesized/nat-f40000-c0-unif-hmax-tput.cpp
     sudo -E ./testbed.py up --p4 ../tofino/experts/meta4/p4/meta4.p4 --controller ../tofino/experts/meta4/meta4.py
+    sudo -E ./testbed.py up --target tofino1 --p4 ../tofino/experts/horuseye/p4-tofino1-single-pass/horuseye.p4 \
+                           --controller ../tofino/experts/horuseye/horuseye.py
     sudo -E ./testbed.py status
     sudo -E ./testbed.py down
 
-The program's name is the P4 file's stem. A .cpp controller is a Barefoot program that starts
-bf_switchd itself (a synthesized one does so through libsycon); a .py controller is a script run
-against a bf_switchd started here, which configures the switch and exits.
+The target is Tofino 2 unless --target says otherwise. The program's name is the P4 file's stem. A
+.cpp controller is a Barefoot program that starts bf_switchd itself (a synthesized one does so
+through libsycon); a .py controller is a script run against a bf_switchd started here, which
+configures the switch and exits.
 
 The NF test scripts (echo.py, ...) assume the testbed is already up unless
 they are given --up, in which case they call into this module themselves.
@@ -25,7 +28,8 @@ import re
 import subprocess
 import sys
 import time
-from argparse import ArgumentParser
+from argparse import ArgumentParser, RawDescriptionHelpFormatter
+from dataclasses import dataclass
 from pathlib import Path
 from subprocess import PIPE, STDOUT
 from typing import Callable, Optional
@@ -35,10 +39,23 @@ PROJECT_DIR = TESTS_DIR.parent
 TOFINO_TOOLS_DIR = PROJECT_DIR / "tofino" / "tools"
 
 MAKEFILE = TOFINO_TOOLS_DIR / "Makefile"
-PORTS_FILE = TOFINO_TOOLS_DIR / "ports_tof2.json"
 VETH_SETUP_SCRIPT = TOFINO_TOOLS_DIR / "veth_setup.sh"
 
 LOG_ROOT = Path("/tmp/synapse-tests")
+
+
+@dataclass(frozen=True)
+class Target:
+    name: str
+    install_rule: str
+    arch: str
+    # Front panel port N is the device port of its first lane, on veths 2(N-1) and 2(N-1)+1.
+    ports_file: Path
+
+
+TOFINO1 = Target("tofino1", "install-tofino1", "tf1", TOFINO_TOOLS_DIR / "ports_tof1.json")
+TOFINO2 = Target("tofino2", "install-tofino2", "tf2", TOFINO_TOOLS_DIR / "ports_tof2.json")
+TARGETS = {target.name: target for target in (TOFINO1, TOFINO2)}
 
 # Front panel ports handed to the controller (--ports). The synthesized
 # controllers only wire ports 3..32 to NF devices (see configs/tofino2.toml),
@@ -193,7 +210,7 @@ def invoking_user() -> dict:
     return {}
 
 
-def build(p4: Path, controller: Path) -> None:
+def build(p4: Path, controller: Path, target: Target = TOFINO2) -> None:
     """Compile+install the P4 program and, for a .cpp controller, build it (make skips what is up to date)."""
     env = sde_env()
     logfile = build_log_file(p4.stem)
@@ -207,15 +224,15 @@ def build(p4: Path, controller: Path) -> None:
     # it is the only half that depends on libsycon, whose headers make does not track. Always
     # recompiling it avoids stale binaries linking against an out-of-date libsycon (ABI mismatch).
     # Either is built by tofino/tools/Makefile in the source's own directory, APP naming the file.
-    steps = [("install-tofino2", [], p4)]
+    steps = [(target.install_rule, [], p4)]
     if not controller_is_script(controller):
         steps.append(("controller-debug", ["-B"], controller))
     with open(logfile, "w") as out:
-        for target, extra, source in steps:
+        for rule, extra, source in steps:
             env["APP"] = source.stem
-            log(f"make {target} ({source.name})")
+            log(f"make {rule} ({source.name})")
             proc = subprocess.run(
-                ["make", *extra, "-f", str(MAKEFILE), target],
+                ["make", *extra, "-f", str(MAKEFILE), rule],
                 cwd=source.parent,
                 env=env,
                 stdout=out,
@@ -223,7 +240,7 @@ def build(p4: Path, controller: Path) -> None:
                 **invoking_user(),
             )
             if proc.returncode != 0:
-                raise TestbedError(f"make {target} failed for {source.name}; see {logfile}\n{tail(logfile)}")
+                raise TestbedError(f"make {rule} failed for {source.name}; see {logfile}\n{tail(logfile)}")
 
 
 def _wait_for(predicate, timeout_sec: float, what: str, failed=lambda: False) -> None:
@@ -237,7 +254,7 @@ def _wait_for(predicate, timeout_sec: float, what: str, failed=lambda: False) ->
     raise TestbedError(f"{what}: timed out after {timeout_sec}s")
 
 
-def start_model(nf: str) -> None:
+def start_model(nf: str, target: Target = TOFINO2) -> None:
     env = sde_env()
     logdir = model_log_dir(nf)
     stdout = logdir / "stdout.log"
@@ -248,8 +265,8 @@ def start_model(nf: str) -> None:
             [
                 f"{env['SDE']}/run_tofino_model.sh",
                 "-p", nf,
-                "--arch", "tf2",
-                "-f", str(PORTS_FILE),
+                "--arch", target.arch,
+                "-f", str(target.ports_file),
                 "--log-dir", str(logdir),
             ],
             cwd=logdir,
@@ -261,7 +278,7 @@ def start_model(nf: str) -> None:
         )
 
     def ready() -> bool:
-        return running_model() == nf and f"Loaded {PORTS_FILE}" in tail(stdout, 200)
+        return running_model() == nf and f"Loaded {target.ports_file}" in tail(stdout, 200)
 
     _wait_for(ready, MODEL_READY_TIMEOUT_SEC, "tofino-model start", failed=lambda: proc.poll() is not None)
     log("tofino-model is up")
@@ -301,7 +318,7 @@ def start_controller(controller: Path, nf: str, controller_args: tuple[str, ...]
 _switchd_stdin = None
 
 
-def start_switchd(nf: str) -> None:
+def start_switchd(nf: str, target: Target = TOFINO2) -> None:
     global _switchd_stdin
     env = sde_env()
     logfile = switchd_log_file(nf)
@@ -309,7 +326,7 @@ def start_switchd(nf: str) -> None:
     log(f"starting bf_switchd for {nf} (log: {logfile})")
     with open(logfile, "w") as out:
         proc = subprocess.Popen(
-            [f"{env['SDE']}/run_switchd.sh", "-p", nf, "--arch", "tf2"],
+            [f"{env['SDE']}/run_switchd.sh", "-p", nf, "--arch", target.arch],
             cwd=nf_log_dir(nf),
             env=env,
             stdout=out,
@@ -397,7 +414,7 @@ def _listening_ports() -> set[int]:
     return ports
 
 
-def up(p4: Path, controller: Path, do_build: bool = True, controller_args: tuple[str, ...] = ()) -> None:
+def up(p4: Path, controller: Path, do_build: bool = True, controller_args: tuple[str, ...] = (), target: Target = TOFINO2) -> None:
     """`controller_args` go on the controller's command line (a test's own settings, like
     --test-token-bucket-bytes-per-sec); a controller script gets none."""
     require_root()
@@ -405,13 +422,13 @@ def up(p4: Path, controller: Path, do_build: bool = True, controller_args: tuple
     nf = p4.stem
     script = controller_is_script(controller)
     if do_build:
-        build(p4, controller)
+        build(p4, controller, target)
     if running_model() or running_controller() or running_switchd():
         down()
-    start_model(nf)
+    start_model(nf, target)
     try:
         if script:
-            start_switchd(nf)
+            start_switchd(nf, target)
             run_controller_script(controller, nf)
         else:
             start_controller(controller, nf, controller_args)
@@ -445,17 +462,19 @@ def assert_up(p4: Path, controller: Path) -> None:
 
 
 def main() -> int:
-    parser = ArgumentParser(description=__doc__.strip().splitlines()[0])
+    parser = ArgumentParser(description=__doc__, formatter_class=RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_up = sub.add_parser("up", help="build (unless --no-build), then start model + controller")
     p_up.add_argument("--p4", type=Path, required=True, help="P4 program to compile and install; its stem names the program")
     p_up.add_argument("--controller", type=Path, required=True, help=".cpp: a program that starts bf_switchd itself; .py: a script run against a bf_switchd started here")
     p_up.add_argument("--no-build", action="store_true")
+    p_up.add_argument("--target", choices=TARGETS, default=TOFINO2.name)
 
     p_build = sub.add_parser("build", help="build P4 + controller only")
     p_build.add_argument("--p4", type=Path, required=True)
     p_build.add_argument("--controller", type=Path, required=True)
+    p_build.add_argument("--target", choices=TARGETS, default=TOFINO2.name)
 
     sub.add_parser("down", help="stop controller and model")
     sub.add_parser("status")
@@ -464,9 +483,9 @@ def main() -> int:
 
     try:
         if args.cmd == "up":
-            up(args.p4.resolve(), args.controller.resolve(), do_build=not args.no_build)
+            up(args.p4.resolve(), args.controller.resolve(), do_build=not args.no_build, target=TARGETS[args.target])
         elif args.cmd == "build":
-            build(args.p4.resolve(), args.controller.resolve())
+            build(args.p4.resolve(), args.controller.resolve(), TARGETS[args.target])
         elif args.cmd == "down":
             require_root()
             down()
