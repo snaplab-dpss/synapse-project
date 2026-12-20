@@ -592,6 +592,7 @@ async function route() {
   const [path, query = ""] = location.hash.slice(1).split("?");
   const [, kind, name, tab = "overview"] = path.split("/");
   page.classList.toggle("fill", kind === "solution" && tab !== "overview");
+  page.classList.toggle("document", kind !== "solution" || tab === "overview" || tab === "report");
   try {
     if (kind === "solution") {
       await showSolution(decodeURIComponent(name), tab, new URLSearchParams(query));

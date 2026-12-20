@@ -94,9 +94,12 @@ function describe(name, value) {
   return [NAMES[name] ?? name, shown];
 }
 
+// A wide panel takes a whole row of the page's grid; the others share rows.
 function panel(title, ...content) {
   return element("section", { class: "panel" }, element("h2", {}, title), ...content);
 }
+
+const widePanel = (title, ...content) => Object.assign(panel(title, ...content), { className: "panel wide" });
 
 function buildFacts(title, lines) {
   return panel(title, facts(lines.filter(([, value]) => !Array.isArray(value) || value.length > 0).filter(([name]) => name !== "Avg children per node").map(([name, value]) => describe(name, value))));
@@ -121,7 +124,7 @@ function buildPipeline(stages) {
     const colour = used === 0 ? "" : `b${Math.min(COLOR_STEPS - 1, Math.floor(share * COLOR_STEPS))}`;
     return element("td", { "data-label": name }, element("span", { class: `cell ${colour}` }, formatPercent(share)));
   };
-  return panel(
+  return widePanel(
     `${PIPELINE_HEADING}: ${stages.length} ${stages.length === 1 ? "stage" : "stages"}`,
     element(
       "table",
@@ -150,7 +153,7 @@ function buildPipeline(stages) {
 
 function buildBranching(lines) {
   const points = lines.map(([node, average]) => ({ label: node.replace("Node ", ""), value: Number(average) })).sort((a, b) => a.label - b.label);
-  return panel("Branching per BDD node", columns({ points, format: (v) => formatCount(v, 0), xLabel: "BDD node", yLabel: "Tofino plans offered (mean)" }));
+  return widePanel("Branching per BDD node", columns({ points, format: (v) => formatCount(v, 0), xLabel: "BDD node", yLabel: "Tofino plans offered (mean)" }));
 }
 
 export async function openReport(page, solution) {

@@ -102,6 +102,12 @@ button.link:disabled { opacity: .4; }
 #page.fill { display: flex; flex-direction: column; overflow: hidden; }
 .layout > .results { grid-template-columns: minmax(0, 1fr);  padding: 20px 24px 40px; display: grid; gap: 16px; align-content: start; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* Pages to read sit in a centred column, so wide screens don't leave them hugging the left edge;
+   graphs and code keep the whole width, which they use. */
+:root { --doc: 1500px; --edge: 24px; }
+#page.document { --gutter: max(var(--edge), calc((100% - var(--doc)) / 2)); }
+#page.document .layout > .results, #page.document .page-body > .overview { padding-left: var(--gutter); padding-right: var(--gutter); }
+#page.document .solution-head { margin-left: var(--gutter); margin-right: var(--gutter); }
 .results-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
 .results-head h1 { font-size: 26px; font-weight: 700; line-height: 1.2; }
 .head-end { margin-left: auto; }
@@ -117,9 +123,11 @@ button.link:disabled { opacity: .4; }
 .card header { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
 .card header h2 { font-size: 17px; }
 .card header .muted { font-size: 12.5px; }
-/* One plot per line, as wide as the page allows up to --plot, its cells as tall as the window allows. */
-:root { --plot: 560px; --cell: clamp(22px, 3vh, 30px); }
-.systems { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+/* Plots grow with the screen. An NF's maps share its row, as many as fit, and wrap below when they don't.
+   Every map on a page has the same size: the columns are the same for every NF (auto-fill keeps a column
+   an NF leaves empty), and their cells grow with the map, so a map keeps its shape whatever its width. */
+:root { --plot: clamp(560px, 36vw, 760px); --cell: 26px; }
+.systems, .maps { display: grid; gap: 20px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
 .matrix { display: grid; }
 /* Each NF a section under a heading that stays at the top while its maps scroll by. */
 .nf-row { padding: 0 0 32px; display: grid; gap: 16px; }
@@ -127,9 +135,9 @@ button.link:disabled { opacity: .4; }
 .nf-row header, .card.focus header { position: sticky; top: 0; z-index: 2; background: var(--raised); display: flex; gap: 12px; align-items: baseline; padding: 9px 14px; border-radius: 6px; box-shadow: 0 0 0 6px var(--page); }
 .nf-row h2, .card.focus header h2 { font-size: 18px; font-weight: 700; }
 .nf-row header .muted, .card.focus header .muted { font-size: 14px; }
-.maps { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-.maps > .system, .systems > .system { container-type: inline-size; max-width: var(--plot); }
-@container (max-width: 330px) { .heatmap .cell { font-size: 10px; letter-spacing: -.05em; padding: 0 1px; } .heatmap { border-spacing: 1px; } }
+.maps > .system, .systems > .system { container-type: inline-size; max-width: 760px; }
+.system .heatmap .cell { height: clamp(22px, 4.4cqi, 40px); font-size: clamp(12px, 1.8cqi, 15px); }
+@container (max-width: 330px) { .system .heatmap .cell { font-size: 10px; letter-spacing: -.05em; padding: 0 1px; } .heatmap { border-spacing: 1px; } }
 .system { display: grid; gap: 6px; min-width: 0; align-content: start; border-left: 4px solid var(--system, var(--line)); padding-left: 12px; }
 .system.by-tessera { --system: var(--k0); } .system.by-gallium { --system: var(--k1); } .system.by-expert { --system: var(--k2); }
 .system h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
@@ -163,9 +171,11 @@ a.cell:hover { box-shadow: 0 0 0 2px var(--text); }
 
 /* One solution */
 /* A page reads as a document, top to bottom: one section under the other, each under its heading. */
-.overview { padding: 0 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.overview { padding: 0 24px 32px; display: grid; align-content: start; }
 .panel { border-top: 1px solid var(--line); padding: 18px 0 22px; display: grid; gap: 12px; min-width: 0; justify-items: start; }
-.panel:first-child { border-top: 0; padding-top: 8px; }
+/* Every panel has its rule, but the first row's would double the page title's: clip them. */
+.panels, .overview { clip-path: inset(1px 0 0 0); }
+.panels > .panel:first-child, .overview > .panel:first-child { padding-top: 12px; }
 .panel > * { max-width: 100%; }
 .panel h2 { font-size: 17px; }
 .panel .heatmap, .panel .utilization { width: 100%; max-width: var(--plot); }
@@ -204,7 +214,7 @@ a.cell:hover { box-shadow: 0 0 0 2px var(--text); }
 
 /* Report */
 .page-body > .overview { overflow: auto; flex: 1; min-height: 0; }
-.chart.wide { max-width: calc(var(--plot) * 1.5); }
+.chart.wide { max-width: 900px; }
 table.pipeline { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; }
 table.pipeline th { font-weight: 600; font-size: 12px; text-align: center; vertical-align: bottom; padding: 0 2px 4px; }
 table.pipeline thead th span { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
@@ -247,8 +257,12 @@ table.pipeline td.objects .chips span { font: 11px var(--mono); overflow-wrap: a
 .tile strong { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 .tile span { font-size: 14px; }
 .tile small { font-size: 12.5px; }
-.panels { display: grid; grid-template-columns: minmax(0, 1fr); }
-.chart { width: 100%; height: auto; display: block; overflow: visible; max-width: var(--plot); }
+/* Panels share rows, as many as fit; on one column they read top to bottom, a rule between each. */
+.panels, .overview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); column-gap: 56px; align-items: start; }
+.panels { display: grid; }
+.panel.wide { grid-column: 1 / -1; }
+/* Charts scale as one picture, text included: past a little over their drawn size their text grows too large. */
+.chart { width: 100%; height: auto; display: block; overflow: visible; max-width: 640px; }
 .chart text { font-family: inherit; }
 .chart [tabindex]:focus { outline: none; }
 .chart [tabindex]:focus-visible { outline: 2px solid var(--accent); }
@@ -268,6 +282,7 @@ table.numbers th { font-weight: 600; color: var(--muted); }
 
 @media (max-width: 760px) {
   body { display: block; height: auto; }
+  :root { --edge: 14px; }
   .layout > .results { padding: 16px 14px 32px; }
   .solution-head { margin: 16px 14px 10px; }
   .overview, .toolbar { padding-left: 14px; padding-right: 14px; }
