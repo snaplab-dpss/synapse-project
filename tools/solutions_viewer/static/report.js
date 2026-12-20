@@ -1,5 +1,5 @@
 import { columns } from "./charts.js";
-import { clear, element, fetchText, formatCount, formatPercent } from "./common.js";
+import { clear, element, fetchText, formatCount, formatPercent, getFileUrl } from "./common.js";
 import { facts } from "./board.js";
 
 // What synapse calls a line of its report, and what the page calls it. A line left out keeps synapse's name.
@@ -158,7 +158,7 @@ function buildBranching(lines) {
 
 export async function openReport(page, solution) {
   clear(page, element("p", { class: "notice" }, "Loading…"));
-  const { sections, stages } = parseReport(await fetchText(`api/solutions/${encodeURIComponent(solution.name)}/file/report`));
+  const { sections, stages } = parseReport(await fetchText(getFileUrl(solution, "report")));
   const section = (name) => sections.get(name) ?? [];
   const branching = section("Search Metadata").find(([name]) => name === "Avg children per node")?.[1] ?? [];
   clear(

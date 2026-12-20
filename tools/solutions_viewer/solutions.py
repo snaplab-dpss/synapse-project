@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -13,6 +13,8 @@ sys.path.insert(0, str(CURRENT_DIR.parent / "paper"))
 
 from util.nfs import NF_LABELS, NF_ORDER
 from util.tofino_resource_parser import parse_tofino_resource_utilization, parse_tofino_resources_file
+
+UTILIZATION_DIGITS = 6
 
 FILES = {
     "p4": ".p4",
@@ -24,7 +26,6 @@ FILES = {
     "bdd": "-bdd.dot",
     "ss": "-ss.dot",
 }
-GRAPHS = ("ep", "bdd", "ss")
 
 GALLIUM_PREFIX = "gallium-"
 WORKLOAD = re.compile(r"^(?P<nf>.+?)-f(?P<flows>\d+)-c(?P<churn>\d+)-(?:unif|zipf(?P<skew>\d+(?:_\d+)?))(?:-h(?P<heuristic>.+))?$")
@@ -76,7 +77,8 @@ class Solution:
     speculation_us: float
     commit_us: float
     data_structures: list[str]
-    files: list[str]
+    utilization: Optional[dict[str, float]]  # every resource's share of the switch's
+    files: dict[str, int]  # the size of each of its files, by kind
 
 
 def renumber_ids(text: str) -> str:
@@ -98,7 +100,7 @@ def get_resources(path: Path) -> dict[str, Optional[float]]:
 
 def parse_solution(directory: Path, name: str) -> Solution:
     paths = {kind: directory / f"{name}{suffix}" for kind, suffix in FILES.items()}
-    files = [kind for kind, path in paths.items() if path.exists()]
+    files = {kind: path.stat().st_size for kind, path in paths.items() if path.exists()}
 
     report = json.loads(paths["json"].read_text())
     is_gallium = name.startswith(GALLIUM_PREFIX)
@@ -133,8 +135,13 @@ def parse_solution(directory: Path, name: str) -> Solution:
         speculation_us=report["global_stats"]["time_per_speculation_us"],
         commit_us=report["global_stats"]["time_per_instantiation_us"],
         data_structures=sorted({i["implementation"].split("::")[-1] for i in report["implementations"]}),
+        utilization=get_utilization(paths["resources"]) if "resources" in files else None,
         files=files,
     )
+
+
+def get_utilization(path: Path) -> dict[str, float]:
+    return {name: round(share, UTILIZATION_DIGITS) for name, share in parse_tofino_resource_utilization(path).items()}
 
 
 class SolutionsDirectory:
@@ -143,15 +150,6 @@ class SolutionsDirectory:
     def __init__(self, directory: Path) -> None:
         self.directory = directory
         self.parsed: dict[str, tuple[tuple[int, ...], Solution]] = {}
-
-    def get_names(self) -> set[str]:
-        return {path.stem for path in self.directory.glob("*.json")}
-
-    def get_path(self, name: str, kind: str) -> Optional[Path]:
-        if kind not in FILES or name not in self.get_names():
-            return None
-        path = self.directory / f"{name}{FILES[kind]}"
-        return path if path.is_file() else None
 
     def get_solution(self, name: str) -> Solution:
         paths = [self.directory / f"{name}{suffix}" for suffix in FILES.values()]
@@ -164,7 +162,7 @@ class SolutionsDirectory:
         """The solutions, in the paper's order of NFs, and why each unreadable one was left out."""
         solutions = []
         errors = {}
-        for name in self.get_names():
+        for name in sorted(path.stem for path in self.directory.glob("*.json")):
             try:
                 solutions.append(self.get_solution(name))
             except (AssertionError, KeyError, OSError, ValueError, IndexError) as error:
@@ -173,11 +171,3 @@ class SolutionsDirectory:
         nf_position = {nf: position for position, nf in enumerate(NF_ORDER)}
         solutions.sort(key=lambda s: (nf_position.get(s.nf, len(nf_position)), s.nf, s.system, s.heuristic or "", s.flows or 0, s.churn_fpm or 0, s.skew or 0))
         return solutions, errors
-
-    def get_utilization(self, name: str) -> Optional[dict[str, float]]:
-        path = self.get_path(name, "resources")
-        return parse_tofino_resource_utilization(path) if path else None
-
-
-def to_dict(solution: Solution) -> dict:
-    return asdict(solution)

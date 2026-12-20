@@ -1,6 +1,7 @@
-import { Cursor, bindFinder, clear, element, fetchText, formatCount, showError } from "./common.js";
+import { Cursor, afterPaint, bindFinder, clear, element, fetchTextWithProgress, formatBytes, formatCount, getFileUrl, showError } from "./common.js";
 
 const MAX_SCALE = 4;
+const MAX_DRAWN_CHARACTERS = 64e6;
 const ZOOM_STEP = 1.3;
 const SELECTED_SCALE = 0.9;
 
@@ -192,7 +193,7 @@ function buildLegend(graph) {
 }
 
 function buildLinks(node, kind, solution, go) {
-  const button = (label, tab, target) => (solution.files.includes(tab) ? [element("button", { onclick: () => go(tab, target) }, label)] : []);
+  const button = (label, tab, target) => (tab in solution.files ? [element("button", { onclick: () => go(tab, target) }, label)] : []);
   if (kind === "ep") {
     const [, ep, bdd] = node.text.match(IDS_IN_LABEL) ?? [];
     return ep ? [...button("Its P4", "p4", `?node=${ep}`), ...button("Its controller code", "controller", `?node=${ep}`), ...button(`BDD node ${bdd}`, "bdd", `?node=${bdd}`)] : [];
@@ -203,29 +204,137 @@ function buildLinks(node, kind, solution, go) {
   return [];
 }
 
+// The graphs drawn so far, with the dot each was drawn from, the latest last, so that going back to one whose dot is
+// the same doesn't draw it again.
+const drawn = new Map();
+let worker = null;
+let drawing = null;
+
+function remember(key, dot, svg) {
+  drawn.delete(key);
+  drawn.set(key, { dot, svg });
+  const size = ({ dot, svg }) => dot.length + svg.length;
+  let characters = [...drawn.values()].reduce((sum, graph) => sum + size(graph), 0);
+  for (const [oldest, graph] of drawn) {
+    if (characters <= MAX_DRAWN_CHARACTERS || oldest === key) {
+      break;
+    }
+    drawn.delete(oldest);
+    characters -= size(graph);
+  }
+}
+
+// One graph is drawn at a time: another stops the one under way, whose page was left.
+function drawWithGraphviz(key, dot) {
+  if (drawing?.key === key && drawing.dot === dot) {
+    return drawing.promise;
+  }
+  if (drawing) {
+    worker.terminate();
+    worker = null;
+    drawing.reject(new Error("Stopped"));
+  }
+  worker ??= new Worker(new URL("graphviz-worker.js", import.meta.url), { type: "module" });
+  const promise = new Promise((resolve, reject) => {
+    drawing = { key, dot, reject };
+    worker.onmessage = ({ data }) => {
+      drawing = null;
+      data.error === undefined ? resolve(data.svg) : reject(new Error(data.error));
+    };
+    worker.onerror = (event) => {
+      drawing = null;
+      worker = null;
+      reject(new Error(event.message || "Graphviz could not start"));
+    };
+    worker.postMessage(dot);
+  });
+  drawing.promise = promise;
+  return promise;
+}
+
+// A graph's SVG, telling onStep when its dot file is downloading, with the bytes received, and when it is drawing.
+// The dot file is always downloaded, so that a graph is drawn again when its file changed.
+export async function getSvg(solution, kind, onStep = () => {}) {
+  const key = `${solution.name}/${kind}`;
+  onStep("download", 0);
+  const dot = await fetchTextWithProgress(getFileUrl(solution, kind), (received) => onStep("download", received));
+  if (drawn.get(key)?.dot !== dot) {
+    onStep("draw");
+    remember(key, dot, await drawWithGraphviz(key, dot));
+  }
+  const { svg } = drawn.get(key);
+  remember(key, dot, svg);
+  return svg;
+}
+
 // The graph fills the page; its legend and size go in the page's head, a chosen node, with the ways on from it, in a
 // card over the graph's corner, and finding and moving in the bar over the graph.
 export async function openGraph(page, tools, solution, kind, name, target, go) {
-  const canvas = element("div", { class: "canvas" }, element("p", { class: "notice" }, `Drawing the ${name}…`));
+  // How far along the graph is: its download counts bytes; Graphviz tells nothing, so its drawing counts seconds;
+  // reading and laying out hold up the page, so they show only their names.
+  const stage = element("span", {}, `Downloading the ${name}…`);
+  const bar = element("progress");
+  const detail = element("span", { class: "muted" });
+  const notice = element("div", { class: "notice loading", role: "status" }, stage, bar, detail);
+  const canvas = element("div", { class: "canvas" }, notice);
   const shown = element("div", { class: "shown", hidden: true });
   const { input, previous, next, count } = tools.find;
   input.placeholder = SEARCH_HINTS[kind];
   clear(page, element("div", { class: "graph" }, canvas, shown));
 
-  const url = `api/solutions/${encodeURIComponent(solution.name)}`;
+  const show = (text, value, max) => {
+    stage.textContent = text;
+    detail.textContent = "";
+    if (value === undefined) {
+      bar.removeAttribute("value");
+    } else {
+      Object.assign(bar, { max, value: Math.min(value, max) });
+    }
+  };
+  const size = solution.files[kind];
+  let timer;
   let svg;
   try {
-    const parsed = new DOMParser().parseFromString(await fetchText(`${url}/graph/${kind}`), "image/svg+xml");
+    const text = await getSvg(solution, kind, (step, received) => {
+      if (step === "download") {
+        show(`Downloading the ${name}…`, received, size);
+        detail.textContent = `${formatBytes(received)} of ${formatBytes(size)}`;
+      } else {
+        show(`Drawing the ${name}…`);
+        const started = performance.now();
+        timer = setInterval(() => (detail.textContent = `${Math.floor((performance.now() - started) / 1000)} s`), 1000);
+      }
+    });
+    clearInterval(timer);
+    if (!canvas.isConnected) {
+      return () => {};
+    }
+    show(`Reading the ${name}…`);
+    await afterPaint();
+    const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
     svg = document.importNode(parsed.documentElement, true);
   } catch (error) {
-    showError(canvas, error.message);
+    clearInterval(timer);
+    if (canvas.isConnected) {
+      showError(canvas, error.message);
+    }
     return () => {};
   }
   if (!canvas.isConnected) {
     return () => {};
   }
   svg.querySelectorAll("script").forEach((script) => script.remove());
-  clear(canvas, svg);
+  // Laid out hidden under the notice, so that the notice stays up while the page is held up.
+  show(`Laying out the ${name}…`);
+  await afterPaint();
+  if (!canvas.isConnected) {
+    return () => {};
+  }
+  svg.style.visibility = "hidden";
+  canvas.append(svg);
+  svg.getBBox();
+  notice.remove();
+  svg.style.visibility = "";
 
   const graph = new Graph(svg);
   const viewport = new Viewport(canvas, svg);

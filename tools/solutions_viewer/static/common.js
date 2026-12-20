@@ -33,6 +33,55 @@ async function fetchOk(url) {
 export const fetchJson = async (url) => (await fetchOk(url)).json();
 export const fetchText = async (url) => (await fetchOk(url)).text();
 
+// The text at url, reporting each part received.
+export async function fetchTextWithProgress(url, onProgress) {
+  const reader = (await fetchOk(url)).body.getReader();
+  const parts = [];
+  let received = 0;
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    parts.push(read.value);
+    received += read.value.length;
+    onProgress(received);
+  }
+  return new Blob(parts).text();
+}
+
+// Where the solutions' files are, from the index.
+const files = { directory: "", suffixes: {} };
+
+export function setFiles(directory, suffixes) {
+  Object.assign(files, { directory, suffixes });
+}
+
+export const getFileUrl = (solution, kind) => `${files.directory}/${encodeURIComponent(solution.name)}${files.suffixes[kind]}`;
+
+// Opens text in a new tab as plain text: a static host may serve a file whose type it doesn't know as a download.
+export async function openAsText(getText) {
+  const tab = window.open("", "_blank");
+  if (!tab) {
+    return;
+  }
+  try {
+    tab.location.href = URL.createObjectURL(new Blob([await getText()], { type: "text/plain; charset=utf-8" }));
+  } catch (error) {
+    tab.close();
+    throw error;
+  }
+}
+
+export function download(text, type, name) {
+  const link = element("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
+// Resolves once the browser has painted, so that a message is on screen before work that holds up the page.
+export const afterPaint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+export function formatBytes(bytes) {
+  return bytes >= 1e6 ? `${formatCount(bytes / 1e6, 1)} MB` : `${formatCount(Math.ceil(bytes / 1e3), 0)} kB`;
+}
+
 export function formatCount(value, decimals) {
   return value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 }

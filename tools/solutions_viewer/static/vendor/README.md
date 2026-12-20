@@ -1,0 +1,1 @@
+`viz.js` is `dist/viz.js` of [@viz-js/viz](https://www.npmjs.com/package/@viz-js/viz) 3.32.0 (MIT, `viz-LICENSE`): [Graphviz](https://graphviz.org) 16.1.3 compiled to WebAssembly, which the page draws its graphs with. Graphviz is under the [Eclipse Public License](https://graphviz.org/license/).

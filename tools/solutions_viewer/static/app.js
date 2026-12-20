@@ -1,9 +1,9 @@
-import { openGraph } from "./graph.js";
+import { getSvg, openGraph } from "./graph.js";
 import { openCode } from "./code.js";
 import { openReport } from "./report.js";
 import { STATISTICS_SECTIONS, buildStatistics } from "./stats.js";
 import { facts, field, group, options, viewList } from "./board.js";
-import { clear, element, fetchJson, formatChurn, formatCount, formatPercent, formatRate, showError } from "./common.js";
+import { clear, download, element, fetchJson, fetchText, formatChurn, formatCount, formatPercent, formatRate, getFileUrl, openAsText, setFiles, showError } from "./common.js";
 
 const board = document.getElementById("board");
 const page = document.getElementById("page");
@@ -490,21 +490,45 @@ async function showSolutionOverview(page, solution) {
       ),
     ),
   );
-  const resources = await fetchJson(`api/solutions/${encodeURIComponent(solution.name)}/utilization`);
-  clear(utilization, element("h2", {}, "Switch utilization"), buildUtilization(resources));
+  clear(utilization, element("h2", {}, "Switch utilization"), buildUtilization(solution.utilization));
+}
+
+// A graph's SVG is drawn here, in the page, so it is downloaded from the page; "SVG…" while it is being drawn.
+function buildSvgLink(solution, kind) {
+  const link = element("a", { href: getFileUrl(solution, kind) }, "SVG");
+  link.addEventListener("click", async (event) => {
+    event.preventDefault();
+    link.textContent = "SVG…";
+    try {
+      download(await getSvg(solution, kind), "image/svg+xml", `${solution.name}-${kind}.svg`);
+    } finally {
+      link.textContent = "SVG";
+    }
+  });
+  return link;
+}
+
+// A file opens as plain text whatever type its host gives it.
+function buildRawLink(solution, kind) {
+  const url = getFileUrl(solution, kind);
+  const link = element("a", { href: url, target: "_blank" }, GRAPHS[kind] ? "dot" : "raw");
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    openAsText(() => fetchText(url));
+  });
+  return link;
 }
 
 // The board of a solution, the same on each of its pages: which page to show, and its files.
 function drawSolutionBoard(solution, tab) {
-  const pages = TABS.filter(([key]) => key === "overview" || solution.files.includes(key)).map(([key, label]) => ({
+  const pages = TABS.filter(([key]) => key === "overview" || key in solution.files).map(([key, label]) => ({
     label,
     current: key === tab,
     onclick: () => (location.hash = linkTo(solution, key)),
   }));
-  const url = `api/solutions/${encodeURIComponent(solution.name)}`;
-  const files = TABS.filter(([key]) => key !== "overview" && solution.files.includes(key)).flatMap(([key, label]) => [
+  const files = TABS.filter(([key]) => key !== "overview" && key in solution.files).flatMap(([key, label]) => [
     element("span", {}, label),
-    element("span", { class: "links" }, ...(GRAPHS[key] ? [element("a", { href: `${url}/graph/${key}`, download: `${solution.name}-${key}.svg` }, "SVG")] : []), element("a", { href: `${url}/file/${key}`, target: "_blank" }, GRAPHS[key] ? "dot" : "raw")),
+    element("span", { class: "links" }, ...(GRAPHS[key] ? [buildSvgLink(solution, key)] : []), buildRawLink(solution, key)),
   ]);
   clear(
     board,
@@ -626,7 +650,9 @@ function arrangeEntries(evaluation) {
 async function start() {
   let evaluation;
   try {
-    ({ solutions, errors: unreadable, evaluation } = await fetchJson("api/solutions"));
+    let directory, suffixes;
+    ({ directory, suffixes, solutions, errors: unreadable, evaluation } = await fetchJson("solutions.json"));
+    setFiles(directory, suffixes);
   } catch (error) {
     showError(page, error.message);
     return;

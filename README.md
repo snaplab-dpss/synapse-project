@@ -208,11 +208,13 @@ Running the script without arguments will, for each NF and *using all available 
 
 ## Browsing the synthesized solutions
 
-`tools/view_solutions.py` serves a web page to browse the solutions in `synthesized`: compare their measured and predicted performance, what they use of the switch, and how long they took to find, filter them by NF, system, workload, and data structure, and explore their execution plan, BDD, and search space next to the code they became. It needs [Graphviz](https://graphviz.org) to draw the graphs.
+`tools/solutions_viewer/static` is a web page to browse the solutions in `synthesized`: compare their measured and predicted performance, what they use of the switch, and how long they took to find, filter them by NF, system, workload, and data structure, and explore their execution plan, BDD, and search space next to the code they became. It is a static site: the browser reads the solutions' files and draws their graphs itself, with Graphviz compiled to WebAssembly, so any static host that serves the repository can serve it.
+
+It reads an index of the solutions, `tools/solutions_viewer/static/solutions.json`. `tools/view_solutions.py` serves the page, and writes the index again each time the page is loaded, so the page always shows the solutions as they are. `tools/build_solutions_page.py` writes the index without serving the page; commit the index with any change to `synthesized` or the evaluation's data.
 
 ```bash
 $ ./tools/view_solutions.py                               # only from this machine, at http://127.0.0.1:8000
 $ ./tools/view_solutions.py --host 0.0.0.0 --port 8080    # from other machines in the network too
 ```
 
-With `--host 0.0.0.0` anyone who can reach this machine can read the solutions. Use `--dir` to browse another directory of synapse's output.
+With `--host 0.0.0.0` anyone who can reach this machine can read the solutions.

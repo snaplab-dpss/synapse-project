@@ -247,6 +247,9 @@ table.pipeline td.objects .chips span { font: 11px var(--mono); overflow-wrap: a
 .canvas .edge.path polygon { fill: #f47230; stroke: #f47230; }
 .canvas .selected :is(polygon:first-of-type, ellipse) { stroke: #f47230; stroke-width: 6; }
 .canvas .notice, .canvas .error { position: absolute; inset: auto 0; top: 20%; color: #191919; background: none; }
+.notice.loading { display: grid; justify-items: center; gap: 10px; }
+.notice.loading progress { width: min(320px, 70%); height: 6px; accent-color: var(--accent); }
+.notice.loading .muted { min-height: 1.4em; font-variant-numeric: tabular-nums; }
 
 /* Statistics */
 .statistics { display: grid; gap: 16px; }

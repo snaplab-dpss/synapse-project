@@ -1,4 +1,4 @@
-import { Cursor, bindFinder, clear, element, fetchText } from "./common.js";
+import { Cursor, bindFinder, clear, element, fetchText, getFileUrl } from "./common.js";
 
 const words = (text) => new Set(text.split(" "));
 // Each language's own keywords: a name one language reserves is a plain name in the other. Those that steer control
@@ -81,7 +81,7 @@ function highlightLine(text, language, types) {
 // The code fills the page, under the bar that finds in it.
 export async function openCode(page, tools, solution, kind, target) {
   clear(page, element("p", { class: "notice" }, "Loading…"));
-  const url = `api/solutions/${encodeURIComponent(solution.name)}/file/${kind}`;
+  const url = getFileUrl(solution, kind);
   const lines = (await fetchText(url)).replace(/\n$/, "").split("\n");
   const types = getDeclaredTypes(lines);
   const rows = lines.map((line) => element("div", {}, ...highlightLine(line, LANGUAGES[kind], types)));
