@@ -57,6 +57,17 @@ std::vector<std::unordered_set<const DS *>> CacheTable::get_internal() const {
   return internal_ds;
 }
 
+std::unordered_set<DS_ID> CacheTable::get_primitives_of_other_call_sites(uint64_t call_site) const {
+  const DS_ID own = build_table_name(id, call_site);
+  std::unordered_set<DS_ID> others;
+  for (const Table &table : tables) {
+    if (table.id != own) {
+      others.insert(table.id);
+    }
+  }
+  return others;
+}
+
 bool CacheTable::has_table(bdd_node_id_t op) const { return get_table(op) != nullptr; }
 
 const Table *CacheTable::get_table(bdd_node_id_t op) const {

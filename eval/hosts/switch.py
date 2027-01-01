@@ -50,7 +50,7 @@ class SwitchBase:
         compilation_vars = " ".join([f"-D{key}={value}" for key, value in compile_time_vars])
 
         if self.tofino_version == 1:
-            make_target = "install"
+            make_target = "install-tofino1"
         elif self.tofino_version == 2:
             make_target = "install-tofino2"
         else:

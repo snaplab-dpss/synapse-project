@@ -134,6 +134,9 @@ Symbols get_produced_symbols(const TNA &tna, const Module *module) {
   }
   const Call *call_node = dynamic_cast<const Call *>(node);
   Symbols symbols       = call_node->get_local_symbols();
+  if (const TofinoModule *tofino_module = dynamic_cast<const TofinoModule *>(module)) {
+    symbols.add(tofino_module->get_created_symbols());
+  }
   if (call_node->get_call().function_name == "vector_return") {
     if (const Call *vector_borrow = call_node->get_vector_borrow_from_return()) {
       symbols.add(vector_borrow->get_local_symbols());
@@ -156,14 +159,27 @@ void insert_primitive_ds(const TofinoContext *tofino_ctx, const TofinoModule *mo
       deps.insert(ds_id);
       continue;
     }
+    if (ds->id != ds_id) {
+      if (tofino_ctx->get_tna().pipeline.already_placed(ds_id)) {
+        deps.insert(ds_id);
+      }
+      continue;
+    }
+    const std::unordered_set<DS_ID> others =
+        module->get_node() ? ds->get_primitives_of_other_call_sites(module->get_node()->get_id()) : std::unordered_set<DS_ID>{};
     for (const std::unordered_set<DS_ID> &data_structures : ds->get_internal_primitive_ids()) {
-      deps.insert(data_structures.begin(), data_structures.end());
+      for (const DS_ID &part : data_structures) {
+        if (!others.contains(part) && tofino_ctx->get_tna().pipeline.already_placed(part)) {
+          deps.insert(part);
+        }
+      }
     }
   }
 }
 
 // The port-to-device table is no BDD object: a reserved address stands for it in the registry.
 constexpr addr_t PORT_TO_NF_DEV_OBJ = std::numeric_limits<addr_t>::max();
+constexpr addr_t FORWARDING_OBJ     = std::numeric_limits<addr_t>::max() - 1;
 
 // Both boundaries start a fresh dependency chain: a recirculation because it is a new pass, an
 // egress crossing because the egress is a second 20-stage pipeline with its own depth budget.
@@ -217,10 +233,28 @@ void TofinoContext::place_port_to_nf_dev_table() {
   place(PORT_TO_NF_DEV_OBJ, table, {});
 }
 
+void TofinoContext::place_forwarding_table() {
+  // As the template declares it: 128 entries keyed by the operation, the device and the ingress port.
+  Table *table = new Table(FORWARDING_TABLE, 128, {8, 32, 16}, {16}, TimeAware::No, TableMatch::Ternary);
+  place(FORWARDING_OBJ, table, {});
+}
+
+bool TofinoContext::place_forwarding_table_after(const std::unordered_set<DS_ID> &decision) {
+  const DS *table = data_structures.get_ds_from_id(FORWARDING_TABLE);
+  if (!can_place(table, decision)) {
+    return false;
+  }
+  tna.pipeline.place(table, decision);
+  return true;
+}
+
 std::unordered_set<DS_ID> TofinoContext::get_stateful_deps(const EP *ep, const BDDNode *node) {
   std::unordered_set<DS_ID> deps          = collect_deps(ep, node, [](const Module *) { return true; });
   const std::unordered_set<DS_ID> control = get_control_deps(ep, node);
   deps.insert(control.begin(), control.end());
+  if (node->get_type() == BDDNodeType::Call && node->get_used_symbols().has(ep->get_bdd()->get_device().name)) {
+    deps.insert(INGRESS_PORT_TO_NF_DEV_TABLE);
+  }
   return deps;
 }
 
@@ -281,9 +315,8 @@ std::unordered_set<DS_ID> TofinoContext::get_control_deps(const EP *ep, const BD
     if (type == ModuleType::Tofino_If && !skipped.contains(module->get_node()->get_id())) {
       const If *if_module = static_cast<const If *>(module);
       guard(if_module->get_original_condition());
-      for (const If::materialized_operand_t &operand : if_module->get_materialized_operands()) {
-        deps.insert(operand.action_id);
-      }
+      const std::unordered_set<DS_ID> ahead = if_module->get_generated_ds();
+      deps.insert(ahead.begin(), ahead.end());
     }
     bool produces = false;
     for (const symbol_t &symbol : get_produced_symbols(target_tna, module).get()) {
@@ -413,6 +446,40 @@ void TofinoContext::place(addr_t obj, DS *ds, const std::unordered_set<DS_ID> &d
   tna.pipeline.place(ds, deps);
 }
 
+std::optional<DS_ID> TofinoContext::place_input(const EP *ep, const BDDNode *node, const std::string &reader, klee::ref<klee::Expr> input) {
+  std::unordered_set<DS_ID> deps          = get_dataflow_deps(ep, node, input);
+  const std::unordered_set<DS_ID> control = get_control_deps(ep, node);
+  deps.insert(control.begin(), control.end());
+  return place_step("input_" + reader, input->getWidth(), deps);
+}
+
+std::optional<DS_ID> TofinoContext::place_step(const std::string &id, bits_t width, const std::unordered_set<DS_ID> &deps) {
+  if (data_structures.has(id)) {
+    return id;
+  }
+
+  const compute_op_t write{.id = id, .kind = ComputeOpKind::ALU, .width = width, .fn = "", .args = {}, .out = nullptr, .in_hash = false};
+  const addr_t obj      = std::hash<std::string>{}(id);
+  ComputeAction *action = new ComputeAction(id, obj, {write});
+  if (!can_place(action, deps)) {
+    delete action;
+    return {};
+  }
+  place(obj, action, deps);
+  return id;
+}
+
+bool TofinoContext::place_inputs(const EP *ep, const BDDNode *node, const std::vector<named_input_t> &inputs, std::unordered_set<DS_ID> &deps) {
+  for (const auto &[name, input] : inputs) {
+    const std::optional<DS_ID> step = place_input(ep, node, std::to_string(node->get_id()) + "_" + name, input);
+    if (!step) {
+      return false;
+    }
+    deps.insert(*step);
+  }
+  return true;
+}
+
 bool TofinoContext::can_place(const DS *ds, const std::unordered_set<DS_ID> &deps) const {
   return tna.pipeline.can_place(ds, deps) == PlacementStatus::Success;
 }
@@ -425,7 +492,7 @@ std::optional<TofinoContext::compute_op_plan_t> TofinoContext::plan_compute_op(c
     return {};
   }
 
-  const int op_hash_dist_units = (op.kind == ComputeOpKind::Hash) ? ComputeAction::hash_dist_units_for(op.width) : 0;
+  const int op_hash_dist_units = ComputeAction::hash_dist_units_for(op);
 
   int best_stage_id = -1;
   DS_ID best_action_id;
@@ -701,6 +768,18 @@ std::optional<size_t> TofinoContext::get_loop_role(const std::string &symbol) co
 }
 
 void TofinoContext::set_loop_role(const std::string &symbol, size_t role) { compute_reuse.mutate().loop_roles[symbol] = role; }
+
+void TofinoContext::register_loop_value(size_t loop, size_t iteration, size_t body_op, bdd_node_id_t node, const std::string &op_id) {
+  compute_reuse.mutate().loop_values.insert({loop_value_key_t{loop, iteration, body_op}, loop_value_t{node, op_id}});
+}
+
+std::optional<loop_value_t> TofinoContext::find_loop_value(size_t loop, size_t iteration, size_t body_op) const {
+  const auto found_it = compute_reuse->loop_values.find({loop, iteration, body_op});
+  if (found_it == compute_reuse->loop_values.end()) {
+    return {};
+  }
+  return found_it->second;
+}
 
 void TofinoContext::mark_loop_action(DS_ID action, const loop_key_t &key) {
   if (!compute_reuse->loop_actions.contains(action)) {

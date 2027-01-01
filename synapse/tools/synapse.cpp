@@ -79,6 +79,7 @@ struct args_t {
     std::cout << "]\n";
     std::cout << "  Pause on BT:        " << search_config.pause_and_show_on_backtrack << "\n";
     std::cout << "  Not greedy:         " << search_config.not_greedy << "\n";
+    std::cout << "  Spec. correction:   " << search_config.mispredictions_to_correct << "\n";
     std::cout << "  Assert integrity:   " << search_config.assert_integrity << "\n";
 
     std::cout << "Debug:\n";
@@ -138,6 +139,7 @@ void dump_final_report(const args_t &args, const search_report_t &search_report)
       {"elapsed_time_seconds", search_report.meta.elapsed_time},
       {"steps", search_report.meta.steps},
       {"backtracks", search_report.meta.backtracks},
+      {"tput_speculation_mispredictions", search_report.meta.tput_speculation_mispredictions},
       {"ss_size", search_report.meta.ss_size},
       {"unfinished_eps", search_report.meta.unfinished_eps},
       {"finished_eps", search_report.meta.finished_eps},
@@ -206,6 +208,7 @@ void dump_final_hr_report(const args_t &args, const search_report_t &search_repo
   }
   out_hr_report << "  No reorder:         " << args.search_config.no_reorder << "\n";
   out_hr_report << "  Not greedy:         " << args.search_config.not_greedy << "\n";
+  out_hr_report << "  Spec. correction:   " << args.search_config.mispredictions_to_correct << "\n";
   out_hr_report << "\n";
 
   out_hr_report << "Winner:\n";
@@ -225,6 +228,7 @@ void dump_final_hr_report(const args_t &args, const search_report_t &search_repo
   out_hr_report << "  Elapsed time:       " << search_report.meta.elapsed_time << " seconds\n";
   out_hr_report << "  Steps:              " << int2hr(search_report.meta.steps) << "\n";
   out_hr_report << "  Backtracks:         " << int2hr(search_report.meta.backtracks) << "\n";
+  out_hr_report << "  Tput mispred.:      " << int2hr(search_report.meta.tput_speculation_mispredictions) << "\n";
   out_hr_report << "  Search space size:  " << int2hr(search_report.meta.ss_size) << "\n";
   out_hr_report << "  Unfinished EPs:     " << int2hr(search_report.meta.unfinished_eps) << "\n";
   out_hr_report << "  Finished EPs:       " << int2hr(search_report.meta.finished_eps) << "\n";
@@ -277,42 +281,47 @@ int main(int argc, char **argv) {
 
   app.add_option("--in", args.input_bdd_file, "Input file for BDD deserialization.")->required();
   app.add_option("--out", args.out_dir, "Output directory for every generated file.")->default_val(".");
-  app.add_option("--name", args.name, "Synthesized filenames (without extensions) (defaults to \"synapse-{bdd filename}\").");
+  app.add_option(
+      "--name", args.name,
+      "Synthesized filenames (without extensions) (defaults to \"synapse-{nf}-{heuristic}-{seed}\", then \"-{profile}\" if there is one).");
   app.add_option("--config", args.targets_config_file, "Configuration file.")->required();
   app.add_option("--heuristic", args.heuristic_opt, "Chosen heuristic.")
       ->transform(CLI::CheckedTransformer(str_to_heuristic_opt, CLI::ignore_case))
       ->required();
   app.add_option("--profile", args.profile_file, "BDD profile file JSON.");
   app.add_option("--seed", args.seed, "Random seed.")->default_val(std::random_device()());
-  app.add_option("--peek", args.search_config.peek, "Peek execution plans.");
+  app.add_option("--peek", args.search_config.peek, "Show each execution plan that has one of these ids when the search makes it.");
   app.add_option("--force-decisions", args.search_config.forced_search_decisions, "Force search to use these EPs.");
   app.add_flag("--no-reorder", args.search_config.no_reorder, "Deactivate BDD reordering.");
   app.add_flag("--show-prof", args.show_prof, "Show NF profiling.");
   app.add_flag("--show-ep", args.show_ep, "Show winner Execution Plan.");
   app.add_flag("--show-ss", args.show_ss, "Show the entire search space.");
-  app.add_flag("--show-bdd", args.show_bdd, "Show the BDD's solution.");
+  app.add_flag("--show-bdd", args.show_bdd, "Show the BDD of the solution, with its profile.");
   app.add_flag("--assert-integrity", args.search_config.assert_integrity, "Assert integrity of EPs during search.");
-  app.add_flag("--backtrack", args.search_config.pause_and_show_on_backtrack, "Pause on backtrack.");
+  app.add_flag("--pause-on-backtrack", args.search_config.pause_and_show_on_backtrack,
+               "Pause at each backtrack and show the plan that the search continues from.");
   std::string walk_file, walk_replay_file;
-  app.add_option("--walk", walk_file,
-                 "Walk the search by hand: at every step with more than one child, show them and take a pick. Decisions are read "
-                 "from this file if it exists and appended to it. Combine with --backtrack to stop where a pick dies.");
-  app.add_option("--walk-replay", walk_replay_file,
-                 "Replay a recorded walk without prompting; stop, with the offered set dumped, at the first step it does not cover.");
+  CLI::Option *walk_option =
+      app.add_option("--walk", walk_file,
+                     "Walk the search by hand: at every step with more than one child, show them and take a pick. Decisions are read "
+                     "from this file if it exists and appended to it. Combine with --pause-on-backtrack to stop where a pick dies.");
+  CLI::Option *walk_replay_option =
+      app.add_option("--walk-replay", walk_replay_file,
+                     "Replay a recorded walk without prompting; stop, with the offered set dumped, at the first step it does not cover.");
+  walk_option->excludes(walk_replay_option);
   app.add_flag("--not-greedy", args.search_config.not_greedy, "Don't stop on first solution.");
-  app.add_flag("--allow-deadends{false}", args.search_config.no_deadends,
-               "Backtrack past dead-ended EPs (pop the next-best) instead of failing on the first one. Needed for heuristics like "
-               "gallium that speculatively pick paths (e.g. controller offload) which can dead-end when a target lacks a module.");
-  app.add_flag("--random-uniform-profile", args.random_uniform_profile, "Use a random uniform profile for the BDD.");
+  app.add_flag("--allow-deadends", args.search_config.allow_deadends, "Continue the search from the next best plan when a plan reaches a dead end.");
+  app.add_option("--mispredictions-to-correct", args.search_config.mispredictions_to_correct,
+                 "The throughput speculation mispredictions at a BDD node before the search lowers the score of the plans that still have "
+                 "this node to process. 0 disables the correction.")
+      ->default_val(DEFAULT_MISPREDICTIONS_TO_CORRECT)
+      ->check(CLI::NonNegativeNumber);
+  app.add_flag("--random-uniform-profile", args.random_uniform_profile, "Without --profile, use a uniform profile (the default is a random one).");
   app.add_flag("--skip-synthesis", args.skip_synthesis, "Skip synthesis step (only search).");
-  app.add_flag("--dry-run", args.dry_run, "Don't run search.");
+  app.add_flag("--dry-run", args.dry_run, "Print the arguments and stop.");
 
   CLI11_PARSE(app, argc, argv);
 
-  if (!walk_file.empty() && !walk_replay_file.empty()) {
-    std::cerr << "--walk and --walk-replay are exclusive\n";
-    return 1;
-  }
   args.search_config.walk_file        = walk_file.empty() ? walk_replay_file : walk_file;
   args.search_config.walk_interactive = !walk_file.empty();
 
@@ -390,6 +399,7 @@ int main(int argc, char **argv) {
   std::cout << "  SS size:          " << int2hr(report.meta.ss_size) << "\n";
   std::cout << "  Steps:            " << int2hr(report.meta.steps) << "\n";
   std::cout << "  Backtracks:       " << int2hr(report.meta.backtracks) << "\n";
+  std::cout << "  Tput mispred.:    " << int2hr(report.meta.tput_speculation_mispredictions) << "\n";
   std::cout << "  Branching factor: " << report.meta.branching_factor << "\n";
   std::cout << "  Avg BDD size:     " << int2hr(report.meta.avg_bdd_size) << "\n";
   std::cout << "  Unfinished EPs:   " << int2hr(report.meta.unfinished_eps) << "\n";

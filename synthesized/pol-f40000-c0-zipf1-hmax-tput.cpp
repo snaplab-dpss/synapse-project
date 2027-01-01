@@ -595,25 +595,25 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
 
 
   if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  2348
+    // EP node  3211
     // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  2349
+    // EP node  3212
     // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  2350
+    // EP node  3213
     // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
     u8* hdr_2 = packet_consume(pkt, 4);
-    // EP node  2351
+    // EP node  3214
     // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
     buffer_t value_0;
     state->vector_table_1247687987200.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_0);
-    // EP node  2352
+    // EP node  3215
     // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
     if ((0) == ((u32)value_0.get(0, 4))) {
-      // EP node  2353
+      // EP node  3216
       // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
-      // EP node  2356
+      // EP node  3219
       // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
       buffer_t tb_140_key_0(4);
       tb_140_key_0[0] = *(u8*)(hdr_1 + 16);
@@ -621,12 +621,12 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       tb_140_key_0[2] = *(u8*)(hdr_1 + 18);
       tb_140_key_0[3] = *(u8*)(hdr_1 + 19);
       bool is_tracing_0 = state->tb_140.is_tracking(tb_140_key_0);
-      // EP node  2357
+      // EP node  3220
       // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
       if ((0) == (is_tracing_0)) {
-        // EP node  2358
+        // EP node  3221
         // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
-        // EP node  5145
+        // EP node  6061
         // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
         buffer_t tb_140_key_1(4);
         tb_140_key_1[0] = *(u8*)(hdr_1 + 16);
@@ -634,52 +634,52 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
         tb_140_key_1[2] = *(u8*)(hdr_1 + 18);
         tb_140_key_1[3] = *(u8*)(hdr_1 + 19);
         bool success_0 = state->tb_140.trace(tb_140_key_1);
-        // EP node  5208
+        // EP node  6124
         // BDD node 143:if ((Eq (w32 0) (ReadLSB w32 (w32 0) successfuly_tracing__142))
         if ((0) == (success_0)) {
-          // EP node  5209
+          // EP node  6125
           // BDD node 143:if ((Eq (w32 0) (ReadLSB w32 (w32 0) successfuly_tracing__142))
-          // EP node  5678
+          // EP node  6594
           // BDD node 147:DROP
           result.forward = false;
         } else {
-          // EP node  5210
+          // EP node  6126
           // BDD node 143:if ((Eq (w32 0) (ReadLSB w32 (w32 0) successfuly_tracing__142))
-          // EP node  5340
+          // EP node  6256
           // BDD node 148:vector_borrow(vector:(w64 1251982962688), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1649972084736)[ -> (w64 1240134057984)])
           buffer_t value_1;
           state->vector_table_1251982962688.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_1);
-          // EP node  5474
+          // EP node  6390
           // BDD node 149:vector_return(vector:(w64 1251982962688), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__148)])
-          // EP node  5885
+          // EP node  6801
           // BDD node 153:if ((Eq false (Eq (ReadLSB w16 (w32 0) DEVICE) (ReadLSB w16 (w32 0) vector_data__148)))
           if ((bswap32(cpu_hdr_extra->DEVICE) & 0xffffull) != ((u16)value_1.get(0, 2))) {
-            // EP node  5886
+            // EP node  6802
             // BDD node 153:if ((Eq false (Eq (ReadLSB w16 (w32 0) DEVICE) (ReadLSB w16 (w32 0) vector_data__148)))
-            // EP node  6029
+            // EP node  6945
             // BDD node 154:FORWARD
             cpu_hdr->egress_dev = bswap16((u16)value_1.get(0, 2));
           } else {
-            // EP node  5887
+            // EP node  6803
             // BDD node 153:if ((Eq false (Eq (ReadLSB w16 (w32 0) DEVICE) (ReadLSB w16 (w32 0) vector_data__148)))
-            // EP node  6030
+            // EP node  6946
             // BDD node 155:DROP
             result.forward = false;
           }
         }
       } else {
-        // EP node  2359
+        // EP node  3222
         // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
-        // EP node  2360
+        // EP node  3223
         // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
         result.abort_transaction = true;
         cpu_hdr->trigger_dataplane_execution = 1;
         return result;
       }
     } else {
-      // EP node  2354
+      // EP node  3217
       // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
-      // EP node  2355
+      // EP node  3218
       // BDD node 142:tb_trace(tb:(w64 1249835474944), key:(w64 1101424230672)[(ReadLSB w32 (w32 272) packet_chunks) -> (ReadLSB w32 (w32 272) packet_chunks)], pkt_len:(Extract w16 0 (ZExt w32 (ReadLSB w16 (w32 0) pkt_len))), time:(ReadLSB w64 (w32 0) next_time), index_out:(w64 1649753980928)[(ReadLSB w32 (w32 0) index_out__140) -> (ReadLSB w32 (w32 0) index_out__142)])
       result.abort_transaction = true;
       cpu_hdr->trigger_dataplane_execution = 1;

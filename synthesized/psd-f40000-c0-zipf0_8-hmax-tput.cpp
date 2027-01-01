@@ -609,25 +609,25 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
 
 
   if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  2991
+    // EP node  7742
     // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  2992
+    // EP node  7743
     // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  2993
+    // EP node  7744
     // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
     u8* hdr_2 = packet_consume(pkt, 4);
-    // EP node  2994
+    // EP node  7745
     // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
     buffer_t value_0;
     state->vector_table_1246614245376.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_0);
-    // EP node  2995
+    // EP node  7746
     // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
     if ((0) == ((u32)value_0.get(0, 4))) {
-      // EP node  2996
+      // EP node  7747
       // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
-      // EP node  2999
+      // EP node  7750
       // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
       buffer_t map_table_1249835474944_key_0(4);
       map_table_1249835474944_key_0[0] = *(u8*)(hdr_1 + 12);
@@ -636,33 +636,33 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       map_table_1249835474944_key_0[3] = *(u8*)(hdr_1 + 15);
       u32 value_1;
       bool found_0 = state->map_table_1249835474944.get(map_table_1249835474944_key_0, value_1);
-      // EP node  3000
+      // EP node  7751
       // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
       if ((0) == (found_0)) {
-        // EP node  3001
+        // EP node  7752
         // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
-        // EP node  4985
+        // EP node  9736
         // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
         u32 allocated_index_0;
         bool success_0 = state->dchain_table_1241094553600.allocate_new_index(allocated_index_0);
-        // EP node  5220
+        // EP node  9971
         // BDD node 148:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__147))
         if ((0) == (success_0)) {
-          // EP node  5221
+          // EP node  9972
           // BDD node 148:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__147))
-          // EP node  5385
+          // EP node  10136
           // BDD node 149:vector_borrow(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1650005639168)[ -> (w64 1239884496896)])
           buffer_t value_2;
           state->vector_table_1253056708608.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_2);
-          // EP node  5892
+          // EP node  10643
           // BDD node 150:vector_return(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1239884496896)[(ReadLSB w16 (w32 0) vector_data__149)])
-          // EP node  7494
+          // EP node  12245
           // BDD node 154:FORWARD
           cpu_hdr->egress_dev = bswap16((u16)value_2.get(0, 2));
         } else {
-          // EP node  5222
+          // EP node  9973
           // BDD node 148:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__147))
-          // EP node  5721
+          // EP node  10472
           // BDD node 156:map_put(map:(w64 1249835474944), key:(w64 1239903371264)[(ReadLSB w32 (w32 268) packet_chunks) -> (ReadLSB w32 (w32 268) packet_chunks)], value:(ReadLSB w32 (w32 0) new_index__147))
           buffer_t map_table_1249835474944_key_1(4);
           map_table_1249835474944_key_1[0] = *(u8*)(hdr_1 + 12);
@@ -670,14 +670,14 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           map_table_1249835474944_key_1[2] = *(u8*)(hdr_1 + 14);
           map_table_1249835474944_key_1[3] = *(u8*)(hdr_1 + 15);
           state->map_table_1249835474944.put(map_table_1249835474944_key_1, allocated_index_0);
-          // EP node  6153
+          // EP node  10904
           // BDD node 158:vector_borrow(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) new_index__147), val_out:(w64 1650030804992)[ -> (w64 1240134057984)])
-          // EP node  6681
+          // EP node  11432
           // BDD node 159:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) new_index__147), value:(w64 1240134057984)[(w32 1)])
           buffer_t vector_register_1251982962688_value_0(4);
           vector_register_1251982962688_value_0.set(0, 4, 1);
           state->vector_register_1251982962688.put(allocated_index_0, vector_register_1251982962688_value_0);
-          // EP node  6949
+          // EP node  11700
           // BDD node 160:bf_set(bf:(w64 1248761733120), key:(w64 1649997250560)[(Concat w48 (Read w8 (w32 515) packet_chunks) (Concat w40 (Read w8 (w32 514) packet_chunks) (ReadLSB w32 (w32 268) packet_chunks))) -> (Concat w48 (Read w8 (w32 515) packet_chunks) (Concat w40 (Read w8 (w32 514) packet_chunks) (ReadLSB w32 (w32 268) packet_chunks)))])
           buffer_t bf_1248761733120_key_0(6);
           bf_1248761733120_key_0[0] = *(u8*)(hdr_1 + 12);
@@ -687,29 +687,29 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           bf_1248761733120_key_0[4] = *(u8*)(hdr_2 + 2);
           bf_1248761733120_key_0[5] = *(u8*)(hdr_2 + 3);
           state->bf_1248761733120.set(bf_1248761733120_key_0);
-          // EP node  7219
+          // EP node  11970
           // BDD node 161:vector_borrow(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1650005639168)[ -> (w64 1239884496896)])
           buffer_t value_3;
           state->vector_table_1253056708608.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_3);
-          // EP node  7495
+          // EP node  12246
           // BDD node 162:vector_return(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1239884496896)[(ReadLSB w16 (w32 0) vector_data__161)])
-          // EP node  7965
+          // EP node  12716
           // BDD node 166:FORWARD
           cpu_hdr->egress_dev = bswap16((u16)value_3.get(0, 2));
         }
       } else {
-        // EP node  3002
+        // EP node  7753
         // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
-        // EP node  3003
+        // EP node  7754
         // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
         result.abort_transaction = true;
         cpu_hdr->trigger_dataplane_execution = 1;
         return result;
       }
     } else {
-      // EP node  2997
+      // EP node  7748
       // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
-      // EP node  2998
+      // EP node  7749
       // BDD node 147:dchain_allocate_new_index(chain:(w64 1241094553600), index_out:(w64 1649745592320)[(w32 4294967295) -> (ReadLSB w32 (w32 0) new_index__147)], time:(ReadLSB w64 (w32 0) next_time))
       result.abort_transaction = true;
       cpu_hdr->trigger_dataplane_execution = 1;
@@ -717,25 +717,25 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
     }
   }
   else if (bswap16(cpu_hdr->code_path) == 1) {
-    // EP node  3582
+    // EP node  8333
     // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
     u8* hdr_3 = packet_consume(pkt, 14);
-    // EP node  3583
+    // EP node  8334
     // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
     u8* hdr_4 = packet_consume(pkt, 20);
-    // EP node  3584
+    // EP node  8335
     // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
     u8* hdr_5 = packet_consume(pkt, 4);
-    // EP node  3585
+    // EP node  8336
     // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
     buffer_t value_4;
     state->vector_table_1246614245376.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_4);
-    // EP node  3586
+    // EP node  8337
     // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
     if ((0) == ((u32)value_4.get(0, 4))) {
-      // EP node  3587
+      // EP node  8338
       // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-      // EP node  3590
+      // EP node  8341
       // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
       buffer_t map_table_1249835474944_key_2(4);
       map_table_1249835474944_key_2[0] = *(u8*)(hdr_4 + 12);
@@ -744,61 +744,61 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       map_table_1249835474944_key_2[3] = *(u8*)(hdr_4 + 15);
       u32 value_5;
       bool found_1 = state->map_table_1249835474944.get(map_table_1249835474944_key_2, value_5);
-      // EP node  3591
+      // EP node  8342
       // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
       if ((0) == (found_1)) {
-        // EP node  3592
+        // EP node  8343
         // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-        // EP node  3594
+        // EP node  8345
         // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
         result.abort_transaction = true;
         cpu_hdr->trigger_dataplane_execution = 1;
         return result;
       } else {
-        // EP node  3593
+        // EP node  8344
         // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-        // EP node  3595
+        // EP node  8346
         // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
         buffer_t vector_register_1251982962688_cell_0;
         state->vector_register_1251982962688.get(value_5, vector_register_1251982962688_cell_0);
         u32 value_6 = vector_register_1251982962688_cell_0.get(0, 4);
-        // EP node  3596
+        // EP node  8347
         // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
         if ((0) == (bswap32(cpu_hdr_extra->bf_query_estimate__169))) {
-          // EP node  3597
+          // EP node  8348
           // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-          // EP node  3600
+          // EP node  8351
           // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
           if ((value_6) < (16)) {
-            // EP node  3601
+            // EP node  8352
             // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-            // EP node  5219
+            // EP node  9970
             // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
             buffer_t vector_register_1251982962688_value_1(4);
             vector_register_1251982962688_value_1.set(0, 4, (1) + (value_6));
             state->vector_register_1251982962688.put(value_5, vector_register_1251982962688_value_1);
-            // EP node  5302
+            // EP node  10053
             // BDD node 174:vector_borrow(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1650005639168)[ -> (w64 1239884496896)])
             buffer_t value_7;
             state->vector_table_1253056708608.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_7);
-            // EP node  5806
+            // EP node  10557
             // BDD node 175:vector_return(vector:(w64 1253056708608), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1239884496896)[(ReadLSB w16 (w32 0) vector_data__174)])
-            // EP node  7401
+            // EP node  12152
             // BDD node 179:FORWARD
             cpu_hdr->egress_dev = bswap16((u16)value_7.get(0, 2));
           } else {
-            // EP node  3602
+            // EP node  8353
             // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-            // EP node  3603
+            // EP node  8354
             // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
             result.abort_transaction = true;
             cpu_hdr->trigger_dataplane_execution = 1;
             return result;
           }
         } else {
-          // EP node  3598
+          // EP node  8349
           // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-          // EP node  3599
+          // EP node  8350
           // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
           result.abort_transaction = true;
           cpu_hdr->trigger_dataplane_execution = 1;
@@ -806,9 +806,9 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
         }
       }
     } else {
-      // EP node  3588
+      // EP node  8339
       // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
-      // EP node  3589
+      // EP node  8340
       // BDD node 173:vector_return(vector:(w64 1251982962688), index:(ReadLSB w32 (w32 0) allocated_index__145), value:(w64 1240134057984)[(Add w32 (w32 1) (ReadLSB w32 (w32 0) vector_data__168))])
       result.abort_transaction = true;
       cpu_hdr->trigger_dataplane_execution = 1;

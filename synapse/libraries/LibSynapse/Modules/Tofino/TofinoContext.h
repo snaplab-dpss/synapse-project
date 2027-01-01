@@ -53,6 +53,26 @@ struct compute_move_t {
   std::string anchor;         // The op whose path and run the move belongs to.
 };
 
+struct loop_value_key_t {
+  size_t loop;
+  size_t iteration;
+  size_t body_op;
+
+  bool operator<(const loop_value_key_t &other) const {
+    return std::tie(loop, iteration, body_op) < std::tie(other.loop, other.iteration, other.body_op);
+  }
+};
+
+struct loop_value_t {
+  bdd_node_id_t node;
+  std::string op_id;
+};
+
+struct named_input_t {
+  std::string name;
+  klee::ref<klee::Expr> expr;
+};
+
 // An unrolled loop (Context::get_loops) computes the same body op in every iteration, on other
 // values each time: no two iterations share a key above. An iteration placed in a later pass, or
 // in another loop with the same body, runs where an earlier one ran instead, when both sit at the
@@ -76,6 +96,7 @@ struct compute_reuse_state_t {
   // Actions holding iteration ops, with the key of the first (its body op aside): an action takes
   // ops of one offset of one loop body only, so a later pass calls it whole.
   std::unordered_map<DS_ID, loop_key_t> loop_actions;
+  std::map<loop_value_key_t, loop_value_t> loop_values;
   std::map<compute_key_t, compute_reuse_t> by_key;              // Every op placed, by what it computes.
   std::map<compute_key_t, std::vector<compute_key_t>> by_shape; // The keys of every op of a shape (plain values blanked).
   std::unordered_map<std::string, compute_reuse_t> reused;      // By the id of the op that reused it.
@@ -112,6 +133,7 @@ private:
 public:
   TofinoContext(const tna_config_t &tna_config) : data_structures(), tna(tna_config, data_structures), compute_reuse() {
     place_port_to_nf_dev_table();
+    place_forwarding_table();
   }
   TofinoContext(const TofinoContext &other)
       : data_structures(other.data_structures), condition_substitutions(other.condition_substitutions), tna(other.tna, data_structures),
@@ -146,6 +168,10 @@ public:
   bool can_place(const EP *ep, const BDDNode *node, const DS *ds) const;
   bool can_place(const EP *ep, const BDDNode *node, const DS *ds, const std::unordered_set<DS_ID> &deps) const;
   bool can_place(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
+  bool place_forwarding_table_after(const std::unordered_set<DS_ID> &decision);
+  std::optional<DS_ID> place_input(const EP *ep, const BDDNode *node, const std::string &reader, klee::ref<klee::Expr> input);
+  std::optional<DS_ID> place_step(const std::string &id, bits_t width, const std::unordered_set<DS_ID> &deps);
+  bool place_inputs(const EP *ep, const BDDNode *node, const std::vector<named_input_t> &inputs, std::unordered_set<DS_ID> &deps);
   // Simple placer only: for speculation, which cannot afford the ILP fallback per node.
   bool can_place_fast(const DS *ds, const std::unordered_set<DS_ID> &deps) const;
 
@@ -192,6 +218,8 @@ public:
   void set_loop_role(const std::string &symbol, size_t role);
   // `action` holds an iteration op placed at `key`, unless it held one already.
   void mark_loop_action(DS_ID action, const loop_key_t &key);
+  void register_loop_value(size_t loop, size_t iteration, size_t body_op, bdd_node_id_t node, const std::string &op_id);
+  std::optional<loop_value_t> find_loop_value(size_t loop, size_t iteration, size_t body_op) const;
   // Whether `action` may take an op at `key` (an iteration op), or an op of no loop (null).
   bool takes_loop_op(DS_ID action, const loop_key_t *key) const;
   // Whether `op_id` reused an op of its own path (the value was computed there already).
@@ -239,6 +267,7 @@ public:
 
 private:
   void place_port_to_nf_dev_table();
+  void place_forwarding_table();
 
 public:
   // Every data structure placed since the last recirculation: the program-order dependencies

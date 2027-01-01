@@ -255,6 +255,13 @@ const BDDNode *EP::get_next_node() const {
   return active_leaf.next;
 }
 
+void EP::activate_leaf(size_t position) {
+  assert_or_panic(position < active_leaves.size(), "No such leaf");
+  clear_caches();
+  active_leaves.splice(active_leaves.begin(), active_leaves, std::next(active_leaves.begin(), position));
+  ctx.sync_active_leaf(this);
+}
+
 EPLeaf EP::pop_active_leaf() {
   assert(!active_leaves.empty() && "No active leaf");
   const EPLeaf leaf = active_leaves.front();

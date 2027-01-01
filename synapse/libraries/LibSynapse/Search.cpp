@@ -100,6 +100,7 @@ void log_search_iteration(const search_step_report_t &report, const search_meta_
   std::cerr << "Progress:         " << std::fixed << std::setprecision(2) << 100 * meta.get_bdd_progress() << " %\n";
   std::cerr << "Elapsed:          " << search_meta.elapsed_time << " s\n";
   std::cerr << "Backtracks:       " << int2hr(search_meta.backtracks) << "\n";
+  std::cerr << "Tput mispred.:    " << int2hr(search_meta.tput_speculation_mispredictions) << "\n";
   std::cerr << "Branching factor: " << search_meta.branching_factor << "\n";
   std::cerr << "Avg BDD size:     " << int2hr(search_meta.avg_bdd_size) << "\n";
   std::cerr << "Design space:     10^" << search_meta.log10_design_space << "\n";
@@ -182,6 +183,8 @@ SearchEngine::SearchEngine(const BDD &_bdd, HeuristicOption _hopt, const Profile
       heuristic(build_heuristic(_hopt, search_config.not_greedy, search_config.forced_search_decisions, bdd, targets, targets_config, profiler)) {}
 
 search_report_t SearchEngine::search() {
+  heuristic->get_mutable_cfg()->mispredictions_to_correct = search_config.mispredictions_to_correct;
+
   const auto start_search                   = steady_clock::now();
   std::unique_ptr<SearchSpace> search_space = std::make_unique<SearchSpace>(heuristic->get_cfg());
 
@@ -266,10 +269,17 @@ search_report_t SearchEngine::search() {
     meta.unfinished_eps = heuristic->unfinished_size();
     meta.finished_eps   = heuristic->finished_size();
 
+    if (const std::optional<misprediction_t> misprediction = heuristic->correct_speculation(ep.get(), node, new_implementations)) {
+      meta.tput_speculation_mispredictions++;
+      std::cerr << "MISPREDICTION: node " << misprediction->node << ": " << int2hr(misprediction->speculated) << " -> "
+                << int2hr(misprediction->observed) << " (target " << int2hr(misprediction->target) << ", " << misprediction->mispredictions_at_node
+                << " seen)\n";
+    }
+
     log_search_iteration(report, meta);
     peek_search_space(new_implementations, search_config.peek, search_space.get());
 
-    if (new_implementations.empty() && search_config.no_deadends) {
+    if (new_implementations.empty() && !search_config.allow_deadends) {
       Walk::dump_step();
       ep->debug();
 

@@ -12,6 +12,7 @@ Args:
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
+  Spec. correction:   10
 
 Winner:
   Score: <0,0,0,0,40,57>
@@ -27,6 +28,7 @@ Search Metadata:
   Elapsed time:       0 seconds
   Steps:              59
   Backtracks:         0
+  Tput mispred.:      0
   Search space size:  185
   Unfinished EPs:     126
   Finished EPs:       1
@@ -105,50 +107,72 @@ Switch placement:
 ====================== TNA Pipeline ======================
 -------------------------------------
 Stage 0
-SRAM: 720/1'310'720 B (0.0549316%)
+SRAM: 432/1'310'720 B (0.032959%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
+Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
-Exact Match Crossbar: 6/128 B (4.6875%)
-Objs: [ingress_port_to_nf_dev,vector_table_1251982962688_139]
+Exact Match Crossbar: 2/128 B (1.5625%)
+Objs: [ingress_port_to_nf_dev]
 -------------------------------------
 -------------------------------------
 Stage 1
-SRAM: 1'310'720/1'310'720 B (100%)
+SRAM: 288/1'310'720 B (0.0219727%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 2/16
+Logical IDs: 1/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
-Exact Match Crossbar: 24/128 B (18.75%)
-Objs: [guarded_map_table_1249835474944_142,guarded_map_table_1249835474944_155]
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [vector_table_1251982962688_139]
 -------------------------------------
 -------------------------------------
 Stage 2
-SRAM: 1'035'841/1'310'720 B (79.0284%)
+SRAM: 1'310'720/1'310'720 B (100%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'385/786'432 B (2.08346%)
-Logical IDs: 2/16
+Logical IDs: 3/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 13/128 B (10.1562%)
-Objs: [guarded_map_table_1249835474944_155,guarded_map_table_1249835474944_guard]
+Exact Match Crossbar: 25/128 B (19.5312%)
+Objs: [guarded_map_table_1249835474944_142,guarded_map_table_1249835474944_155,guarded_map_table_1249835474944_guard]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 598'992/1'310'720 B (45.6995%)
+SRAM: 1'310'720/1'310'720 B (100%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 16'448/786'432 B (2.09147%)
-Logical IDs: 6/16
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
 Hash Dist Units: 0/6
-Stateful ALUs: 1/4
-Exact Match Crossbar: 12/128 B (9.375%)
-Objs: [dchain_table_1240352161792_148,dchain_table_1240352161792_174,vector_register_1248761733120_0]
+Stateful ALUs: 0/4
+Exact Match Crossbar: 16/128 B (12.5%)
+Objs: [dchain_table_1240352161792_148,guarded_map_table_1249835474944_155,input_149_index]
 -------------------------------------
 -------------------------------------
 Stage 4
+SRAM: 307'665/1'310'720 B (23.473%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 8/128 B (6.25%)
+Objs: [dchain_table_1240352161792_148,dchain_table_1240352161792_174,input_175_index,input_236_index]
+-------------------------------------
+-------------------------------------
+Stage 5
+SRAM: 16'448/1'310'720 B (1.25488%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 16'448/786'432 B (2.09147%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [vector_register_1248761733120_0]
+-------------------------------------
+-------------------------------------
+Stage 6
 SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -157,6 +181,17 @@ Hash Dist Units: 0/6
 Stateful ALUs: 0/4
 Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_forward_154,compute_forward_180,compute_forward_241]
+-------------------------------------
+-------------------------------------
+Stage 7
+SRAM: 1'287/1'310'720 B (0.0981903%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 7/128 B (5.46875%)
+Objs: [forwarding_tbl]
 -------------------------------------
 ==========================================================
 ========================================================

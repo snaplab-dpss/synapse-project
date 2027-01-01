@@ -13,4 +13,11 @@ i32 SingletonRandomEngine::generate() {
   return engine->generate();
 }
 
+SingletonRandomEngine::Rewind::Rewind() {
+  assert(engine && "RandomEngine not seeded");
+  before = engine->clone();
+}
+
+SingletonRandomEngine::Rewind::~Rewind() { engine = std::move(before); }
+
 } // namespace LibCore

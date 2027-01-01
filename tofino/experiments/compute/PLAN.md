@@ -101,7 +101,7 @@ and the seven places the walk is expected to stop.
 A debugging instrument, so it must work under any heuristic. Two things already exist and are
 used as they are:
 
-- **`--backtrack` is strict mode.** It stops the search on the first backtrack and dumps the BDD,
+- **`--pause-on-backtrack` is strict mode.** It stops the search on the first backtrack and dumps the BDD,
   the plan and the search space. A pick that dies is exactly a backtrack, so nothing is built for it.
 - **The search-space dump (`-ss.dot`) is the record of what was offered.** Every child generated at
   every step is in it, with its score and an `[R]` mark on reordered ones. Three of this plan's open

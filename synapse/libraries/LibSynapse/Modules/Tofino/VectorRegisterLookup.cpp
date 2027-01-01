@@ -83,9 +83,10 @@ std::optional<klee::ref<klee::Expr>> known_before(const Call *vector_borrow, kle
 // The comparison the program makes of the cell borrowed at `node`, when that is all it does with
 // it past the borrow (besides returning it unchanged), on 32 bits, of a time known before the
 // borrow (e.g. "updated less than a timeout ago").
-std::optional<comparison_t> compared_cell(const Call *vector_borrow, const vector_register_data_t &data) {
+std::optional<comparison_t> compared_cell(const Context &ctx, const Call *vector_borrow, const vector_register_data_t &data) {
   const std::string array = vector_borrow->get_local_symbol("vector_data").name;
-  if (data.value->getWidth() != 32 || !vector_borrow->get_next()) {
+  if (data.value->getWidth() != 32 || !vector_borrow->get_next() ||
+      !TofinoModuleFactory::fits_register_action_outputs(ctx, VectorRegisterLookup::COMPARED_REGISTER_ACTION_OUTPUTS)) {
     return {};
   }
 
@@ -148,7 +149,7 @@ vector_register_data_t get_vector_register_data(const Context &ctx, const Call *
 
 std::optional<VectorRegisterLookupFactory::cell_comparison_t> VectorRegisterLookupFactory::get_cell_comparison(const Context &ctx,
                                                                                                                const Call *vector_borrow) {
-  const std::optional<comparison_t> comparison = compared_cell(vector_borrow, get_vector_register_data(ctx, vector_borrow));
+  const std::optional<comparison_t> comparison = compared_cell(ctx, vector_borrow, get_vector_register_data(ctx, vector_borrow));
   if (!comparison) {
     return {};
   }
@@ -198,7 +199,7 @@ std::optional<spec_impl_t> VectorRegisterLookupFactory::speculate(const EP *ep, 
   }
 
   std::vector<klee::ref<klee::Expr>> reads{vector_register_data.index};
-  if (const std::optional<comparison_t> comparison = compared_cell(vector_borrow, vector_register_data)) {
+  if (const std::optional<comparison_t> comparison = compared_cell(ep->get_ctx(), vector_borrow, vector_register_data)) {
     reads.push_back(comparison->time);
   }
   const std::unordered_set<DS_ID> deps = get_register_access_deps(ep, vector_borrow, reads);
@@ -240,7 +241,7 @@ std::vector<impl_t> VectorRegisterLookupFactory::process_node(const EP *ep, cons
     return {};
   }
 
-  const std::optional<comparison_t> comparison = compared_cell(call_node, vector_register_data);
+  const std::optional<comparison_t> comparison = compared_cell(ep->get_ctx(), call_node, vector_register_data);
 
   std::vector<klee::ref<klee::Expr>> reads{vector_register_data.index};
   if (comparison) {
@@ -281,8 +282,15 @@ std::vector<impl_t> VectorRegisterLookupFactory::process_node(const EP *ep, cons
   Context &ctx = new_ep->get_mutable_ctx();
   ctx.save_ds_impl(node->get_id(), vector_register_data.obj, DSImpl::Tofino_VectorRegister);
 
-  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register, deps);
+  TofinoContext *tofino_ctx            = get_mutable_tofino_ctx(new_ep.get());
+  std::unordered_set<DS_ID> with_index = deps;
+  if (!LibCore::is_constant(vector_register_data.index) &&
+      (!tofino_ctx->place_inputs(new_ep.get(), node, {{"index", vector_register_data.index}}, with_index) ||
+       !tofino_ctx->can_place(new_ep.get(), node, vector_register, with_index))) {
+    delete ep_node;
+    return decline("the index has no stage ahead of the register");
+  }
+  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register, with_index);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

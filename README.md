@@ -61,25 +61,32 @@ Options:
   -h,--help                   Print this help message and exit
   --in TEXT REQUIRED          Input file for BDD deserialization.
   --out TEXT [.]              Output directory for every generated file.
-  --name TEXT                 Synthesized filenames (without extensions) (defaults to "synapse-{bdd filename}").
+  --name TEXT                 Synthesized filenames (without extensions) (defaults to "synapse-{nf}-{heuristic}-{seed}", then "-{profile}" if there is one).
   --config TEXT REQUIRED      Configuration file.
   --heuristic ENUM:value in {ds-pref-fcfscachedset->11,ds-pref-fcfscachedtable->10,ds-pref-cuckoo->9,ds-pref-hhtable->8,ds-pref-guardedmaptable->7,max-tput->4,greedy->3,gallium->2,max-controller->12,random->5,dfs->1,ds-pref-simple->6,bfs->0} OR {11,10,9,8,7,4,3,2,12,5,1,6,0} REQUIRED
                               Chosen heuristic.
   --profile TEXT              BDD profile file JSON.
   --seed UINT [2828706629]    Random seed.
-  --peek UINT ...             Peek execution plans.
+  --peek UINT ...             Show each execution plan that has one of these ids when the search makes it.
   --force-decisions UINT ...  Force search to use these EPs.
   --no-reorder                Deactivate BDD reordering.
   --show-prof                 Show NF profiling.
   --show-ep                   Show winner Execution Plan.
   --show-ss                   Show the entire search space.
-  --show-bdd                  Show the BDD's solution.
+  --show-bdd                  Show the BDD of the solution, with its profile.
   --assert-integrity          Assert integrity of EPs during search.
-  --backtrack                 Pause on backtrack.
+  --pause-on-backtrack        Pause at each backtrack and show the plan that the search continues from.
+  --walk TEXT Excludes: --walk-replay
+                              Walk the search by hand: at every step with more than one child, show them and take a pick. Decisions are read from this file if it exists and appended to it. Combine with --pause-on-backtrack to stop where a pick dies.
+  --walk-replay TEXT Excludes: --walk
+                              Replay a recorded walk without prompting; stop, with the offered set dumped, at the first step it does not cover.
   --not-greedy                Don't stop on first solution.
-  --random-uniform-profile    Use a random uniform profile for the BDD.
+  --allow-deadends            Continue the search from the next best plan when a plan reaches a dead end.
+  --mispredictions-to-correct UINT:NONNEGATIVE [10] 
+                              The throughput speculation mispredictions at a BDD node before the search lowers the score of the plans that still have this node to process. 0 disables the correction.
+  --random-uniform-profile    Without --profile, use a uniform profile (the default is a random one).
   --skip-synthesis            Skip synthesis step (only search).
-  --dry-run                   Don't run search.
+  --dry-run                   Print the arguments and stop.
 </pre>
 
 Here is a toy example of a Synapse execution:

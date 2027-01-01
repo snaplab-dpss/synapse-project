@@ -84,8 +84,15 @@ std::vector<impl_t> HashObjFactory::process_node(const EP *ep, const BDDNode *no
 
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
-  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, data.obj, hash, get_hash_deps(ep, node, data.in));
+  TofinoContext *tofino_ctx      = get_mutable_tofino_ctx(new_ep.get());
+  std::unordered_set<DS_ID> deps = get_hash_deps(ep, node, data.in);
+  if (is_hash_input_copied(data.in, !data.symmetric_pairs.empty()) &&
+      (!tofino_ctx->place_inputs(new_ep.get(), node, {{"hash_input", data.in}}, deps) || !tofino_ctx->can_place(hash, deps))) {
+    delete ep_node;
+    delete hash;
+    return {};
+  }
+  tofino_ctx->place(new_ep.get(), node, data.obj, hash, deps);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

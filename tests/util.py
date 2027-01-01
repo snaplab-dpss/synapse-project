@@ -38,6 +38,7 @@ import testbed
 
 ETH_P_ALL = 3
 PACKET_OUTGOING = 4  # sll_pkttype of frames we sent ourselves
+_PORT_BITS_WITHIN_PIPE = 7
 
 ALL_PORTS = list(range(1, 33))
 
@@ -62,7 +63,9 @@ def _resolve_program(p4: Path) -> None:
         _report = json.load(f)
 
     if "ports" not in _report:
-        raise testbed.TestbedError(f"{p4.stem} was synthesized before the report carried its port layout; regenerate it")
+        raise testbed.TestbedError(
+            f"{p4.stem} was synthesized before the report carried its port layout; regenerate it"
+        )
 
     _dev_to_port = {p["nf_device"]: p["front_panel_port"] for p in _report["ports"]}
 
@@ -90,7 +93,11 @@ def lan_ports() -> list[int]:
 
     Only those actually paired with an external one -- a config can leave a device out.
     """
-    return [_dev_to_port[dev] for dev in sorted(_dev_to_port) if dev % 2 == 0 and dev + 1 in _dev_to_port]
+    return [
+        _dev_to_port[dev]
+        for dev in sorted(_dev_to_port)
+        if dev % 2 == 0 and dev + 1 in _dev_to_port
+    ]
 
 
 def wan_of(lan_port: int) -> int:
@@ -107,7 +114,8 @@ def implements(*implementations: str) -> bool:
 # Data plane latency on the model is a few ms, but under load a frame can occasionally take up to a
 # second, so the default wait is generous to avoid false "got nothing" failures; CPU-path packets
 # take longer still and pass their own timeout.
-DEFAULT_RX_TIMEOUT = 2.0  # seconds to wait for the first frame (positive checks: tolerate a slow model)
+# seconds to wait for the first frame (positive checks: tolerate a slow model)
+DEFAULT_RX_TIMEOUT = 2.0
 DEFAULT_SETTLE_TIME = 0.2  # seconds of silence after the last frame before we stop collecting
 # Negative checks ("no packet") must stay short: several NFs expire flows after ~1s, so a long wait
 # here would let a flow expire mid-scenario and change later behavior. A drop is decided in the data
@@ -133,6 +141,7 @@ class TestFailure(Exception):
 # The solution under test, set by `run`. Only the controller-punt helpers below need it.
 _NF: Optional[str] = None
 _P4: Optional[Path] = None
+_TARGET: Optional[testbed.Target] = None
 
 
 def program() -> str:
@@ -144,6 +153,14 @@ def program() -> str:
 def p4_file() -> Path:
     assert _P4 is not None, "run() has not started"
     return _P4
+
+
+def port_to_pipe(port: int) -> int:
+    assert _TARGET is not None, "run() has not started"
+    veth = (port - 1) * 2
+    ports = json.loads(_TARGET.ports_file.read_text())["PortToVeth"]
+    return next(p["device_port"] for p in ports if p["veth1"] == veth) >> _PORT_BITS_WITHIN_PIPE
+
 
 # Every packet the controller receives logs one of these (the debug controller, which is the one
 # testbed.py builds and runs).
@@ -186,7 +203,9 @@ def expect_controller_punts(expected: int, what: str):
     actual = controller_punts() - before
     if actual != expected:
         took = "took the CPU path" if actual > expected else "did not reach the controller"
-        raise TestFailure(f"{what}: expected {expected} packet(s) at the controller, saw {actual} ({took})")
+        raise TestFailure(
+            f"{what}: expected {expected} packet(s) at the controller, saw {actual} ({took})"
+        )
 
 
 class HeaderField(Enum):
@@ -280,7 +299,9 @@ class Ports:
             print(f"  send {port:>2}: {pkt_to_string(pkt)}")
         self.port_to_socket[port].send(bytes(pkt))
 
-    def collect(self, timeout: float = DEFAULT_RX_TIMEOUT, settle: float = DEFAULT_SETTLE_TIME) -> list[Received]:
+    def collect(
+        self, timeout: float = DEFAULT_RX_TIMEOUT, settle: float = DEFAULT_SETTLE_TIME
+    ) -> list[Received]:
         """
         Frames emitted by the switch, in arrival order.
 
@@ -336,7 +357,9 @@ def _describe_mismatch(expected: Packet, received: Packet, ignore_fields: list[H
     return "\n".join(lines)
 
 
-def assert_equal_packets(expected: Packet, received: Packet, ignore_fields: list[HeaderField] = DEFAULT_IGNORED_FIELDS) -> None:
+def assert_equal_packets(
+    expected: Packet, received: Packet, ignore_fields: list[HeaderField] = DEFAULT_IGNORED_FIELDS
+) -> None:
     if _normalize(expected, ignore_fields) != _normalize(received, ignore_fields):
         raise TestFailure(_describe_mismatch(expected, received, ignore_fields))
 
@@ -363,7 +386,9 @@ def expect_packet_from_port(
 
     if len(received) != 1 or received[0].port != port:
         summary = ", ".join(f"port {r.port}: {pkt_to_string(r.pkt)}" for r in received)
-        raise TestFailure(f"Expected exactly one packet from port {port}, got {len(received)}: {summary}")
+        raise TestFailure(
+            f"Expected exactly one packet from port {port}, got {len(received)}: {summary}"
+        )
 
     assert_equal_packets(pkt, received[0].pkt, ignore_fields)
     return received[0].pkt
@@ -397,7 +422,12 @@ class Flow:
         )
 
     def invert(self) -> "Flow":
-        return Flow(src_addr=self.dst_addr, dst_addr=self.src_addr, src_port=self.dst_port, dst_port=self.src_port)
+        return Flow(
+            src_addr=self.dst_addr,
+            dst_addr=self.src_addr,
+            src_port=self.dst_port,
+            dst_port=self.src_port,
+        )
 
     def hex(self) -> str:
         src_addr = hexlify(inet_aton(self.src_addr)).decode()
@@ -472,10 +502,14 @@ def build_packet(
     return _finish_frame(pkt)
 
 
-def build_icmp_packet(flow: Optional[Flow] = None, src_mac: str = SRC_MAC, dst_mac: str = DST_MAC) -> Packet:
+def build_icmp_packet(
+    flow: Optional[Flow] = None, src_mac: str = SRC_MAC, dst_mac: str = DST_MAC
+) -> Packet:
     """IPv4 packet that is neither TCP nor UDP."""
     flow = flow if flow is not None else build_flow()
-    return _finish_frame(Ether(dst=dst_mac, src=src_mac) / IP(src=flow.src_addr, dst=flow.dst_addr) / ICMP())
+    return _finish_frame(
+        Ether(dst=dst_mac, src=src_mac) / IP(src=flow.src_addr, dst=flow.dst_addr) / ICMP()
+    )
 
 
 def build_non_ip_packet(src_mac: str = SRC_MAC, dst_mac: str = DST_MAC) -> Packet:
@@ -488,7 +522,9 @@ def bswap16(n: int) -> int:
 
 
 def bswap32(n: int) -> int:
-    return ((n & 0xFF) << 24) | ((n & 0xFF00) << 8) | ((n & 0xFF0000) >> 8) | ((n & 0xFF000000) >> 24)
+    return (
+        ((n & 0xFF) << 24) | ((n & 0xFF00) << 8) | ((n & 0xFF0000) >> 8) | ((n & 0xFF000000) >> 24)
+    )
 
 
 def step(msg: str) -> None:
@@ -512,7 +548,11 @@ def run_in_own_namespaces() -> None:
     # /sys shows the interfaces of the namespace it was mounted in: the testbed looks there.
     inside = 'mount -t sysfs sysfs /sys && ip link set lo up && exec "$@"'
     unshare = ["unshare", "--net", "--pid", "--fork", "--mount", "--mount-proc", "--kill-child"]
-    os.execvpe(unshare[0], unshare + ["sh", "-c", inside, "isolated", sys.executable] + sys.argv, {**os.environ, ISOLATED_ENV: "1"})
+    os.execvpe(
+        unshare[0],
+        unshare + ["sh", "-c", inside, "isolated", sys.executable] + sys.argv,
+        {**os.environ, ISOLATED_ENV: "1"},
+    )
 
 
 def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) -> None:
@@ -524,15 +564,42 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     controller) must already be running (`testbed.py up <nf>`). With --up it is brought up
     before the test and torn down after it, unless --keep is given.
     """
-    parser = ArgumentParser(description="Black-box test for a P4 program and its controller on the Tofino model")
-    parser.add_argument("--p4", type=Path, required=True, help="P4 program under test (its synapse report, if any, is the .json next to it)")
-    parser.add_argument("--controller", type=Path, required=True, help=".cpp: a program that starts bf_switchd itself; .py: a script run against a bf_switchd the testbed starts")
-    parser.add_argument("--up", action="store_true", help="build (unless --no-build) and start the testbed first")
+    parser = ArgumentParser(
+        description="Black-box test for a P4 program and its controller on the Tofino model"
+    )
+    parser.add_argument(
+        "--p4",
+        type=Path,
+        required=True,
+        help="P4 program under test (its synapse report, if any, is the .json next to it)",
+    )
+    parser.add_argument(
+        "--controller",
+        type=Path,
+        required=True,
+        help=".cpp: a program that starts bf_switchd itself;"
+        " .py: a script run against a bf_switchd the testbed starts",
+    )
+    parser.add_argument(
+        "--up", action="store_true", help="build (unless --no-build) and start the testbed first"
+    )
     parser.add_argument("--no-build", action="store_true", help="with --up: skip the build step")
-    parser.add_argument("--target", choices=testbed.TARGETS, default=testbed.TOFINO2.name, help="with --up: the Tofino the program is built for and the model runs")
-    parser.add_argument("--keep", action="store_true", help="with --up: leave the testbed running afterwards")
-    parser.add_argument("--quiet", action="store_true", help="don't print every packet sent/received")
-    parser.add_argument("--seed", type=int, help="seed the random flows (default: a fresh one, printed below)")
+    parser.add_argument(
+        "--target",
+        choices=testbed.TARGETS,
+        default=testbed.TOFINO2.name,
+        help="the Tofino the program is built for and the model runs"
+        f" (default: {testbed.TOFINO2.name})",
+    )
+    parser.add_argument(
+        "--keep", action="store_true", help="with --up: leave the testbed running afterwards"
+    )
+    parser.add_argument(
+        "--quiet", action="store_true", help="don't print every packet sent/received"
+    )
+    parser.add_argument(
+        "--seed", type=int, help="seed the random flows (default: a fresh one, printed below)"
+    )
     args = parser.parse_args()
     if args.up and not args.keep:
         run_in_own_namespaces()
@@ -540,9 +607,10 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     controller = args.controller.resolve()
     nf = p4.stem
 
-    global _NF, _P4
+    global _NF, _P4, _TARGET
     _NF = nf
     _P4 = p4
+    _TARGET = testbed.TARGETS[args.target]
 
     try:
         _resolve_program(p4)
@@ -561,7 +629,13 @@ def run(test: Callable[[Ports], None], controller_args: tuple[str, ...] = ()) ->
     try:
         testbed.require_root()
         if args.up:
-            testbed.up(p4, controller, do_build=not args.no_build, controller_args=controller_args, target=testbed.TARGETS[args.target])
+            testbed.up(
+                p4=p4,
+                controller=controller,
+                do_build=not args.no_build,
+                controller_args=controller_args,
+                target=_TARGET,
+            )
         else:
             testbed.assert_up(p4, controller)
     except testbed.TestbedError as e:

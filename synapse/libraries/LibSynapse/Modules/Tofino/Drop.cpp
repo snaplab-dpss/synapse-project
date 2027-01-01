@@ -63,6 +63,9 @@ std::vector<impl_t> DropFactory::process_node(const EP *ep, const BDDNode *node,
   }
 
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
+  if (!get_mutable_tofino_ctx(new_ep.get())->place_forwarding_table_after(TofinoContext::get_control_deps(ep, node))) {
+    return {};
+  }
 
   Module *module  = new Drop(node);
   EPNode *ep_node = new EPNode(module);

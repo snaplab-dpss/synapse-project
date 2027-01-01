@@ -18,6 +18,7 @@ public:
       : Module(_type, TargetType::Tofino, _next_type, _name, _node) {}
 
   virtual std::unordered_set<DS_ID> get_generated_ds() const { return {}; }
+  virtual Symbols get_created_symbols() const { return {}; }
 };
 
 struct map_table_data_t {
@@ -86,7 +87,8 @@ struct vector_register_data_t {
   bool paired = false;
   // The cell is one value, and its register entry keeps a second one beside it: the value a swap
   // displaced, which the register action returns.
-  bool shadowed = false;
+  bool shadowed        = false;
+  bool single_register = false;
 };
 
 class TofinoModuleFactory : public ModuleFactory {
@@ -95,7 +97,16 @@ protected:
   TargetType target;
 
 public:
+  // A pass ends with a forwarding decision and the forwarding table; a crossing drops a header after them.
+  static constexpr int STAGES_ENDING_AN_INGRESS_PASS = 2;
+  static constexpr int STAGES_ENDING_A_CROSSING      = 3;
+
   TofinoModuleFactory(ModuleType _type, const std::string &_name) : ModuleFactory(_type, TargetType::Tofino, _name) {}
+
+  bool can_continue_from(const EP *ep, const BDDNode *node, const impl_t &impl) const override;
+
+  static std::vector<klee::ref<klee::Expr>> get_values_copied_into_recirculation_header(const EP *ep, const BDDNode *node);
+  static std::unordered_set<DS_ID> get_crossing_deps(const EP *ep, const BDDNode *node);
 
   static bool was_ds_already_used(const EPNode *leaf, DS_ID ds_id);
   static bool was_ds_already_used(const EPNode *leaf, const speculations_t &speculations, const BDDNode *node, addr_t obj, DSImpl ds_impl,
@@ -108,6 +119,7 @@ public:
   static TofinoContext *get_mutable_tofino_ctx(EP *ep);
 
   static const TNA &get_tna(const EP *ep);
+  static bool fits_register_action_outputs(const Context &ctx, int outputs);
   static TNA &get_mutable_tna(EP *ep);
 
   static Symbols get_relevant_dataplane_state(const EP *ep, const BDDNode *node);
@@ -128,6 +140,8 @@ public:
   // ======================================================================
 
   static bool is_compute_module(const Module *module);
+  static bool is_run_transparent(ModuleType type);
+  static bool is_past_egress_crossing(const EP *ep, const BDDNode *node, const speculations_t &speculations);
   // An unrolled loop is cut at its period: the passes then all run the same iterations, sharing
   // one action set per gress and keeping every pass's carried state alike (the emitted rounds
   // have no holes). The period is the loop's own, the distance between its step groups (a keyed hash
@@ -145,6 +159,7 @@ public:
   // would strand that work in the egress, which holds no tables or registers, so the crossing
   // module refuses it (SendToEgress) and the lookahead has to as well.
   static bool data_structure_call_ahead(const BDDNode *from);
+  static bool updates_checksum_incrementally(const BDDNode *on_path);
 
   // An operand of a compute op that the data plane can't read as is (an expression, not a
   // constant or a whole value): computed first as op `op_id` of the ComputeAction
@@ -245,7 +260,7 @@ public:
   // stage can take one of its ops: the search then recirculates or hands the rest to the
   // controller. `why`, when given, receives the builder's reason for declining.
   std::optional<compute_step_t> implement_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build,
-                                                       std::string *why = nullptr) const;
+                                                       std::string *why = nullptr, int stages_after = STAGES_ENDING_AN_INGRESS_PASS) const;
 
   // Speculates the run of consecutive compute steps starting at `node` as one step: the estimate
   // assumes the greedy continuation the search would take anyway (append or new action, hash
@@ -260,7 +275,7 @@ public:
   // not fit speculates a recirculation first (charged to the recirculation ports). Declines if it
   // can't be placed even then.
   std::optional<spec_impl_t> speculate_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build,
-                                                    const speculations_t &speculations) const;
+                                                    const speculations_t &speculations, int stages_after = STAGES_ENDING_AN_INGRESS_PASS) const;
 
   // ======================================================================
   //  Map Table
@@ -305,6 +320,8 @@ public:
                                                                    const EPNode *from = nullptr);
   // A hash reads no state: only its input's producers and its guards.
   static std::unordered_set<DS_ID> get_hash_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in);
+  static bool is_hash_input_copied(klee::ref<klee::Expr> in, bool symmetric);
+  static bool is_register_index_copied(const BDDNode *node, klee::ref<klee::Expr> index);
 
   // ======================================================================
   //  Map Set Table
@@ -416,6 +433,7 @@ public:
                                      u32 height);
   static CountMinSketch *build_or_reuse_cms(const EP *ep, const BDDNode *node, addr_t obj, const std::vector<klee::ref<klee::Expr>> &keys, u32 width,
                                             u32 height);
+  static bool place_cms(EP *ep, const BDDNode *node, addr_t obj, CountMinSketch *cms, bool queried);
 
   // ======================================================================
   //  Bloom Filter
@@ -444,6 +462,9 @@ public:
   static CuckooHashTable *build_or_reuse_cuckoo_hash_table(const EP *ep, const BDDNode *node, addr_t obj, klee::ref<klee::Expr> key, u32 capacity);
   static hit_rate_t get_cuckoo_hash_table_hit_success_rate(const EP *ep, const Context &ctx, const BDDNode *node, addr_t map,
                                                            klee::ref<klee::Expr> key, u32 capacity);
+
+private:
+  bool can_open_paths_end_their_pass(const EP *plan) const;
 };
 
 } // namespace Tofino

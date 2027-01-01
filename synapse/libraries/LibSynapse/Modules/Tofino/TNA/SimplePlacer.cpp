@@ -71,7 +71,53 @@ PlacementResult concretize_placements(const Pipeline &pipeline, const PlacementR
   return resources;
 }
 
+namespace {
+
+PlacementResult find_placements_of_parts(const Pipeline &pipeline, const DS *ds, const std::unordered_set<DS_ID> &deps,
+                                         const std::unordered_set<DS_ID> *parts);
+
+PlacementResult replay_requests_once(const Pipeline &pipeline, const std::vector<PlacementRequest> &requests, DS_ID &ds_with_misplaced_parts);
+
+} // namespace
+
+std::vector<PlacementRequest> merge_requests_of(const DS_ID &ds, const std::vector<PlacementRequest> &requests,
+                                                const std::unordered_set<DS_ID> &extra_deps) {
+  std::unordered_set<DS_ID> all_deps = extra_deps;
+  for (const PlacementRequest &request : requests) {
+    if (request.ds == ds) {
+      all_deps.insert(request.deps->begin(), request.deps->end());
+    }
+  }
+
+  std::vector<PlacementRequest> merged;
+  bool merged_in = false;
+  for (const PlacementRequest &request : requests) {
+    if (request.ds != ds) {
+      merged.push_back(request);
+    } else if (!merged_in) {
+      merged.push_back({request.ds, std::make_shared<const std::unordered_set<DS_ID>>(all_deps), request.gress});
+      merged_in = true;
+    }
+  }
+  return merged;
+}
+
 PlacementResult replay_requests(const Pipeline &pipeline, const std::vector<PlacementRequest> &requests) {
+  std::vector<PlacementRequest> current = requests;
+  while (true) {
+    DS_ID ds_with_misplaced_parts;
+    const PlacementResult result = replay_requests_once(pipeline, current, ds_with_misplaced_parts);
+    if (result.status == PlacementStatus::Success || ds_with_misplaced_parts.empty()) {
+      return result;
+    }
+
+    current = merge_requests_of(ds_with_misplaced_parts, current);
+  }
+}
+
+namespace {
+
+PlacementResult replay_requests_once(const Pipeline &pipeline, const std::vector<PlacementRequest> &requests, DS_ID &ds_with_misplaced_parts) {
   Pipeline clean_slate_pipeline(pipeline.properties, pipeline.data_structures);
 
   // In dependency order, not request order: an op appended to an action later adds that op's
@@ -106,8 +152,13 @@ PlacementResult replay_requests(const Pipeline &pipeline, const std::vector<Plac
       clean_slate_pipeline.back_to_ingress();
     }
 
-    const PlacementResult result = find_placements(clean_slate_pipeline, requested_ds, req_deps);
+    const PlacementResult result = req.primitives_to_place
+                                       ? find_placements_of_parts(clean_slate_pipeline, requested_ds, req_deps, req.primitives_to_place.get())
+                                       : find_placements(clean_slate_pipeline, requested_ds, req_deps);
     if (result.status != PlacementStatus::Success) {
+      if (req.primitives_to_place && result.status == PlacementStatus::InconsistentPlacement) {
+        ds_with_misplaced_parts = req.ds;
+      }
       return result;
     }
 
@@ -128,6 +179,8 @@ PlacementResult replay_requests(const Pipeline &pipeline, const std::vector<Plac
   return *clean_slate_pipeline.resources;
 }
 
+} // namespace
+
 PlacementResult clean_slate_placement(const Pipeline &pipeline, const DS *ds, const std::unordered_set<DS_ID> &deps) {
   std::vector<PlacementRequest> requests = *pipeline.placement_requests;
   for (PlacementRequest &req : requests) {
@@ -139,6 +192,50 @@ PlacementResult clean_slate_placement(const Pipeline &pipeline, const DS *ds, co
   }
   return replay_requests(pipeline, requests);
 }
+
+namespace {
+
+PlacementResult find_placements_of_parts(const Pipeline &pipeline, const DS *ds, const std::unordered_set<DS_ID> &deps,
+                                         const std::unordered_set<DS_ID> *parts) {
+  Pipeline snapshot = pipeline;
+
+  std::unordered_set<DS_ID> current_deps = deps;
+  int latest_new_stage                   = -1;
+  for (const std::unordered_set<const DS *> &level : ds->get_internal_primitive()) {
+    std::vector<const DS *> in_order(level.begin(), level.end());
+    std::sort(in_order.begin(), in_order.end(), [](const DS *a, const DS *b) { return a->id < b->id; });
+
+    int latest_new_stage_of_level = -1;
+    for (const DS *primitive : in_order) {
+      if (snapshot.already_placed(primitive->id)) {
+        if (snapshot.get_placed_stage(primitive->id) <= latest_new_stage) {
+          return PlacementStatus::InconsistentPlacement;
+        }
+        continue;
+      }
+      if (parts && !parts->contains(primitive->id)) {
+        continue;
+      }
+      const PlacementResult result = find_placements(snapshot, primitive, current_deps);
+      if (result.status != PlacementStatus::Success) {
+        return result;
+      }
+      snapshot.resources.set(*result.resources);
+      latest_new_stage_of_level = std::max(latest_new_stage_of_level, snapshot.get_last_placed_stage(primitive->id));
+    }
+    latest_new_stage = std::max(latest_new_stage, latest_new_stage_of_level);
+
+    for (const DS *primitive : in_order) {
+      if (snapshot.already_placed(primitive->id)) {
+        current_deps.insert(primitive->id);
+      }
+    }
+  }
+
+  return *snapshot.resources;
+}
+
+} // namespace
 
 PlacementResult find_placements(const Pipeline &pipeline, const DS *ds, const std::unordered_set<DS_ID> &deps) {
   if (ds->primitive) {
@@ -172,7 +269,8 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *ds, const st
   }
 
   if (detect_changes_to_already_placed_data_structure(pipeline, ds, deps)) {
-    return clean_slate_placement(pipeline, ds, deps);
+    const PlacementResult added = find_placements_of_parts(pipeline, ds, deps, nullptr);
+    return added.status == PlacementStatus::Success ? added : clean_slate_placement(pipeline, ds, deps);
   }
 
   Pipeline snapshot = pipeline;

@@ -19,6 +19,9 @@ struct tna_properties_t {
   int max_logical_tcam_tables_per_stage;
   int max_logical_sram_and_tcam_tables_per_stage;
   int hash_dist_units_per_stage;
+  int phv_normal_containers_per_group;
+  int phv_mocha_containers_per_group;
+  int phv_dark_containers_per_group;
   bits_t phv_size;
   int phv_8bit_containers;
   int phv_16bit_containers;
@@ -31,6 +34,8 @@ struct tna_properties_t {
   bits_t max_salu_size;
   bits_t max_register_sram;
   int stateful_alus_per_stage;
+  int max_register_action_outputs;
+  bool long_branches;
   u8 max_digests;
   time_ms_t min_expiration_time;
   pps_t max_capacity;

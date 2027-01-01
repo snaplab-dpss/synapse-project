@@ -116,24 +116,23 @@ struct synapse_ingress_metadata_t {
   bit<2> leaving;
   bit<16> hash_69_in0;
   bit<16> hash_69_in1;
-  bit<4> vector_register_1249835474944_0_read_conditional_write_142_tests;
+  bit<4> vector_register_1249835474944_0_read_conditional_write_182_tests;
   bit<8> vector_reg_value0;
   bit<8> vector_reg_value1;
-  bool cond0;
   bit<32> op_lshr_131_out;
   bit<32> vector_register_1248761733120_0_operand;
   bit<8> vector_reg_value2;
   bit<32> vector_reg_value3;
-  bit<32> regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0;
+  bit<32> regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0;
   bit<32> vector_reg_value4;
-  bool cond1;
+  bool cond0;
   bit<32> reg_incr0;
   bit<32> reg_new0;
   bit<32> vector_register_1253056708608_0_operand;
   bit<32> vector_reg_value5;
   bool hit0;
   bit<32> vector_reg_value6;
-  bool cond2;
+  bool cond1;
   bit<32> reg_incr1;
   bit<16> reg_incr_index0;
   bit<32> reg_new1;
@@ -285,10 +284,9 @@ parser IngressParser(
 }
 
 
+@pa_no_overlay("ingress", "meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0")
 @pa_no_overlay("ingress", "meta.cond0")
-@pa_no_overlay("ingress", "meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0")
 @pa_no_overlay("ingress", "meta.cond1")
-@pa_no_overlay("ingress", "meta.cond2")
 @pa_solitary("ingress", "meta.pc_65")
 @pa_solitary("ingress", "meta.pc_67")
 
@@ -305,21 +303,31 @@ control Ingress(
     ig_dprsr_md.drop_ctl = 1;
   }
   
-  action fwd(bit<16> port) {
+  action set_egress_port(bit<16> port) {
     ig_tm_md.ucast_egress_port = port[8:0];
+  }
+
+  action fwd(bit<16> port) {
+    hdr.cpu.setInvalid();
+
+    set_egress_port(port);
   }
 
   action fwd_to_cpu() {
     hdr.cuckoo.setInvalid();
     meta.leaving = 2;
-    fwd(CPU_PCIE_PORT);
+    hdr.recirc.setInvalid();
+
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action fwd_nf_dev(bit<16> port) {
     hdr.cpu.setInvalid();
     hdr.cuckoo.setInvalid();
     meta.leaving = 1;
-    fwd(port);
+    hdr.recirc.setInvalid();
+
+    set_egress_port(port);
   }
 
   action set_ingress_dev(bit<32> nf_dev) {
@@ -402,7 +410,7 @@ control Ingress(
     hdr.cpu.code_path = code_path;
     hdr.cpu.ingress_dev = meta.dev[15:0];
     hdr.cpu.ingress_port = meta.ingress_port;
-    fwd(CPU_PCIE_PORT);
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action build_recirc_hdr(bit<16> code_path) {
@@ -446,7 +454,7 @@ control Ingress(
   Register<vector_register_1249835474944_0_pair_t,_>(32768) vector_register_1249835474944_0_part0;
   Register<vector_register_1249835474944_0_pair_t,_>(32768) vector_register_1249835474944_0_part1;
 
-  RegisterAction<vector_register_1249835474944_0_pair_t, bit<32>, bit<4>>(vector_register_1249835474944_0_part0) vector_register_1249835474944_0_read_conditional_write_142_part0 = {
+  RegisterAction<vector_register_1249835474944_0_pair_t, bit<32>, bit<4>>(vector_register_1249835474944_0_part0) vector_register_1249835474944_0_read_conditional_write_182_part0 = {
     void apply(inout vector_register_1249835474944_0_pair_t value, out bit<4> tests) {
       bool test_0 = (value.lo) != (hash_69_value);
       bool test_1 = ((meta.time) - (value.hi)) < (32w0x00003b9a);
@@ -457,7 +465,7 @@ control Ingress(
       }
     }
   };
-  RegisterAction<vector_register_1249835474944_0_pair_t, bit<32>, bit<4>>(vector_register_1249835474944_0_part1) vector_register_1249835474944_0_read_conditional_write_142_part1 = {
+  RegisterAction<vector_register_1249835474944_0_pair_t, bit<32>, bit<4>>(vector_register_1249835474944_0_part1) vector_register_1249835474944_0_read_conditional_write_182_part1 = {
     void apply(inout vector_register_1249835474944_0_pair_t value, out bit<4> tests) {
       bool test_0 = (value.lo) != (hash_69_value);
       bool test_1 = ((meta.time) - (value.hi)) < (32w0x00003b9a);
@@ -469,22 +477,22 @@ control Ingress(
     }
   };
 
-  action vector_register_1249835474944_0_read_conditional_write_142_decode_set(bit<8> test_0, bit<8> test_1) {
+  action vector_register_1249835474944_0_read_conditional_write_182_decode_set(bit<8> test_0, bit<8> test_1) {
     meta.vector_reg_value0 = test_0;
     meta.vector_reg_value1 = test_1;
   }
-  table vector_register_1249835474944_0_read_conditional_write_142_decode {
-    key = { meta.vector_register_1249835474944_0_read_conditional_write_142_tests: exact; }
-    actions = { vector_register_1249835474944_0_read_conditional_write_142_decode_set; }
-    const entries = { 1: vector_register_1249835474944_0_read_conditional_write_142_decode_set(0, 0); 2: vector_register_1249835474944_0_read_conditional_write_142_decode_set(1, 0); 4: vector_register_1249835474944_0_read_conditional_write_142_decode_set(0, 1); 8: vector_register_1249835474944_0_read_conditional_write_142_decode_set(1, 1); }
-    const default_action = vector_register_1249835474944_0_read_conditional_write_142_decode_set(0, 0);
+  table vector_register_1249835474944_0_read_conditional_write_182_decode {
+    key = { meta.vector_register_1249835474944_0_read_conditional_write_182_tests: exact; }
+    actions = { vector_register_1249835474944_0_read_conditional_write_182_decode_set; }
+    const entries = { 1: vector_register_1249835474944_0_read_conditional_write_182_decode_set(0, 0); 2: vector_register_1249835474944_0_read_conditional_write_182_decode_set(1, 0); 4: vector_register_1249835474944_0_read_conditional_write_182_decode_set(0, 1); 8: vector_register_1249835474944_0_read_conditional_write_182_decode_set(1, 1); }
+    const default_action = vector_register_1249835474944_0_read_conditional_write_182_decode_set(0, 0);
     size = 4;
   }
-  action regexec_vector_register_1249835474944_0_read_conditional_write_142_part0() {
-    meta.vector_register_1249835474944_0_read_conditional_write_142_tests = vector_register_1249835474944_0_read_conditional_write_142_part0.execute((bit<32>)hash_69_value[14:0]);
+  action regexec_vector_register_1249835474944_0_read_conditional_write_182_part0() {
+    meta.vector_register_1249835474944_0_read_conditional_write_182_tests = vector_register_1249835474944_0_read_conditional_write_182_part0.execute((bit<32>)hash_69_value[14:0]);
   }
-  action regexec_vector_register_1249835474944_0_read_conditional_write_142_part1() {
-    meta.vector_register_1249835474944_0_read_conditional_write_142_tests = vector_register_1249835474944_0_read_conditional_write_142_part1.execute((bit<32>)hash_69_value[14:0]);
+  action regexec_vector_register_1249835474944_0_read_conditional_write_182_part1() {
+    meta.vector_register_1249835474944_0_read_conditional_write_182_tests = vector_register_1249835474944_0_read_conditional_write_182_part1.execute((bit<32>)hash_69_value[14:0]);
   }
   action compute_op_lshr_131() {
     meta.op_lshr_131_out = hash_69_value >> 32w0x00000010;
@@ -504,12 +512,12 @@ control Ingress(
     }
   };
 
-  action regexec_vector_register_1248761733120_0_age_below_15258_and_store_361() {
-    meta.vector_reg_value2 = vector_register_1248761733120_0_age_below_15258_and_store.execute(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0, meta.vector_reg_value3);
+  action regexec_vector_register_1248761733120_0_age_below_15258_and_store_564() {
+    meta.vector_reg_value2 = vector_register_1248761733120_0_age_below_15258_and_store.execute(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0, meta.vector_reg_value3);
   }
   Register<bit<32>,_>(65536, 0) vector_register_1246614245376_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1246614245376_0) vector_register_1246614245376_0_read_conditional_write_450 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1246614245376_0) vector_register_1246614245376_0_read_conditional_write_813 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
       if (((meta.vector_reg_value2) == (8w0x01)) && ((32w0x0000000e) != (value))) {
@@ -520,20 +528,20 @@ control Ingress(
     }
   };
 
-  action regexec_vector_register_1246614245376_0_read_conditional_write_450() {
-    meta.vector_reg_value4 = vector_register_1246614245376_0_read_conditional_write_450.execute(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0);
+  action regexec_vector_register_1246614245376_0_read_conditional_write_813() {
+    meta.vector_reg_value4 = vector_register_1246614245376_0_read_conditional_write_813.execute(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0);
   }
   Register<bit<32>,_>(65536, 0) vector_register_1253056708608_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1253056708608_0) vector_register_1253056708608_0_add_value_672 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1253056708608_0) vector_register_1253056708608_0_add_value_1451 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       value = value + meta.reg_incr0;
       out_value = value;
     }
   };
 
-  action regexec_vector_register_1253056708608_0_add_value_672() {
-    meta.reg_new0 = vector_register_1253056708608_0_add_value_672.execute((bit<32>)meta.register_index_0);
+  action regexec_vector_register_1253056708608_0_add_value_1451() {
+    meta.reg_new0 = vector_register_1253056708608_0_add_value_1451.execute((bit<32>)meta.register_index_0);
   }
 
   RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1253056708608_0) vector_register_1253056708608_0_update = {
@@ -544,7 +552,7 @@ control Ingress(
   };
 
 
-  action regexec_vector_register_1253056708608_0_update_1190() {
+  action regexec_vector_register_1253056708608_0_update_2336() {
     meta.reg_new0 = vector_register_1253056708608_0_update.execute((bit<32>)meta.register_index_0);
   }
   bit<32> lpm_1240373133312_set_value_param0 = 32w0;
@@ -568,7 +576,7 @@ control Ingress(
   }
   Register<bit<32>,_>(65536, 0) vector_register_1247687987200_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_conditional_write_2356 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_conditional_write_3999 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
       if (((meta.vector_reg_value1) == (8w0x01)) && ((32w0x0000000e) != (value))) {
@@ -579,20 +587,20 @@ control Ingress(
     }
   };
 
-  action regexec_vector_register_1247687987200_0_read_conditional_write_2356() {
-    meta.vector_reg_value6 = vector_register_1247687987200_0_read_conditional_write_2356.execute((bit<32>)hash_69_value[15:0]);
+  action regexec_vector_register_1247687987200_0_read_conditional_write_3999() {
+    meta.vector_reg_value6 = vector_register_1247687987200_0_read_conditional_write_3999.execute((bit<32>)hash_69_value[15:0]);
   }
   Register<bit<32>,_>(65536, 0) vector_register_1251982962688_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1251982962688_0) vector_register_1251982962688_0_add_value_3863 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1251982962688_0) vector_register_1251982962688_0_add_value_6716 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       value = value + meta.reg_incr1;
       out_value = value;
     }
   };
 
-  action regexec_vector_register_1251982962688_0_add_value_3863() {
-    meta.reg_new1 = vector_register_1251982962688_0_add_value_3863.execute((bit<32>)meta.register_index_1);
+  action regexec_vector_register_1251982962688_0_add_value_6716() {
+    meta.reg_new1 = vector_register_1251982962688_0_add_value_6716.execute((bit<32>)meta.register_index_1);
   }
 
   RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1251982962688_0) vector_register_1251982962688_0_update = {
@@ -603,7 +611,7 @@ control Ingress(
   };
 
 
-  action regexec_vector_register_1251982962688_0_update_4051() {
+  action regexec_vector_register_1251982962688_0_update_7080() {
     meta.reg_new1 = vector_register_1251982962688_0_update.execute((bit<32>)meta.register_index_1);
   }
   bit<32> lpm_1240708677632_set_value_param0 = 32w0;
@@ -628,20 +636,20 @@ control Ingress(
 
   table vector_register_1253056708608_0_tbl {
     key = { meta.vector_register_1253056708608_0_op: exact; }
-    actions = { regexec_vector_register_1253056708608_0_add_value_672; regexec_vector_register_1253056708608_0_update_1190; NoAction; }
+    actions = { regexec_vector_register_1253056708608_0_add_value_1451; regexec_vector_register_1253056708608_0_update_2336; NoAction; }
     const entries = {
-      1 : regexec_vector_register_1253056708608_0_add_value_672();
-      2 : regexec_vector_register_1253056708608_0_update_1190();
+      1 : regexec_vector_register_1253056708608_0_add_value_1451();
+      2 : regexec_vector_register_1253056708608_0_update_2336();
     }
     default_action = NoAction();
     size = 2;
   }
   table vector_register_1251982962688_0_tbl {
     key = { meta.vector_register_1251982962688_0_op: exact; }
-    actions = { regexec_vector_register_1251982962688_0_add_value_3863; regexec_vector_register_1251982962688_0_update_4051; NoAction; }
+    actions = { regexec_vector_register_1251982962688_0_add_value_6716; regexec_vector_register_1251982962688_0_update_7080; NoAction; }
     const entries = {
-      1 : regexec_vector_register_1251982962688_0_add_value_3863();
-      2 : regexec_vector_register_1251982962688_0_update_4051();
+      1 : regexec_vector_register_1251982962688_0_add_value_6716();
+      2 : regexec_vector_register_1251982962688_0_update_7080();
     }
     default_action = NoAction();
     size = 2;
@@ -653,6 +661,8 @@ control Ingress(
     }
 
     ingress_port_to_nf_dev.apply();
+
+    ig_tm_md.bypass_egress = 1;
 
 
     if (hdr.cpu.isValid() && hdr.cpu.trigger_dataplane_execution == 0) {
@@ -686,174 +696,168 @@ control Ingress(
                 meta.hash_69_in1 = hdr.hdr2.data0[15:0];
                 hash_69_calc();
                 bit<32> hll_hash0 = hash_69_value;
-                // EP node  142:VectorRegisterConditionalUpdate
+                // EP node  182:VectorRegisterConditionalUpdate
                 // BDD node 70:vector_borrow
                 if (hash_69_value[15:15] == 0) {
-                  regexec_vector_register_1249835474944_0_read_conditional_write_142_part0();
+                  regexec_vector_register_1249835474944_0_read_conditional_write_182_part0();
                 } else {
-                  regexec_vector_register_1249835474944_0_read_conditional_write_142_part1();
+                  regexec_vector_register_1249835474944_0_read_conditional_write_182_part1();
                 }
-                vector_register_1249835474944_0_read_conditional_write_142_decode.apply();
-                // EP node  213:If
+                vector_register_1249835474944_0_read_conditional_write_182_decode.apply();
+                // EP node  341:If
                 // BDD node 71:if
-                meta.cond0 = false;
-                if ((meta.vector_reg_value0) == (8w0x01)){
-                  if ((meta.vector_reg_value1) == (8w0x01)){
-                    meta.cond0 = true;
-                  }
-                }
-                if (meta.cond0) {
-                  // EP node  214:Then
+                if ((((meta.vector_reg_value0) == (8w0x01)) && ((meta.vector_reg_value1) == (8w0x01)))) {
+                  // EP node  342:Then
                   // BDD node 71:if
-                  // EP node  260:ArithmeticOp
+                  // EP node  388:ArithmeticOp
                   // BDD node 131:op_lshr
                   compute_op_lshr_131();
-                  // EP node  361:VectorRegisterTestAndUpdate
+                  // EP node  564:VectorRegisterTestAndUpdate
                   // BDD node 73:vector_borrow
                   meta.vector_register_1248761733120_0_operand = meta.time;
-                  meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0 = (meta.op_lshr_131_out) & (32w0x0000ffff);
-                  meta.cond1 = false;
-                  regexec_vector_register_1248761733120_0_age_below_15258_and_store_361();
-                  // EP node  450:VectorRegisterConditionalUpdate
+                  meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0 = (meta.op_lshr_131_out) & (32w0x0000ffff);
+                  meta.cond0 = false;
+                  regexec_vector_register_1248761733120_0_age_below_15258_and_store_564();
+                  // EP node  813:VectorRegisterConditionalUpdate
                   // BDD node 75:vector_borrow
-                  regexec_vector_register_1246614245376_0_read_conditional_write_450();
-                  // EP node  527:If
+                  regexec_vector_register_1246614245376_0_read_conditional_write_813();
+                  // EP node  1060:If
                   // BDD node 76:if
                   if ((meta.vector_reg_value2) == (8w0x01)){
                     if ((32w0x0000000e) != (meta.vector_reg_value4)){
-                      meta.cond1 = true;
+                      meta.cond0 = true;
                     }
                   }
-                  if (meta.cond1) {
-                    // EP node  528:Then
+                  if (meta.cond0) {
+                    // EP node  1061:Then
                     // BDD node 76:if
-                    // EP node  576:Ignore
+                    // EP node  1229:Ignore
                     // BDD node 78:vector_borrow
-                    // EP node  672:VectorRegisterUpdate
+                    // EP node  1451:VectorRegisterUpdate
                     // BDD node 79:vector_return
                     meta.reg_incr0 = (bit<32>)(hdr.hdr1.data0[15:0]);
                     nf_dev[15:0] = meta.dev[15:0];
-                    meta.register_index_0 = (bit<16>)(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0);
+                    meta.register_index_0 = (bit<16>)(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0);
                     meta.vector_register_1253056708608_0_op = 1;
-                    // EP node  1009:Forward
+                    // EP node  1920:Forward
                     // BDD node 83:FORWARD
                     vector_register_1253056708608_0_tbl.apply();
                   } else {
-                    // EP node  529:Else
+                    // EP node  1062:Else
                     // BDD node 76:if
-                    // EP node  1034:Ignore
+                    // EP node  2060:Ignore
                     // BDD node 85:vector_borrow
-                    // EP node  1190:VectorRegisterModify
+                    // EP node  2336:VectorRegisterModify
                     // BDD node 86:vector_return
                     meta.vector_register_1253056708608_0_operand = (bit<32>)(hdr.hdr1.data0[15:0]);
-                    meta.register_index_0 = (bit<16>)(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_361_index0);
+                    meta.register_index_0 = (bit<16>)(meta.regexec_vector_register_1248761733120_0_age_below_15258_and_store_564_index0);
                     meta.vector_register_1253056708608_0_op = 2;
                     vector_register_1253056708608_0_tbl.apply();
-                    // EP node  1353:If
+                    // EP node  2624:If
                     // BDD node 87:if
                     if ((32w0x00000000) != (meta.vector_reg_value4)){
-                      // EP node  1354:Then
+                      // EP node  2625:Then
                       // BDD node 87:if
-                      // EP node  1422:LPMLookup
+                      // EP node  2693:LPMLookup
                       // BDD node 88:lpm_lookup
                       lpm_1240373133312_key_0 = hdr.hdr1.data2[23:16];
                       meta.hit0 = lpm_1240373133312.apply().hit;
-                      // EP node  1852:If
+                      // EP node  3297:If
                       // BDD node 91:if
                       if (!meta.hit0){
-                        // EP node  1853:Then
+                        // EP node  3298:Then
                         // BDD node 91:if
-                        // EP node  2655:ModifyHeader
+                        // EP node  4638:ModifyHeader
                         // BDD node 92:packet_return_chunk
                         rewrite_92();
-                        // EP node  3228:Forward
+                        // EP node  5581:Forward
                         // BDD node 93:FORWARD
                         nf_dev[15:0] = meta.dev[15:0];
                       } else {
-                        // EP node  1854:Else
+                        // EP node  3299:Else
                         // BDD node 91:if
-                        // EP node  2083:Forward
+                        // EP node  3528:Forward
                         // BDD node 95:FORWARD
                         nf_dev[15:0] = meta.dev[15:0];
                       }
                     } else {
-                      // EP node  1355:Else
+                      // EP node  2626:Else
                       // BDD node 87:if
-                      // EP node  4243:Forward
+                      // EP node  7452:Forward
                       // BDD node 99:FORWARD
                       nf_dev[15:0] = meta.dev[15:0];
                     }
                   }
                 } else {
-                  // EP node  215:Else
+                  // EP node  343:Else
                   // BDD node 71:if
-                  // EP node  2356:VectorRegisterConditionalUpdate
+                  // EP node  3999:VectorRegisterConditionalUpdate
                   // BDD node 101:vector_borrow
-                  meta.cond2 = false;
-                  regexec_vector_register_1247687987200_0_read_conditional_write_2356();
-                  // EP node  2968:If
+                  meta.cond1 = false;
+                  regexec_vector_register_1247687987200_0_read_conditional_write_3999();
+                  // EP node  5126:If
                   // BDD node 102:if
                   if ((meta.vector_reg_value1) == (8w0x01)){
                     if ((32w0x0000000e) != (meta.vector_reg_value6)){
-                      meta.cond2 = true;
+                      meta.cond1 = true;
                     }
                   }
-                  if (meta.cond2) {
-                    // EP node  2969:Then
+                  if (meta.cond1) {
+                    // EP node  5127:Then
                     // BDD node 102:if
-                    // EP node  3353:Ignore
+                    // EP node  5866:Ignore
                     // BDD node 104:vector_borrow
-                    // EP node  3863:VectorRegisterUpdate
+                    // EP node  6716:VectorRegisterUpdate
                     // BDD node 105:vector_return
                     meta.reg_incr1 = (bit<32>)(hdr.hdr1.data0[15:0]);
                     meta.reg_incr_index0 = (bit<16>)((hll_hash0) & (32w0x0000ffff));
                     nf_dev[15:0] = meta.dev[15:0];
                     meta.register_index_1 = (bit<16>)(meta.reg_incr_index0);
                     meta.vector_register_1251982962688_0_op = 1;
-                    // EP node  5783:Forward
+                    // EP node  9330:Forward
                     // BDD node 109:FORWARD
                     vector_register_1251982962688_0_tbl.apply();
                   } else {
-                    // EP node  2970:Else
+                    // EP node  5128:Else
                     // BDD node 102:if
-                    // EP node  3533:Ignore
+                    // EP node  6214:Ignore
                     // BDD node 111:vector_borrow
-                    // EP node  4051:VectorRegisterModify
+                    // EP node  7080:VectorRegisterModify
                     // BDD node 112:vector_return
                     meta.vector_register_1251982962688_0_operand = (bit<32>)(hdr.hdr1.data0[15:0]);
                     meta.vector_register_1251982962688_0_op = 2;
                     vector_register_1251982962688_0_tbl.apply();
-                    // EP node  4581:If
+                    // EP node  7928:If
                     // BDD node 113:if
                     if ((32w0x00000000) != (meta.vector_reg_value6)){
-                      // EP node  4582:Then
+                      // EP node  7929:Then
                       // BDD node 113:if
-                      // EP node  4852:LPMLookup
+                      // EP node  8199:LPMLookup
                       // BDD node 114:lpm_lookup
                       lpm_1240708677632_key_0 = hdr.hdr1.data2[23:16];
                       meta.hit1 = lpm_1240708677632.apply().hit;
-                      // EP node  6331:If
+                      // EP node  10031:If
                       // BDD node 117:if
                       if (!meta.hit1){
-                        // EP node  6332:Then
+                        // EP node  10032:Then
                         // BDD node 117:if
-                        // EP node  6678:ModifyHeader
+                        // EP node  10543:ModifyHeader
                         // BDD node 118:packet_return_chunk
                         rewrite_118();
-                        // EP node  7058:Forward
+                        // EP node  11091:Forward
                         // BDD node 119:FORWARD
                         nf_dev[15:0] = meta.dev[15:0];
                       } else {
-                        // EP node  6333:Else
+                        // EP node  10033:Else
                         // BDD node 117:if
-                        // EP node  7174:Forward
+                        // EP node  11321:Forward
                         // BDD node 121:FORWARD
                         nf_dev[15:0] = meta.dev[15:0];
                       }
                     } else {
-                      // EP node  4583:Else
+                      // EP node  7930:Else
                       // BDD node 113:if
-                      // EP node  6510:Forward
+                      // EP node  10210:Forward
                       // BDD node 125:FORWARD
                       nf_dev[15:0] = meta.dev[15:0];
                     }
@@ -863,28 +867,20 @@ control Ingress(
             } else {
               // EP node  40:Else
               // BDD node 67:if
-              // EP node  3310:ParserReject
+              // EP node  5823:ParserReject
               // BDD node 128:DROP
             }
           }
         } else {
           // EP node  7:Else
           // BDD node 65:if
-          // EP node  2782:ParserReject
+          // EP node  4940:ParserReject
           // BDD node 130:DROP
         }
       }
     }
 
     forwarding_tbl.apply();
-    if (meta.leaving != 0) {
-      hdr.recirc.setInvalid();
-    }
-    if (meta.leaving == 0) {
-      hdr.cpu.setInvalid();
-    }
-
-    ig_tm_md.bypass_egress = 1;
   }
 }
 

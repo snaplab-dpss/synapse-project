@@ -108,6 +108,14 @@ std::vector<impl_t> BloomFilterQueryFactory::process_node(const EP *ep, const BD
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
   tofino_ctx->place(new_ep.get(), node, bf_data.obj, bf);
+  std::unordered_set<DS_ID> rows;
+  for (const Register &row : bf->rows) {
+    rows.insert(row.id);
+  }
+  if (!tofino_ctx->place_step(build_bloom_filter_reduce_step_id(bf->id, node->get_id()), FLAG_BITS, rows)) {
+    delete ep_node;
+    return decline("no stage after the rows for the answer");
+  }
 
   EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

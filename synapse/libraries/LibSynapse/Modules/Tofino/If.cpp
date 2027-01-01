@@ -738,11 +738,28 @@ std::vector<comparison_ops_t> get_comparison_ops(const BDDNode *node, const std:
   return comparisons;
 }
 
+DS_ID build_stored_flag_step_id(const BDDNode *node) { return "cond_" + std::to_string(node->get_id()) + "_flag"; }
+
+bool needs_stored_flag(const TNA &tna, const std::vector<If::condition_t> &conditions, const std::vector<size_t> &alternatives) {
+  if (conditions.size() == 1 && alternatives.empty()) {
+    return false;
+  }
+  klee::ref<klee::Expr> all;
+  for (const If::condition_t &condition : conditions) {
+    if (condition.phv_limitation_workaround.action_helper != If::ConditionActionHelper::None || !condition.operands_to_materialize.empty()) {
+      return true;
+    }
+    all = all.isNull() ? condition.expr : solver_toolbox.exprBuilder->And(all, condition.expr);
+  }
+  return alternatives.empty() && !tna.condition_meets_phv_limit(all);
+}
+
 // Places the materialized operands, then the comparisons' ops; `comparison_actions` gets the
 // action of each of the latter. The id of the last action placed, nothing when one has no stage.
 std::optional<DS_ID> place_ahead_of_gateway(TofinoModuleFactory::ComputeStepBuilder &builder, const EP *ep, const BDDNode *node,
                                             std::vector<If::materialized_operand_t> &operands, const std::vector<comparison_ops_t> &comparisons,
-                                            const speculations_t *speculations, std::vector<DS_ID> &comparison_actions) {
+                                            const speculations_t *speculations, std::vector<DS_ID> &comparison_actions,
+                                            const std::vector<If::condition_t> &conditions_behind_stored_flag, std::optional<DS_ID> &stored_flag) {
   std::optional<DS_ID> last;
   if (!operands.empty()) {
     if (!TofinoModuleFactory::place_operand_ops(builder, ep, node, operands, speculations)) {
@@ -766,7 +783,7 @@ std::optional<DS_ID> place_ahead_of_gateway(TofinoModuleFactory::ComputeStepBuil
       const std::optional<DS_ID> action = builder.place({.id      = op_id,
                                                          .kind    = ComputeOpKind::ALU,
                                                          .width   = 32,
-                                                         .fn      = "", // never shared with another path's
+                                                         .fn      = "",
                                                          .args    = {comparison.lhs, comparison.rhs},
                                                          .out     = nullptr,
                                                          .in_hash = false},
@@ -779,6 +796,33 @@ std::optional<DS_ID> place_ahead_of_gateway(TofinoModuleFactory::ComputeStepBuil
       last = *action;
     }
   }
+
+  stored_flag.reset();
+  if (!conditions_behind_stored_flag.empty()) {
+    std::unordered_set<DS_ID> deps = TofinoContext::get_control_deps(ep, node, speculations);
+    for (const If::condition_t &condition : conditions_behind_stored_flag) {
+      const std::unordered_set<DS_ID> dataflow = speculations ? TofinoContext::get_dataflow_deps(ep, node, condition.expr, *speculations)
+                                                              : TofinoContext::get_dataflow_deps(ep, node, condition.expr);
+      deps.insert(dataflow.begin(), dataflow.end());
+    }
+    for (const If::materialized_operand_t &operand : operands) {
+      deps.insert(operand.action_id);
+    }
+    deps.insert(comparison_actions.begin(), comparison_actions.end());
+    stored_flag = builder.place({.id      = build_stored_flag_step_id(node),
+                                 .kind    = ComputeOpKind::ALU,
+                                 .width   = FLAG_BITS,
+                                 .fn      = "",
+                                 .args    = {},
+                                 .out     = nullptr,
+                                 .in_hash = false},
+                                deps);
+    if (!stored_flag) {
+      return {};
+    }
+    last = stored_flag;
+  }
+
   return last;
 }
 
@@ -805,7 +849,9 @@ std::optional<spec_impl_t> IfFactory::speculate(const EP *ep, const BDDNode *nod
 
   std::vector<If::materialized_operand_t> operands = get_operands_to_materialize(node, conditions);
   const std::vector<comparison_ops_t> comparisons  = get_comparison_ops(node, conditions);
-  if (operands.empty() && comparisons.empty()) {
+  const std::vector<If::condition_t> conditions_behind_stored_flag =
+      needs_stored_flag(get_tna(ep), conditions, flat.sizes) ? conditions : std::vector<If::condition_t>{};
+  if (operands.empty() && comparisons.empty() && conditions_behind_stored_flag.empty()) {
     return spec_impl_t(decide(ep, node), speculations.ctx);
   }
 
@@ -815,7 +861,9 @@ std::optional<spec_impl_t> IfFactory::speculate(const EP *ep, const BDDNode *nod
   std::optional<spec_impl_t> spec = speculate_compute_step(
       ep, node,
       [&](ComputeStepBuilder &builder) -> std::optional<DS_ID> {
-        return place_ahead_of_gateway(builder, ep, node, operands, comparisons, &speculations, comparison_actions);
+        std::optional<DS_ID> stored_flag;
+        return place_ahead_of_gateway(builder, ep, node, operands, comparisons, &speculations, comparison_actions, conditions_behind_stored_flag,
+                                      stored_flag);
       },
       speculations);
   if (spec) {
@@ -852,11 +900,15 @@ std::vector<impl_t> IfFactory::process_node(const EP *ep, const BDDNode *node, S
   const std::vector<comparison_ops_t> comparisons  = get_comparison_ops(node, conditions);
   std::vector<DS_ID> comparison_actions;
   std::unique_ptr<EP> new_ep;
-  if (operands.empty() && comparisons.empty()) {
+  std::optional<DS_ID> stored_flag;
+  const std::vector<If::condition_t> conditions_behind_stored_flag =
+      needs_stored_flag(get_tna(ep), conditions, flat.sizes) ? conditions : std::vector<If::condition_t>{};
+  if (operands.empty() && comparisons.empty() && conditions_behind_stored_flag.empty()) {
     new_ep = std::make_unique<EP>(*ep);
   } else {
     std::optional<compute_step_t> step = implement_compute_step(ep, node, [&](ComputeStepBuilder &builder) -> std::optional<DS_ID> {
-      return place_ahead_of_gateway(builder, ep, node, operands, comparisons, nullptr, comparison_actions);
+      return place_ahead_of_gateway(builder, ep, node, operands, comparisons, nullptr, comparison_actions, conditions_behind_stored_flag,
+                                    stored_flag);
     });
     if (!step) {
       return {};
@@ -864,7 +916,7 @@ std::vector<impl_t> IfFactory::process_node(const EP *ep, const BDDNode *node, S
     new_ep = std::move(step->ep);
   }
 
-  Module *if_module   = new If(node, condition, conditions, operands, flat.sizes, comparison_actions);
+  Module *if_module   = new If(node, condition, conditions, operands, flat.sizes, comparison_actions, stored_flag);
   Module *then_module = new Then(node);
   Module *else_module = new Else(node);
 
@@ -912,7 +964,11 @@ std::unique_ptr<Module> IfFactory::create(const BDD *bdd, const Context &ctx, co
       comparison_actions.push_back(ctx.get_target_ctx<TofinoContext>()->find_compute_action(op_id));
     }
   }
-  return std::make_unique<If>(node, condition, conditions, operands, flat.sizes, comparison_actions);
+  const std::optional<DS_ID> stored_flag =
+      needs_stored_flag(tna, conditions, flat.sizes)
+          ? std::optional<DS_ID>(ctx.get_target_ctx<TofinoContext>()->find_compute_action(build_stored_flag_step_id(node)))
+          : std::nullopt;
+  return std::make_unique<If>(node, condition, conditions, operands, flat.sizes, comparison_actions, stored_flag);
 }
 
 } // namespace Tofino

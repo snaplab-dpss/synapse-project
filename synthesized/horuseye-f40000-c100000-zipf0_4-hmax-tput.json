@@ -5,10 +5,10 @@
     "num_phase1_speculations": 13188,
     "num_phase2_speculations": 139,
     "num_speculated_modules": 192643,
-    "time_per_instantiation_us": 132,
-    "time_per_speculation_us": 8,
-    "total_time_spent_generating_execution_plans_us": 26769,
-    "total_time_spent_speculating_us": 1731760
+    "time_per_instantiation_us": 436,
+    "time_per_speculation_us": 9,
+    "total_time_spent_generating_execution_plans_us": 88264,
+    "total_time_spent_speculating_us": 1769447
   },
   "heuristic": {
     "meta": [
@@ -25,24 +25,24 @@
         "name": "Recirculations"
       },
       {
-        "description": "61 / 61",
+        "description": "67 / 61",
         "name": "BDD Progress"
       },
       {
-        "description": "8",
+        "description": "13",
         "name": "Stages"
       },
       {
-        "description": "31203520 bits",
+        "description": "31213816 bits",
         "name": "Memory Usage"
       }
     ],
     "score": [
       0,
       2250000000,
-      61,
-      -8,
-      -31203520,
+      67,
+      -13,
+      -31213816,
       0
     ]
   },
@@ -517,6 +517,7 @@
     "log10_design_space": 30,
     "ss_size": 202,
     "steps": 61,
+    "tput_speculation_mispredictions": 0,
     "unfinished_eps": 141
   },
   "seed": 0,

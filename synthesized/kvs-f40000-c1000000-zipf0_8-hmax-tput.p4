@@ -612,21 +612,31 @@ control Ingress(
     ig_dprsr_md.drop_ctl = 1;
   }
   
-  action fwd(bit<16> port) {
+  action set_egress_port(bit<16> port) {
     ig_tm_md.ucast_egress_port = port[8:0];
+  }
+
+  action fwd(bit<16> port) {
+    hdr.cpu.setInvalid();
+
+    set_egress_port(port);
   }
 
   action fwd_to_cpu() {
     hdr.cuckoo.setInvalid();
     meta.leaving = 2;
-    fwd(CPU_PCIE_PORT);
+    hdr.recirc.setInvalid();
+
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action fwd_nf_dev(bit<16> port) {
     hdr.cpu.setInvalid();
     hdr.cuckoo.setInvalid();
     meta.leaving = 1;
-    fwd(port);
+    hdr.recirc.setInvalid();
+
+    set_egress_port(port);
   }
 
   action set_ingress_dev(bit<32> nf_dev) {
@@ -709,7 +719,7 @@ control Ingress(
     hdr.cpu.code_path = code_path;
     hdr.cpu.ingress_dev = meta.dev[15:0];
     hdr.cpu.ingress_port = meta.ingress_port;
-    fwd(CPU_PCIE_PORT);
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action build_recirc_hdr(bit<16> code_path) {
@@ -816,7 +826,7 @@ control Ingress(
                     if ((16w0x0000) != (meta.dev[15:0])){
                       // EP node  223:Then
                       // BDD node 12:if
-                      // EP node  640:CuckooHashTableReadWrite
+                      // EP node  2908:CuckooHashTableReadWrite
                       // BDD node 13:map_get
                       if (!hdr.cuckoo.isValid()) {
                         build_cuckoo_hdr(hdr.hdr3.data1, hdr.hdr3.data2);
@@ -832,73 +842,73 @@ control Ingress(
                       if (hdr.cuckoo.op != cuckoo_ops_t.DONE) {
                         build_recirc_hdr(CUCKOO_CODE_PATH);
                       } else {
-                        // EP node  641:If
+                        // EP node  2909:If
                         // BDD node 13:map_get
                         if ((8w0x01) == (hdr.hdr3.data0)){
-                          // EP node  642:Then
+                          // EP node  2910:Then
                           // BDD node 13:map_get
-                          // EP node  644:If
+                          // EP node  2912:If
                           // BDD node 13:map_get
                           if (cuckoo_hash_table_1249835474944_13_success0){
-                            // EP node  645:Then
+                            // EP node  2913:Then
                             // BDD node 13:map_get
-                            // EP node  2476:ModifyHeader
+                            // EP node  7178:ModifyHeader
                             // BDD node 42:packet_return_chunk
                             rewrite_42();
-                            // EP node  2639:ModifyHeader
+                            // EP node  7563:ModifyHeader
                             // BDD node 43:packet_return_chunk
                             rewrite_43();
-                            // EP node  2806:ModifyHeader
+                            // EP node  7958:ModifyHeader
                             // BDD node 44:packet_return_chunk
                             rewrite_44();
-                            // EP node  2977:ModifyHeader
+                            // EP node  8363:ModifyHeader
                             // BDD node 45:packet_return_chunk
                             rewrite_45();
-                            // EP node  3111:Forward
+                            // EP node  8737:Forward
                             // BDD node 46:FORWARD
                             nf_dev[15:0] = meta.dev[15:0];
                           } else {
-                            // EP node  646:Else
+                            // EP node  2914:Else
                             // BDD node 13:map_get
-                            // EP node  1889:ModifyHeader
+                            // EP node  6130:ModifyHeader
                             // BDD node 18:packet_return_chunk
                             rewrite_18();
                             @in_hash { hdr.hdr3.data4 = meta.dev[7:0] ++ meta.dev[15:8]; }
-                            // EP node  2365:Forward
+                            // EP node  6851:Forward
                             // BDD node 22:FORWARD
                             nf_dev[15:0] = 16w0x0000;
                           }
                         } else {
-                          // EP node  643:Else
+                          // EP node  2911:Else
                           // BDD node 13:map_get
-                          // EP node  647:If
+                          // EP node  2915:If
                           // BDD node 13:map_get
                           if (cuckoo_hash_table_1249835474944_13_success0){
-                            // EP node  648:Then
+                            // EP node  2916:Then
                             // BDD node 13:map_get
-                            // EP node  1254:ModifyHeader
+                            // EP node  4249:ModifyHeader
                             // BDD node 48:packet_return_chunk
                             rewrite_48();
-                            // EP node  1389:ModifyHeader
+                            // EP node  4624:ModifyHeader
                             // BDD node 49:packet_return_chunk
                             rewrite_49();
-                            // EP node  1528:ModifyHeader
+                            // EP node  5011:ModifyHeader
                             // BDD node 50:packet_return_chunk
                             rewrite_50();
-                            // EP node  1671:ModifyHeader
+                            // EP node  5410:ModifyHeader
                             // BDD node 51:packet_return_chunk
                             rewrite_51();
-                            // EP node  1784:Forward
+                            // EP node  5787:Forward
                             // BDD node 52:FORWARD
                             nf_dev[15:0] = meta.dev[15:0];
                           } else {
-                            // EP node  649:Else
+                            // EP node  2917:Else
                             // BDD node 13:map_get
-                            // EP node  772:ModifyHeader
+                            // EP node  3283:ModifyHeader
                             // BDD node 33:packet_return_chunk
                             rewrite_33();
                             @in_hash { hdr.hdr3.data4 = meta.dev[7:0] ++ meta.dev[15:8]; }
-                            // EP node  1164:Forward
+                            // EP node  3927:Forward
                             // BDD node 37:FORWARD
                             nf_dev[15:0] = 16w0x0000;
                           }
@@ -907,7 +917,7 @@ control Ingress(
                     } else {
                       // EP node  224:Else
                       // BDD node 12:if
-                      // EP node  4769:Forward
+                      // EP node  10600:Forward
                       // BDD node 57:FORWARD
                       nf_dev[15:0] = bswap16(hdr.hdr3.data4);
                     }
@@ -915,21 +925,21 @@ control Ingress(
                 } else {
                   // EP node  119:Else
                   // BDD node 10:if
-                  // EP node  4541:ParserReject
+                  // EP node  10372:ParserReject
                   // BDD node 61:DROP
                 }
               }
             } else {
               // EP node  54:Else
               // BDD node 8:if
-              // EP node  4184:ParserReject
+              // EP node  10015:ParserReject
               // BDD node 64:DROP
             }
           }
         } else {
           // EP node  15:Else
           // BDD node 6:if
-          // EP node  3705:ParserReject
+          // EP node  9536:ParserReject
           // BDD node 66:DROP
         }
       }
@@ -937,12 +947,6 @@ control Ingress(
     }
 
     forwarding_tbl.apply();
-    if (meta.leaving != 0) {
-      hdr.recirc.setInvalid();
-    }
-    if (meta.leaving == 0) {
-      hdr.cpu.setInvalid();
-    }
 
     ig_tm_md.bypass_egress = 1;
 

@@ -151,6 +151,9 @@ constexpr const char *const MARKER_PARSE_RECIRC                 = "PARSE_RECIRC"
 constexpr const char *const MARKER_PARSE_CPU                    = "PARSE_CPU";
 constexpr const char *const MARKER_INGRESS_APPLY_START          = "INGRESS_APPLY_START";
 constexpr const char *const MARKER_INGRESS_LEAVE                = "INGRESS_LEAVE";
+constexpr const char *const MARKER_INGRESS_FWD                  = "INGRESS_FWD";
+constexpr const char *const MARKER_INGRESS_FWD_TO_CPU           = "INGRESS_FWD_TO_CPU";
+constexpr const char *const MARKER_INGRESS_FWD_NF_DEV           = "INGRESS_FWD_NF_DEV";
 constexpr const char *const MARKER_INGRESS_APPLY_AFTER_PASSES   = "INGRESS_APPLY_AFTER_PASSES";
 
 constexpr const char *const MARKER_CUCKOO_IDX_WIDTH       = "CUCKOO_IDX_WIDTH";
@@ -2690,6 +2693,9 @@ TofinoSynthesizer::TofinoSynthesizer(const EP *_ep, std::filesystem::path _out_f
                                              {MARKER_PARSE_CPU, 2},
                                              {MARKER_INGRESS_APPLY_START, 2},
                                              {MARKER_INGRESS_LEAVE, 2},
+                                             {MARKER_INGRESS_FWD, 2},
+                                             {MARKER_INGRESS_FWD_TO_CPU, 2},
+                                             {MARKER_INGRESS_FWD_NF_DEV, 2},
                                              {MARKER_INGRESS_APPLY_AFTER_PASSES, 2},
                                          }),
       target_ep(_ep), transpiler(this) {}
@@ -2775,9 +2781,25 @@ std::unordered_set<std::string> TofinoSynthesizer::live_symbols_past(const EP *e
     const EPNode *future_ep_node = pending.back();
     pending.pop_back();
     if (const Module *future_module = future_ep_node->get_module()) {
+      if (const BDDNode *module_node = future_module->get_node()) {
+        for (const symbol_t &symbol : module_node->get_used_symbols().get()) {
+          live_symbols.insert(symbol.name);
+        }
+      }
       if (future_module->get_type() == ModuleType::Tofino_SendToController) {
         for (const symbol_t &symbol : dynamic_cast<const Tofino::SendToController *>(future_module)->get_symbols().get()) {
           live_symbols.insert(symbol.name);
+        }
+      } else if (future_module->get_type() == ModuleType::Tofino_If) {
+        for (const Tofino::If::condition_t &condition : dynamic_cast<const Tofino::If *>(future_module)->get_conditions()) {
+          for (const std::string &name : symbol_t::get_symbols_names(condition.expr)) {
+            live_symbols.insert(name);
+          }
+        }
+      } else if (future_module->get_type() == ModuleType::Tofino_VectorRegisterModify) {
+        for (const std::string &name :
+             symbol_t::get_symbols_names(dynamic_cast<const Tofino::VectorRegisterModify *>(future_module)->get_operand())) {
+          live_symbols.insert(name);
         }
       }
     }
@@ -3057,8 +3079,9 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
   constexpr int STRIDE = 64;
   // The 32-bit words one gress may write or read in the chain: one PHV group's normal containers
   // (tofino/experiments/compute/README.md, "How many sliced fields fit").
-  constexpr size_t WORD_BUDGET     = 12;
-  constexpr size_t MIN_WORD_BUDGET = 8; // Four state words and four temporaries.
+  const tna_properties_t &properties = target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties;
+  const size_t WORD_BUDGET           = properties.phv_normal_containers_per_group;
+  constexpr size_t MIN_WORD_BUDGET   = 8; // Four state words and four temporaries.
   struct value_t {
     def_t def;
     int from;
@@ -3123,9 +3146,27 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
         field_parent[root_a] = root_b;
       }
     };
+    std::unordered_set<std::string> handed_over;
+    const std::function<void(const EPNode *)> find_handed_over = [&](const EPNode *ep_node) {
+      if (const Tofino::SendToController *hand_off = dynamic_cast<const Tofino::SendToController *>(ep_node->get_module())) {
+        for (const symbol_t &symbol : hand_off->get_symbols().get()) {
+          if (const std::optional<std::string> producer = tofino_ctx->get_producer(tofino_ctx->canonical_value(symbol.expr))) {
+            handed_over.insert(canonical(*producer));
+          }
+        }
+      }
+      for (const EPNode *child : ep_node->get_children()) {
+        find_handed_over(child);
+      }
+    };
+    find_handed_over(ep->get_root());
+    std::set<std::pair<size_t, size_t>> computed_roles;
     std::map<std::pair<size_t, size_t>, std::string> role_word_op; // (body, color) -> an op of that word.
-    const auto join_role = [&](size_t body, size_t color, const std::string &op_id) {
-      const std::string id                = canonical(op_id);
+    const auto join_role = [&](size_t body, size_t body_op, size_t color, const std::string &op_id) {
+      const std::string id = canonical(op_id);
+      if (!computed_roles.contains({body, body_op}) || handed_over.contains(id)) {
+        return;
+      }
       const auto [role_it, first_of_word] = role_word_op.try_emplace({body, color}, id);
       if (!first_of_word) {
         unite_fields(role_it->second, id);
@@ -3215,6 +3256,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
             }
           }
           live[b].emplace_back(*written, last_read);
+          computed_roles.insert({loops.body_of[l], b});
         }
       }
       for (size_t i = 0; i < n; i++) {
@@ -3282,12 +3324,12 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
           const std::string node_id = std::to_string(*iteration[b]);
           const std::string fn      = call->get_call().function_name;
           // The node's own call, or an op a rotate holds inline (the rotate's operand op).
-          join_role(body, color[b], fn == loop.body[b].fn ? fn + "_" + node_id : fn + "_" + node_id + "_x");
+          join_role(body, b, color[b], fn == loop.body[b].fn ? fn + "_" + node_id : fn + "_" + node_id + "_x");
         }
       }
       for (const LibBDD::loop_step_t &step : loop.steps) {
         if (const LibBDD::Call *call = dynamic_cast<const LibBDD::Call *>(ep->get_bdd()->get_node_by_id(step.node))) {
-          join_role(body, color[step.state], call->get_call().function_name + "_" + std::to_string(step.node));
+          join_role(body, step.state, color[step.state], call->get_call().function_name + "_" + std::to_string(step.node));
         }
       }
       for (const bdd_node_id_t node : loop.prefix) {
@@ -3298,7 +3340,7 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
         for (const symbol_t &symbol : call->get_local_symbols().get()) {
           const auto role_it = loops.roles.find(symbol.name);
           if (role_it != loops.roles.end() && std::find(loop.state.begin(), loop.state.end(), role_it->second) != loop.state.end()) {
-            join_role(body, color[role_it->second], call->get_call().function_name + "_" + std::to_string(node));
+            join_role(body, role_it->second, color[role_it->second], call->get_call().function_name + "_" + std::to_string(node));
           }
         }
       }
@@ -3609,9 +3651,9 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
         state_slots_used[undo.width]--;
       }
     };
-    // The words a gress may touch, for the search below: it asks for few first. A group's twelve
+    // The words a gress may touch, for the search below: it asks for few first. A group's normal
     // containers are the ceiling, not the target: the packet words the chain reads on the ALU sit
-    // in the same group, its four mocha containers first and the normal ones past that, and how
+    // in the same group, its mocha containers first and the normal ones past that, and how
     // many there will be is only known once the statements are written (check_state_word_budget).
     size_t budget          = WORD_BUDGET;
     const auto over_budget = [&](const value_t &value, const candidate_t &c) {
@@ -4090,6 +4132,21 @@ void TofinoSynthesizer::plan_value_homes(const EP *ep) {
   }
 }
 
+namespace {
+
+// The template's cpu_h fields, ahead of those each program declares.
+constexpr bits_t CPU_HEADER_FIXED_BITS = 72;
+
+bits_t get_cpu_field_pad(bits_t offset, bits_t width) {
+  bits_t alignment = 8;
+  while (alignment < width && alignment < 32) {
+    alignment *= 2;
+  }
+  return (alignment - offset % alignment) % alignment;
+}
+
+} // namespace
+
 void TofinoSynthesizer::synthesize() {
   const BDD *bdd = target_ep->get_bdd();
 
@@ -4273,16 +4330,10 @@ void TofinoSynthesizer::synthesize() {
 
   transpile_parser(get_tofino_parser(target_ep));
 
-  coder_t &cpu_hdr = get(MARKER_CPU_HEADER);
-  // The template's cpu_h fields before the marker.
-  constexpr bits_t CPU_HDR_FIXED_BITS = 72;
-  bits_t cpu_offset                   = CPU_HDR_FIXED_BITS;
-  const auto align_cpu_field          = [&](bits_t width) {
-    bits_t alignment = 8;
-    while (alignment < width && alignment < 32) {
-      alignment *= 2;
-    }
-    const bits_t pad = (alignment - cpu_offset % alignment) % alignment;
+  coder_t &cpu_hdr           = get(MARKER_CPU_HEADER);
+  bits_t cpu_offset          = CPU_HEADER_FIXED_BITS;
+  const auto align_cpu_field = [&](bits_t width) {
+    const bits_t pad = get_cpu_field_pad(cpu_offset, width);
     if (pad > 0) {
       cpu_hdr.indent();
       cpu_hdr << "@padding bit<" << pad << "> align_" << handoff_layout.cpu_field_padding.size() << ";\n";
@@ -4758,10 +4809,22 @@ void TofinoSynthesizer::synthesize() {
   ingress_deparser.indent();
   ingress_deparser << "pkt.emit(hdr);";
 
-  {
-    // The headers carrying data-plane state are dropped after the forwarding table rather than
-    // inside its actions, because an action cannot ask whether the egress is still ahead. A
-    // packet still bound for the egress keeps them -- the egress parser extracts them
+  if (!uses_egress) {
+    const auto drop_in = [&](const char *marker, const code_t &header) {
+      coder_t &action = code_template.get(marker);
+      action.indent();
+      action << header << ".setInvalid();\n";
+    };
+    drop_in(MARKER_INGRESS_FWD, "hdr.cpu");
+    drop_in(MARKER_INGRESS_FWD_TO_CPU, "hdr.recirc");
+    drop_in(MARKER_INGRESS_FWD_NF_DEV, "hdr.recirc");
+    if (has_state) {
+      drop_in(MARKER_INGRESS_FWD_NF_DEV, "hdr.st");
+    }
+  } else {
+    // With an egress, the headers carrying data-plane state are dropped after the forwarding table
+    // rather than inside its actions, because an action cannot ask whether the egress is still
+    // ahead. A packet still bound for the egress keeps them -- the egress parser extracts them
     // unconditionally -- and the egress drops them itself where the packet leaves from there.
     coder_t &leave       = code_template.get(MARKER_INGRESS_LEAVE);
     const code_t not_yet = uses_egress ? " && meta.to_egress == 0" : "";
@@ -4789,8 +4852,6 @@ void TofinoSynthesizer::synthesize() {
     leave.indent();
     leave << "}\n";
     if (has_state) {
-      // The state header travels to the controller behind the cpu header, so only a packet
-      // leaving the switch drops it.
       leave.indent();
       leave << "if (meta.leaving == 1" << not_yet << ") {\n";
       leave.inc();
@@ -4816,9 +4877,17 @@ void TofinoSynthesizer::synthesize() {
     }
   }
 
-  const code_t final_program = split_registers_into_parts(one_table_per_register(
-      group_assignments_ahead_of_register_executes(copy_fields_read_in_pieces_through_hash(write_tree_values_into_recirculation_header(
-          merge_identical_recirculation_code_paths(refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump())))))))));
+  const tna_properties_t &properties = target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties;
+  const size_t containers_per_group =
+      properties.phv_normal_containers_per_group + properties.phv_mocha_containers_per_group + properties.phv_dark_containers_per_group;
+  const code_t complete_program = move_lookups_ahead_of_independent_statements(apply_each_table_once(
+      split_registers_into_parts(one_table_per_register(group_assignments_ahead_of_register_executes(copy_clock_into_cpu_header_once(
+          copy_fields_read_in_pieces_through_hash(write_tree_values_into_recirculation_header(merge_identical_recirculation_code_paths(
+              refine_carried_words(expand_early_lookups(expand_shared_runs_before(code_template.dump()))))))))))));
+  const bool group_nearly_full  = find_linked_words(complete_program).has_nearly_full_group(containers_per_group);
+  const code_t final_program    = group_nearly_full
+                                      ? fit_linked_fields_in_one_group(share_fields_of_exclusive_paths(keep_linked_fields_whole(complete_program)))
+                                      : complete_program;
   check_state_word_budget(final_program);
 
   std::ofstream ofs(out_file);
@@ -5548,6 +5617,10 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   pass_end << "fwd_op = fwd_op_t.RECIRCULATE;\n";
   pass_end.indent();
   pass_end << "build_recirc_hdr(" << code_path << ");\n";
+  if (dns_response_declared) {
+    pass_end.indent();
+    pass_end << "hdr.dns_cname.rd_length_lo = 0;\n";
+  }
 
   Stacks stack_backup = ingress_vars;
 
@@ -6049,13 +6122,9 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
   const std::vector<size_t> sizes = node->get_alternatives().empty() ? std::vector<size_t>{conditions.size()} : node->get_alternatives();
 
-  // An OR of conditions a gateway compares as they are (no helper action ahead of them, nothing to
-  // compute first): one if with the whole OR, which bf-p4c lowers to gateways in one stage. A bool
-  // set by a gateway per alternative costs two stages more (tofino/experiments/gateway-or).
-  const bool plain = !node->get_alternatives().empty() && std::all_of(conditions.begin(), conditions.end(), [](const If::condition_t &condition) {
-    return condition.phv_limitation_workaround.action_helper == If::ConditionActionHelper::None && condition.operands_to_materialize.empty();
-  });
-  if (plain) {
+  // Conditions the search found one stage of gateways for: one if with the whole condition. A
+  // bool set by a gateway per alternative costs two stages more (tofino/experiments/gateway-or).
+  if (!node->stores_flag()) {
     ingress.indent();
     ingress << "if (";
     size_t first = 0;
@@ -8627,7 +8696,9 @@ using Tofino::DnsGetResponse;
 // is its length byte and one header per piece (DnsGetResponse::SLOT_CHUNKS).
 code_t dns_label_hdr(u32 slot) { return "hdr.dns_l" + std::to_string(slot); }
 code_t dns_chunk_hdr(u32 slot, const DnsGetResponse::slot_chunk_t &chunk) { return dns_label_hdr(slot) + "_" + chunk.suffix; }
-code_t dns_name_field(u32 slot, const code_t &suffix) { return "dns_name_l" + std::to_string(slot) + "_" + suffix; }
+const code_t DNS_NAME_FIELD_PREFIX = "dns_name_l";
+
+code_t dns_name_field(u32 slot, const code_t &suffix) { return DNS_NAME_FIELD_PREFIX + std::to_string(slot) + "_" + suffix; }
 
 constexpr const char *DNS_LABELS_VAR         = "meta.dns_labels";
 constexpr const char *DNS_RESPONSE_FOUND_VAR = "meta.dns_response_found";
@@ -8674,6 +8745,12 @@ void TofinoSynthesizer::transpile_dns_response_decls() {
   declare_hdr("dns_answer_h", "hdr.dns_cname");
   declare_hdr("dns_answer_h", "hdr.dns_answer");
   declare_hdr("dns_a_ip_h", "hdr.dns_a_ip");
+
+  // A packet with a CNAME and an A record has both headers extracted. bf-p4c shares containers
+  // between their fields, and a Tofino 1 parser rejects a packet that writes a container twice.
+  for (const char *field : {"name", "rr_type", "rr_class", "ttl", "rd_length_hi", "rd_length_lo"}) {
+    code_template.get(MARKER_INGRESS_PRAGMAS) << "@pa_no_overlay(\"ingress\", \"hdr.dns_cname." << field << "\")\n";
+  }
 
   parser_decl.indent();
   parser_decl << "ParserCounter() dns_counter;\n";
@@ -8740,38 +8817,43 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
       ingress << "}\n";
     }
 
-    ingress.indent();
-    ingress << "table dns_name_build {\n";
-    ingress.inc();
-    ingress.indent();
-    ingress << "key = { " << DNS_LABELS_VAR << ": exact; }\n";
-    ingress.indent();
-    ingress << "actions = {";
-    for (u32 labels = 1; labels <= DnsGetResponse::MAX_LABELS; labels++) {
-      ingress << " dns_name_build_" << labels << ";";
-    }
-    ingress << " }\n";
-    ingress.indent();
-    ingress << "const entries = {\n";
-    ingress.inc();
-    for (u32 labels = 1; labels <= DnsGetResponse::MAX_LABELS; labels++) {
-      ingress.indent();
-      ingress << labels << ": dns_name_build_" << labels << "();\n";
-    }
-    ingress.dec();
-    ingress.indent();
-    ingress << "}\n";
-    ingress.indent();
-    ingress << "size = " << DnsGetResponse::MAX_LABELS << ";\n";
-    ingress.dec();
-    ingress.indent();
-    ingress << "}\n";
+    declare_dns_name_build("dns_name_build");
   }
 
   ingress_apply.indent();
   ingress_apply << "dns_name_build.apply();\n";
 
   return EPVisitor::Action::doChildren;
+}
+
+void TofinoSynthesizer::declare_dns_name_build(const code_t &name) {
+  coder_t &ingress = get(MARKER_INGRESS_CONTROL);
+  ingress.indent();
+  ingress << "table " << name << " {\n";
+  ingress.inc();
+  ingress.indent();
+  ingress << "key = { " << DNS_LABELS_VAR << ": exact; }\n";
+  ingress.indent();
+  ingress << "actions = {";
+  for (u32 labels = 1; labels <= DnsGetResponse::MAX_LABELS; labels++) {
+    ingress << " dns_name_build_" << labels << ";";
+  }
+  ingress << " }\n";
+  ingress.indent();
+  ingress << "const entries = {\n";
+  ingress.inc();
+  for (u32 labels = 1; labels <= DnsGetResponse::MAX_LABELS; labels++) {
+    ingress.indent();
+    ingress << labels << ": dns_name_build_" << labels << "();\n";
+  }
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
+  ingress.indent();
+  ingress << "size = " << DnsGetResponse::MAX_LABELS << ";\n";
+  ingress.dec();
+  ingress.indent();
+  ingress << "}\n";
 }
 
 void TofinoSynthesizer::transpile_dns_response_parser(const ParserStateDnsResponse *state, bool state_init, const std::vector<code_t> &flags) {
@@ -8888,7 +8970,7 @@ void TofinoSynthesizer::transpile_dns_response_parser(const ParserStateDnsRespon
   line("pkt.extract(hdr.dns_cname);");
   line("transition select (hdr.dns_cname.rd_length_lo) {");
   parser.inc();
-  for (u32 len = 1; len <= DNS_CNAME_CUT; len++) {
+  for (u32 len = 0; len <= DNS_CNAME_CUT; len++) {
     line(std::to_string(len) + ": " + entry + "_cname_skip;");
   }
   line("default: " + entry + "_cname_skip_cut;");
@@ -8944,6 +9026,24 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
 
   const std::vector<var_t> &key_vars = lpm_keys_vars.at(lpm->id);
   assert(key_vars.size() == keys.size());
+
+  const bool reads_dns_name =
+      std::any_of(key_vars.begin(), key_vars.end(), [](const var_t &var) { return var.name.rfind(DNS_NAME_FIELD_PREFIX, 0) == 0; });
+  for (const EPNode *before = reads_dns_name ? ep_node->get_prev() : nullptr; before; before = before->get_prev()) {
+    const ModuleType type = before->get_module()->get_type();
+    if (type == ModuleType::Tofino_DnsGetResponse || dns_name_rebuilt.contains(before)) {
+      break;
+    }
+    if (type == ModuleType::Tofino_Recirculate) {
+      const code_t table = "dns_name_build_again_" + std::to_string(ep_node->get_id());
+      declare_dns_name_build(table);
+      ingress_apply.indent();
+      ingress_apply << table << ".apply();\n";
+      dns_name_rebuilt.insert(ep_node);
+      break;
+    }
+  }
+
   for (size_t i = 0; i < keys.size(); i++) {
     const code_t key_code = transpiler.transpile(keys[i]);
     if (key_code == key_vars[i].name) {
@@ -9023,17 +9123,20 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply << "if (" << is_alive_var_name << ") {\n";
   ingress_apply.inc();
 
-  const code_t match_counter_var_name = create_unique_name("match_counter");
-
-  ingress.indent();
-  ingress << "bit<8> " << match_counter_var_name << " = 0;\n";
+  // A flag per part of the key: a count they all added to would chain their registers, a stage each.
+  const code_t key_match_var_name = create_unique_name("key_match");
+  code_t all_parts_match;
 
   for (size_t i = 0; i < fcfs_ct->cache_keys.size(); i++) {
+    const code_t part_matches = key_match_var_name + "_" + std::to_string(i);
+    ingress.indent();
+    ingress << "bit<8> " << part_matches << " = 0;\n";
+    all_parts_match += (i == 0 ? "" : " && ") + part_matches + " == 1";
+
     coder_t action_body;
     action_body.indent();
-    action_body << match_counter_var_name << " = " << match_counter_var_name << " + "
-                << fcfs_ct_internals.keys_reg_actions.at({fcfs_ct->cache_keys[i].id, RegisterActionType::CheckValue}) << ".execute(" << hash_value
-                << ");\n";
+    action_body << part_matches << " = " << fcfs_ct_internals.keys_reg_actions.at({fcfs_ct->cache_keys[i].id, RegisterActionType::CheckValue})
+                << ".execute(" << hash_value << ");\n";
 
     const code_t action_name = fcfs_ct_id + "_check_key_" + std::to_string(i) + "_" + std::to_string(node_id);
     transpile_action_decl(action_name, action_body.split_lines());
@@ -9043,7 +9146,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   ingress_apply.indent();
-  ingress_apply << "if (" << match_counter_var_name << " == " << fcfs_ct->cache_keys.size() << ") {\n";
+  ingress_apply << "if (" << all_parts_match << ") {\n";
   ingress_apply.inc();
 
   ingress_apply.indent();
@@ -9133,17 +9236,19 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply << "if (" << is_alive_var_name << ") {\n";
   ingress_apply.inc();
 
-  const code_t match_counter_var_name = create_unique_name("match_counter");
-
-  ingress.indent();
-  ingress << "bit<8> " << match_counter_var_name << " = 0;\n";
+  const code_t key_match_var_name = create_unique_name("key_match");
+  code_t all_parts_match;
 
   for (size_t i = 0; i < fcfs_ct->cache_keys.size(); i++) {
+    const code_t part_matches = key_match_var_name + "_" + std::to_string(i);
+    ingress.indent();
+    ingress << "bit<8> " << part_matches << " = 0;\n";
+    all_parts_match += (i == 0 ? "" : " && ") + part_matches + " == 1";
+
     coder_t action_body;
     action_body.indent();
-    action_body << match_counter_var_name << " = " << match_counter_var_name << " + "
-                << fcfs_ct_internals.keys_reg_actions.at({fcfs_ct->cache_keys[i].id, RegisterActionType::CheckValue}) << ".execute(" << hash_value
-                << ");\n";
+    action_body << part_matches << " = " << fcfs_ct_internals.keys_reg_actions.at({fcfs_ct->cache_keys[i].id, RegisterActionType::CheckValue})
+                << ".execute(" << hash_value << ");\n";
 
     const code_t action_name = fcfs_ct_id + "_check_key_" + std::to_string(i) + "_" + std::to_string(node_id);
     transpile_action_decl(action_name, action_body.split_lines());
@@ -9153,7 +9258,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   ingress_apply.indent();
-  ingress_apply << "if (" << match_counter_var_name << " == " << fcfs_ct->cache_keys.size() << ") {\n";
+  ingress_apply << "if (" << all_parts_match << ") {\n";
   ingress_apply.inc();
 
   ingress_apply.indent();
@@ -9417,17 +9522,19 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply << ") {\n";
   ingress_apply.inc();
 
-  const code_t match_counter_var_name = create_unique_name("match_counter");
-
-  ingress.indent();
-  ingress << "bit<8> " << match_counter_var_name << " = 0;\n";
+  const code_t key_match_var_name = create_unique_name("key_match");
+  code_t all_parts_match;
 
   for (size_t i = 0; i < fcfs_cs->cache_keys.size(); i++) {
+    const code_t part_matches = key_match_var_name + "_" + std::to_string(i);
+    ingress.indent();
+    ingress << "bit<8> " << part_matches << " = 0;\n";
+    all_parts_match += (i == 0 ? "" : " && ") + part_matches + " == 1";
+
     coder_t action_body;
     action_body.indent();
-    action_body << match_counter_var_name << " = " << match_counter_var_name << " + "
-                << fcfs_cs_internals.keys_reg_actions.at({fcfs_cs->cache_keys[i].id, RegisterActionType::CheckValue}) << ".execute(" << hash_value
-                << ");\n";
+    action_body << part_matches << " = " << fcfs_cs_internals.keys_reg_actions.at({fcfs_cs->cache_keys[i].id, RegisterActionType::CheckValue})
+                << ".execute(" << hash_value << ");\n";
 
     const code_t action_name = fcfs_cs_id + "_check_key_" + std::to_string(i) + "_" + std::to_string(node_id);
     transpile_action_decl(action_name, action_body.split_lines());
@@ -9437,7 +9544,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   ingress_apply.indent();
-  ingress_apply << "if (" << match_counter_var_name << " == " << fcfs_cs->cache_keys.size() << ") {\n";
+  ingress_apply << "if (" << all_parts_match << ") {\n";
   ingress_apply.inc();
 
   ingress_apply.indent();
@@ -9518,17 +9625,19 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   ingress_apply << "if (" << is_alive_var_name << ") {\n";
   ingress_apply.inc();
 
-  const code_t match_counter_var_name = create_unique_name("match_counter");
-
-  ingress.indent();
-  ingress << "bit<8> " << match_counter_var_name << " = 0;\n";
+  const code_t key_match_var_name = create_unique_name("key_match");
+  code_t all_parts_match;
 
   for (size_t i = 0; i < fcfs_cs->cache_keys.size(); i++) {
+    const code_t part_matches = key_match_var_name + "_" + std::to_string(i);
+    ingress.indent();
+    ingress << "bit<8> " << part_matches << " = 0;\n";
+    all_parts_match += (i == 0 ? "" : " && ") + part_matches + " == 1";
+
     coder_t action_body;
     action_body.indent();
-    action_body << match_counter_var_name << " = " << match_counter_var_name << " + "
-                << fcfs_cs_internals.keys_reg_actions.at({fcfs_cs->cache_keys[i].id, RegisterActionType::CheckValue}) << ".execute(" << hash_value
-                << ");\n";
+    action_body << part_matches << " = " << fcfs_cs_internals.keys_reg_actions.at({fcfs_cs->cache_keys[i].id, RegisterActionType::CheckValue})
+                << ".execute(" << hash_value << ");\n";
 
     const code_t action_name = fcfs_cs_id + "_check_key_" + std::to_string(i) + "_" + std::to_string(node_id);
     transpile_action_decl(action_name, action_body.split_lines());
@@ -9538,7 +9647,7 @@ EPVisitor::Action TofinoSynthesizer::visit(const EP *ep, const EPNode *ep_node, 
   }
 
   ingress_apply.indent();
-  ingress_apply << "if (" << match_counter_var_name << " == " << fcfs_cs->cache_keys.size() << ") {\n";
+  ingress_apply << "if (" << all_parts_match << ") {\n";
   ingress_apply.inc();
 
   ingress_apply.indent();
@@ -11366,7 +11475,7 @@ std::vector<const EPNode *> TofinoSynthesizer::compute_run_steps(const EPNode *f
     const Module *module = ep_node->get_module();
     if (TofinoModuleFactory::is_compute_module(module)) {
       steps.push_back(ep_node);
-    } else if (module->get_type() == ModuleType::Tofino_Ignore) {
+    } else if (TofinoModuleFactory::is_run_transparent(module->get_type())) {
       // Transparent: nothing in the data plane, and no break in the run, as in the search.
     } else if (module->get_type() == ModuleType::Tofino_If && !dynamic_cast<const Tofino::If *>(module)->get_materialized_operands().empty()) {
       steps.push_back(ep_node);
@@ -11708,8 +11817,19 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
   };
 
   // What a site's steps of the run compute and read, by symbol.
+  struct side_operands_t {
+    bool read_by_run     = false;
+    bool computed_by_run = false;
+  };
   const auto run_symbols = [&](const site_t &site, const std::vector<DS_ID> &actions, std::unordered_set<std::string> &computed,
                                std::unordered_set<std::string> &read, std::unordered_set<const EPNode *> &steps_of_run) {
+    side_operands_t side;
+    const auto site_calls = [&](const std::string &op_id, const DS_ID &action) {
+      const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(op_id);
+      const DS_ID &called                        = reuse ? reuse->action : action;
+      return std::find(site.own.begin(), site.own.end(), called) != site.own.end() ||
+             std::find(site.reused.begin(), site.reused.end(), called) != site.reused.end();
+    };
     const auto in_run = [&](const std::string &op_id, const DS_ID &action) {
       const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(op_id);
       const DS_ID &called                        = reuse ? reuse->action : action;
@@ -11754,10 +11874,19 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
         value                               = rot->get_x();
         operands                            = rot->get_operands();
       } break;
+      case ModuleType::Tofino_If:
+        operands = dynamic_cast<const Tofino::If *>(module)->get_materialized_operands();
+        break;
       default:
         continue;
       }
-      if (!in_run(op_id, action)) {
+      const bool step_in_run = !op_id.empty() && in_run(op_id, action);
+      for (const compute_operand_t &operand : operands) {
+        const bool operand_in_run = in_run(operand.op_id, operand.action_id);
+        side.read_by_run |= step_in_run && !operand_in_run && site_calls(operand.op_id, operand.action_id);
+        side.computed_by_run |= !step_in_run && operand_in_run;
+      }
+      if (!step_in_run) {
         continue;
       }
       steps_of_run.insert(step);
@@ -11770,6 +11899,55 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
         add_reads(operand.expr);
       }
     }
+    return side;
+  };
+  const auto words_written_by_ops_of_other_sites = [&](const site_t &site, const std::vector<DS_ID> &actions) {
+    std::unordered_map<code_t, std::string> op_of_word;
+    for (const DS_ID &id : actions) {
+      const auto ops_it = site.reused_ops.find(id);
+      if (ops_it == site.reused_ops.end()) {
+        continue;
+      }
+      const ComputeAction *action = dynamic_cast<const ComputeAction *>(tofino_ctx->get_data_structures().get_ds_from_id(id));
+      for (const compute_op_t &op : action->ops) {
+        const auto word_it = slot_fields.find(op.id);
+        if (!ops_it->second.contains(op.id) && word_it != slot_fields.end()) {
+          op_of_word.insert({word_it->second.name, op.id});
+        }
+      }
+    }
+    return op_of_word;
+  };
+  const auto writes_over_handed_value = [&](const site_t &site, const std::vector<DS_ID> &actions) {
+    const std::unordered_map<code_t, std::string> op_of_word_written_by_other_sites = words_written_by_ops_of_other_sites(site, actions);
+    if (op_of_word_written_by_other_sites.empty()) {
+      return false;
+    }
+    std::vector<const EPNode *> pending{site.first};
+    while (!pending.empty()) {
+      const EPNode *ep_node = pending.back();
+      pending.pop_back();
+      pending.insert(pending.end(), ep_node->get_children().begin(), ep_node->get_children().end());
+      const Module *module = ep_node->get_module();
+      if (!module || module->get_type() != ModuleType::Tofino_SendToController) {
+        continue;
+      }
+      for (const symbol_t &symbol : dynamic_cast<const Tofino::SendToController *>(module)->get_symbols().get()) {
+        const std::optional<std::string> producer = tofino_ctx->get_producer(tofino_ctx->canonical_value(symbol.expr));
+        if (!producer) {
+          continue;
+        }
+        const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(*producer);
+        const std::string op_id                    = reuse ? reuse->op.id : *producer;
+        const auto word_it                         = slot_fields.find(op_id);
+        const auto foreign_it =
+            word_it == slot_fields.end() ? op_of_word_written_by_other_sites.end() : op_of_word_written_by_other_sites.find(word_it->second.name);
+        if (foreign_it != op_of_word_written_by_other_sites.end() && foreign_it->second != op_id) {
+          return true;
+        }
+      }
+    }
+    return false;
   };
   const auto shared_run_place = [&](const group_t &group, const shared_run_t &run) {
     bool after  = true;
@@ -11778,7 +11956,9 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
       std::unordered_set<std::string> computed;
       std::unordered_set<std::string> read;
       std::unordered_set<const EPNode *> steps_of_run;
-      run_symbols(sites[id], run.actions, computed, read, steps_of_run);
+      const side_operands_t side = run_symbols(sites[id], run.actions, computed, read, steps_of_run);
+      after &= !side.computed_by_run;
+      before &= !side.read_by_run && !writes_over_handed_value(sites[id], run.actions);
       for (const std::string &symbol : computed) {
         read.erase(symbol); // a step reading an earlier step of the run
       }
@@ -11961,7 +12141,13 @@ void TofinoSynthesizer::plan_shared_runs(const EP *ep) {
       default:
         break;
       }
+      const DS_ID reader = reads.empty() ? "" : reads.front().first;
       for (const compute_operand_t &operand : operands) {
+        const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(operand.op_id);
+        if (called(reuse ? reuse->action : operand.action_id) && !called(reader)) {
+          follow_why = "the step at node " + std::to_string(module->get_node()->get_id()) + " reads the operand " + operand.op_id;
+          return false;
+        }
         reads.emplace_back(operand.action_id, operand.expr);
       }
       for (const auto &[action, expr] : reads) {
@@ -12412,14 +12598,15 @@ bool TofinoSynthesizer::overwrites_loop_state(const DS_ID &action) const {
 
 void TofinoSynthesizer::check_state_word_budget(const code_t &program) const {
   // The words of a chain sliced by its rotates are one rotational cluster, which bf-p4c allocates
-  // inside one container group: on Tofino 2, twelve normal 32-bit containers and four mocha ones
+  // inside one container group of normal and mocha 32-bit containers
   // (tofino/experiments/compute/README.md, "What a gress's chain may hold"). The cluster holds the
   // state words and the 32-bit packet words an ALU statement or a swap moves to or from one of its
   // words; what the hash unit reads ties nothing. A word the gress writes other than by a whole-word
   // move needs a normal container, a state word whatever writes it; the rest take the mocha ones
   // first. Read off the program as written, the very text bf-p4c gets.
-  constexpr size_t NORMAL_CONTAINERS = 12;
-  constexpr size_t MOCHA_CONTAINERS  = 4;
+  const tna_properties_t &properties = target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties;
+  const size_t NORMAL_CONTAINERS     = properties.phv_normal_containers_per_group;
+  const size_t MOCHA_CONTAINERS      = properties.phv_mocha_containers_per_group;
   static const std::regex state_word(R"(hdr\.s[tc]\.s32_\d+)");
   static const std::regex word(R"(hdr\.[\w.]+)");
   static const std::regex assignment(R"(^\s*(@in_hash \{ )?(hdr\.[\w.]+)(\[\d+:\d+\])? = (.*?);)");
@@ -12910,6 +13097,344 @@ code_t TofinoSynthesizer::merge_identical_recirculation_code_paths(const code_t 
 
   // A code path that recirculates again now names the merged one: it may match another itself.
   return merge_identical_recirculation_code_paths(out.str());
+}
+
+code_t TofinoSynthesizer::copy_clock_into_cpu_header_once(const code_t &program) {
+  // bf-p4c gives each copy of the clock a table in the last stages: one copy ahead of all the paths serves every hand-off.
+  const std::regex copy("^\\s*((?:@in_hash \\{ )?hdr\\.cpu\\.(time|time_low) = meta\\.\\2;(?: \\})?)\\s*$");
+  const std::regex paths_start("^(\\s*)ingress_port_to_nf_dev\\.apply\\(\\);\\s*$");
+
+  std::vector<code_t> lines;
+  std::map<code_t, code_t> copies;
+  size_t hand_offs = 0;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    lines.push_back(line);
+    std::smatch m;
+    if (std::regex_match(line, m, copy)) {
+      copies[m[2].str()] = m[1].str();
+      hand_offs += m[2].str() == "time";
+    }
+  }
+  if (hand_offs < 2) {
+    return program;
+  }
+
+  std::stringstream out;
+  bool copied = false;
+  for (const code_t &line : lines) {
+    if (std::regex_match(line, copy)) {
+      continue;
+    }
+    out << line << "\n";
+    std::smatch m;
+    if (std::regex_match(line, m, paths_start)) {
+      for (const auto &[field, statement] : copies) {
+        out << m[1].str() << statement << "\n";
+      }
+      copied = true;
+    }
+  }
+  if (!copied) {
+    panic("No start of the packet paths to copy the clock at");
+  }
+  return out.str();
+}
+
+bool TofinoSynthesizer::linked_words_t::has_nearly_full_group(size_t containers_per_group) const {
+  return std::any_of(words.begin(), words.end(), [&](const code_t &word) {
+    const code_t &group = group_of.at(word);
+    return computed_groups.contains(group) && words_in_group.at(group) + MIN_FREE_CONTAINERS_PER_GROUP > containers_per_group;
+  });
+}
+
+TofinoSynthesizer::linked_words_t TofinoSynthesizer::find_linked_words(const code_t &program) {
+  const std::regex block_start("^(?:header|struct) (\\w+) \\{\\s*$");
+  const std::regex declaration("^\\s*bit<(\\d+)>\\s+(\\w+);.*$");
+  const std::regex statement("^\\s*((?:hdr|meta)\\.[A-Za-z0-9_.]+)(?:\\[\\d+:\\d+\\])? = (.*);\\s*$");
+  const std::regex field("(?:hdr|meta)\\.[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)?");
+  const std::regex call("\\.(?:execute|apply|get)\\(");
+  const std::regex arithmetic(" (?:<<|>>|[-+&|^]) ");
+  const std::unordered_map<code_t, code_t> prefixes{{"cpu_h", "hdr.cpu."}, {"recirc_h", "hdr.recirc."}, {"synapse_ingress_metadata_t", "meta."}};
+
+  linked_words_t linked;
+  std::unordered_map<code_t, code_t> parent;
+  std::vector<code_t> computed;
+  const std::function<code_t(const code_t &)> root_of = [&](const code_t &name) -> code_t {
+    const code_t above = parent.try_emplace(name, name).first->second;
+    if (above == name) {
+      return name;
+    }
+    const code_t root = root_of(above);
+    parent[name]      = root;
+    return root;
+  };
+
+  code_t prefix;
+  bool in_ingress = false;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    std::smatch m;
+    if (std::regex_match(line, m, block_start)) {
+      const auto prefix_it = prefixes.find(m[1].str());
+      prefix               = prefix_it != prefixes.end() ? prefix_it->second : "";
+    } else if (line.rfind("}", 0) == 0) {
+      prefix.clear();
+      in_ingress = false;
+    } else if (line.rfind("control Ingress(", 0) == 0) {
+      in_ingress = true;
+    } else if (!prefix.empty() && std::regex_match(line, m, declaration) && std::stoul(m[1].str()) == linked_words_t::WIDTH) {
+      linked.words.push_back(prefix + m[2].str());
+    } else if (in_ingress && std::regex_match(line, m, statement) && !std::regex_search(line, call)) {
+      const code_t written = m[1].str();
+      const code_t value   = m[2].str();
+      for (std::sregex_iterator it(value.begin(), value.end(), field), end; it != end; ++it) {
+        const code_t read_root    = root_of(it->str());
+        const code_t written_root = root_of(written);
+        parent[read_root]         = written_root;
+      }
+      if (std::regex_search(value, arithmetic)) {
+        computed.push_back(written);
+      }
+    }
+  }
+
+  for (const code_t &name : computed) {
+    linked.computed_groups.insert(root_of(name));
+  }
+  for (const code_t &word : linked.words) {
+    linked.group_of[word] = root_of(word);
+    linked.words_in_group[root_of(word)]++;
+  }
+  return linked;
+}
+
+namespace {
+
+struct called_actions_t {
+  std::unordered_set<code_t> names;
+  std::unordered_map<code_t, size_t> hash_statement_count_of_action;
+};
+
+called_actions_t find_called_actions(const std::vector<code_t> &lines, const std::regex &action_start, const std::regex &call) {
+  called_actions_t called;
+  code_t action;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    if (std::regex_match(line, m, call)) {
+      called.names.insert(m[2].str());
+    } else if (std::regex_match(line, m, action_start)) {
+      action = m[1].str();
+    } else if (line == "  }") {
+      action.clear();
+    } else if (!action.empty() && line.find("@in_hash") != code_t::npos) {
+      called.hash_statement_count_of_action[action]++;
+    }
+  }
+  return called;
+}
+
+} // namespace
+
+code_t TofinoSynthesizer::keep_linked_fields_whole(const code_t &program) {
+  // bf-p4c cuts a field where a statement slices it inside a byte, and then no ALU adds its pieces: such slices and the
+  // copies out of the field go through the hash unit, which has no alignment to keep.
+  const code_t field = "(?:hdr|meta)\\.[A-Za-z_]\\w*(?:\\.\\w+)?";
+  const std::regex top_bits("^(\\s*" + field + " = )\\(bit<32>\\)\\(?(" + field + ")\\[31:(\\d+)\\]\\)?;\\s*$");
+  const std::regex slice("(" + field + ")\\)*\\[(\\d+):(\\d+)\\]");
+  const std::regex assignment("^(\\s*)(" + field + " = (.*);)\\s*$");
+  const std::regex copy("(?:\\(bit<\\d+>\\))?\\(?(" + field + ")\\)?");
+  const std::regex arithmetic(" (?:<<|>>|-|\\+|&|\\||\\^) ");
+  const auto inside_a_byte = [](const std::smatch &m) { return (std::stoul(m[2].str()) + 1) % 8 != 0 || std::stoul(m[3].str()) % 8 != 0; };
+
+  std::vector<code_t> lines;
+  std::unordered_set<code_t> cut_fields;
+  bool in_ingress = false;
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    if (line.rfind("control ", 0) == 0) {
+      in_ingress = line.rfind("control Ingress(", 0) == 0;
+    }
+    std::smatch m;
+    if (in_ingress && std::regex_match(line, m, top_bits)) {
+      line = m[1].str() + m[2].str() + " >> 32w" + m[3].str() + ";";
+    }
+    if (in_ingress) {
+      for (std::sregex_iterator it(line.begin(), line.end(), slice), end; it != end; ++it) {
+        if (inside_a_byte(*it)) {
+          cut_fields.insert((*it)[1].str());
+        }
+      }
+    }
+    lines.push_back(line);
+  }
+
+  const std::regex called_action("^  action (\\w+)\\(\\) \\{\\s*$");
+  const std::regex call("^(\\s*)(\\w+)\\(\\);\\s*$");
+  const called_actions_t called_actions               = find_called_actions(lines, called_action, call);
+  const std::unordered_set<code_t> &called            = called_actions.names;
+  const std::unordered_map<code_t, size_t> &hashes_in = called_actions.hash_statement_count_of_action;
+
+  std::unordered_map<code_t, std::vector<code_t>> own_actions;
+  code_t own_action_code;
+  size_t hashes_in_action = 0;
+  code_t action;
+
+  std::stringstream out;
+  in_ingress = false;
+  for (const code_t &line : lines) {
+    if (line.rfind("control ", 0) == 0) {
+      in_ingress = line.rfind("control Ingress(", 0) == 0;
+    }
+    std::smatch m;
+    if (in_ingress && std::regex_match(line, m, called_action) && called.contains(m[1].str())) {
+      action           = m[1].str();
+      hashes_in_action = hashes_in.contains(action) ? hashes_in.at(action) : 0;
+    }
+    if (!in_ingress || !std::regex_match(line, m, assignment)) {
+      out << line << "\n";
+      if (line == "  }" && !action.empty()) {
+        out << (own_action_code.empty() ? "" : "\n") << own_action_code;
+        own_action_code.clear();
+        action.clear();
+      } else if (in_ingress && std::regex_match(line, m, call) && own_actions.contains(m[2].str())) {
+        for (const code_t &own_action : own_actions.at(m[2].str())) {
+          out << m[1].str() << own_action << "();\n";
+        }
+      }
+      continue;
+    }
+    const code_t value = m[3].str();
+    std::smatch copied;
+    bool through_hash = false;
+    if (std::regex_match(value, copied, copy)) {
+      through_hash = cut_fields.contains(copied[1].str());
+    } else if (!std::regex_search(value, arithmetic) && value.find(".execute(") == code_t::npos && value.find(".get(") == code_t::npos) {
+      for (std::sregex_iterator it(value.begin(), value.end(), slice), end; it != end; ++it) {
+        through_hash = through_hash || inside_a_byte(*it);
+      }
+    }
+    if (!through_hash) {
+      out << line << "\n";
+      continue;
+    }
+    const code_t statement = "@in_hash { " + m[2].str() + " }";
+    if (!action.empty() && hashes_in_action++ > 0) {
+      const code_t own_action = action + "_hash" + std::to_string(hashes_in_action);
+      own_actions[action].push_back(own_action);
+      own_action_code += "  action " + own_action + "() {\n    " + statement + "\n  }\n\n";
+      continue;
+    }
+    out << m[1].str() << statement << "\n";
+  }
+  return out.str();
+}
+
+code_t TofinoSynthesizer::fit_linked_fields_in_one_group(const code_t &program) {
+  // bf-p4c never ends when it slices the fields of a group that nearly fills a container group: merged cpu header
+  // fields and whole-container 32-bit header fields leave it a single way.
+  const linked_words_t linked = find_linked_words(program);
+  std::vector<code_t> computed_header_fields;
+  for (const code_t &word : linked.words) {
+    if (word.rfind("hdr.", 0) == 0 && linked.computed_groups.contains(linked.group_of.at(word))) {
+      computed_header_fields.push_back(word);
+    }
+  }
+
+  const code_t cpu_prefix = "hdr.cpu.";
+  std::unordered_map<code_t, std::unordered_set<code_t>> carried_with;
+  for (const auto &[hand_off, fields] : handoff_layout.cpu_symbol_field) {
+    for (const auto &[symbol, carried] : fields) {
+      for (const auto &[other_symbol, other] : fields) {
+        carried_with[carried].insert(other);
+      }
+    }
+  }
+  std::vector<std::vector<code_t>> shared_fields;
+  std::unordered_map<code_t, code_t> replaced_by;
+  code_t container_size_pragmas;
+  for (const code_t &word : computed_header_fields) {
+    const bool in_cpu_header = word.rfind(cpu_prefix, 0) == 0;
+    const code_t name        = word.substr(word.rfind('.') + 1);
+    if (in_cpu_header && carried_with.contains(name)) {
+      const auto shared_it = std::find_if(shared_fields.begin(), shared_fields.end(), [&](const std::vector<code_t> &sharing) {
+        return linked.group_of.at(cpu_prefix + sharing.front()) == linked.group_of.at(word) &&
+               std::none_of(sharing.begin(), sharing.end(), [&](const code_t &other) { return carried_with.at(name).contains(other); });
+      });
+      if (shared_it != shared_fields.end()) {
+        shared_it->push_back(name);
+        replaced_by.insert({name, shared_it->front()});
+        continue;
+      }
+      shared_fields.push_back({name});
+    }
+    container_size_pragmas += "@pa_container_size(\"ingress\", \"" + word + "\", " + std::to_string(linked_words_t::WIDTH) + ")\n";
+  }
+
+  for (auto &[hand_off, fields] : handoff_layout.cpu_symbol_field) {
+    for (auto &[symbol, carried] : fields) {
+      if (const auto replaced_it = replaced_by.find(carried); replaced_it != replaced_by.end()) {
+        carried = replaced_it->second;
+      }
+    }
+  }
+  handoff_layout.cpu_field_padding.clear();
+
+  const std::regex declaration("^\\s*bit<(\\d+)>\\s+(\\w+);.*$");
+  const std::regex padding("^\\s*@padding bit<(\\d+)>\\s+(align|pad)_\\w+;\\s*$");
+  const std::regex cpu_field("hdr\\.cpu\\.(\\w+)");
+  const std::regex bit_or_bool_declaration("^\\s*(?:bit<(\\d+)>|bool)\\s+(\\w+);.*$");
+  std::stringstream out;
+  bool pragmas_written              = false;
+  bool in_cpu_header                = false;
+  bits_t offset                     = 0;
+  bits_t field_padding              = 0;
+  code_t padding_line_of_next_field = "";
+  std::stringstream in(program);
+  for (code_t line; std::getline(in, line);) {
+    std::smatch m;
+    if (line.rfind("header cpu_h {", 0) == 0) {
+      in_cpu_header = true;
+    } else if (in_cpu_header && line.rfind("}", 0) == 0) {
+      in_cpu_header = false;
+    } else if (in_cpu_header && std::regex_match(line, m, padding)) {
+      if (m[2].str() == "pad") {
+        field_padding              = std::stoul(m[1].str());
+        padding_line_of_next_field = line + "\n";
+      }
+      continue;
+    } else if (in_cpu_header && offset < CPU_HEADER_FIXED_BITS && std::regex_match(line, m, declaration)) {
+      offset += std::stoul(m[1].str());
+    } else if (in_cpu_header && std::regex_match(line, m, bit_or_bool_declaration)) {
+      if (replaced_by.contains(m[2].str())) {
+        continue;
+      }
+      const bits_t width = field_padding + (m[1].matched ? std::stoul(m[1].str()) : 1);
+      const bits_t pad   = get_cpu_field_pad(offset, width);
+      if (pad > 0) {
+        out << "  @padding bit<" << pad << "> align_" << handoff_layout.cpu_field_padding.size() << ";\n";
+      }
+      out << padding_line_of_next_field;
+      handoff_layout.cpu_field_padding.push_back(pad);
+      offset += pad + width;
+      field_padding              = 0;
+      padding_line_of_next_field = "";
+    }
+
+    if (!pragmas_written && (line.rfind("@pa_", 0) == 0 || line.rfind("control Ingress(", 0) == 0)) {
+      out << container_size_pragmas;
+      pragmas_written = true;
+    }
+    size_t copied = 0;
+    for (std::sregex_iterator it(line.begin(), line.end(), cpu_field), end; it != end; ++it) {
+      const auto replaced_it = replaced_by.find((*it)[1].str());
+      out << line.substr(copied, it->position(0) - copied) << (replaced_it != replaced_by.end() ? cpu_prefix + replaced_it->second : it->str());
+      copied = it->position(0) + it->length(0);
+    }
+    out << line.substr(copied) << "\n";
+  }
+  assert_or_panic(pragmas_written, "No ingress control to size the fields of");
+  return out.str();
 }
 
 // A decision tree's prediction comes from its table's action data, and copying it into the
@@ -13423,40 +13948,54 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
 
   // The ops of this run, by id: a move (TofinoContext::get_compute_moves) anchored on one of
   // them is this run's to emit, first.
-  std::unordered_set<std::string> run_op_ids;
-  for (const EPNode *step : steps) {
-    const Module *module = step->get_module();
+  const auto op_ids_of = [](const Module *module) {
+    std::vector<std::string> ids;
+    const auto add_operands = [&ids](const std::vector<compute_operand_t> &operands) {
+      for (const compute_operand_t &operand : operands) {
+        ids.push_back(operand.op_id);
+      }
+    };
     switch (module->get_type()) {
     case ModuleType::Tofino_ArithmeticOp: {
       const Tofino::ArithmeticOp *op = dynamic_cast<const Tofino::ArithmeticOp *>(module);
-      run_op_ids.insert(op->get_op_id());
-      for (const compute_operand_t &operand : op->get_operands()) {
-        run_op_ids.insert(operand.op_id);
-      }
+      ids.push_back(op->get_op_id());
+      add_operands(op->get_operands());
     } break;
     case ModuleType::Tofino_RotateLeft: {
       const Tofino::RotateLeft *rot = dynamic_cast<const Tofino::RotateLeft *>(module);
-      run_op_ids.insert(rot->get_op_id());
-      for (const compute_operand_t &operand : rot->get_operands()) {
-        run_op_ids.insert(operand.op_id);
-      }
+      ids.push_back(rot->get_op_id());
+      add_operands(rot->get_operands());
     } break;
     case ModuleType::Tofino_RotateLeftShifts: {
       const Tofino::RotateLeftShifts *rot = dynamic_cast<const Tofino::RotateLeftShifts *>(module);
-      run_op_ids.insert(rot->get_shl_op_id());
-      run_op_ids.insert(rot->get_shr_op_id());
-      run_op_ids.insert(rot->get_or_op_id());
-      for (const compute_operand_t &operand : rot->get_operands()) {
-        run_op_ids.insert(operand.op_id);
-      }
+      ids.push_back(rot->get_shl_op_id());
+      ids.push_back(rot->get_shr_op_id());
+      ids.push_back(rot->get_or_op_id());
+      add_operands(rot->get_operands());
     } break;
     case ModuleType::Tofino_If: {
-      for (const compute_operand_t &operand : dynamic_cast<const Tofino::If *>(module)->get_materialized_operands()) {
-        run_op_ids.insert(operand.op_id);
-      }
+      add_operands(dynamic_cast<const Tofino::If *>(module)->get_materialized_operands());
     } break;
     default:
       break;
+    }
+    return ids;
+  };
+  std::unordered_set<std::string> run_op_ids;
+  for (const EPNode *step : steps) {
+    for (const std::string &op_id : op_ids_of(step->get_module())) {
+      run_op_ids.insert(op_id);
+    }
+  }
+
+  std::unordered_set<std::string> run_before;
+  for (const EPNode *before = first->get_prev(); before; before = before->get_prev()) {
+    const Module *module = before->get_module();
+    for (const std::string &op_id : module ? op_ids_of(module) : std::vector<std::string>{}) {
+      const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(op_id);
+      if (reuse && !tofino_ctx->is_own_path_reuse(op_id)) {
+        run_before.insert(reuse->op.id);
+      }
     }
   }
 
@@ -14063,6 +14602,10 @@ void TofinoSynthesizer::emit_compute_run(const EP *ep, const EPNode *first) {
           if (const std::optional<compute_reuse_t> reuse = tofino_ctx->get_compute_reuse(op_id)) {
             canonical.insert(reuse->op.id);
           }
+        }
+        const size_t ops_run_before = std::erase_if(canonical, [&](const std::string &id) { return run_before.contains(id); });
+        if (ops_run_before > 0 && canonical.empty()) {
+          continue;
         }
         std::vector<compute_op_t> part;
         std::vector<std::string> part_ids;

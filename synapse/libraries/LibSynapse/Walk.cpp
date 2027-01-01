@@ -234,6 +234,7 @@ void configure(const config_t &cfg) {
 bool enabled() { return on; }
 
 void begin_step(const EP *ep, const BDDNode *node) {
+  declines.clear();
   if (!on) {
     return;
   }
@@ -267,12 +268,7 @@ void offered(const ModuleFactory *factory, const std::vector<impl_t> &impls, con
   }
 }
 
-void declined(const ModuleFactory *factory, const std::string &reason) {
-  if (!on) {
-    return;
-  }
-  declines.emplace_back(factory->get_name(), reason);
-}
+void declined(const ModuleFactory *factory, const std::string &reason) { declines.emplace_back(factory->get_name(), reason); }
 
 void reorder_candidates(bdd_node_id_t anchor, bool direction, const std::vector<bdd_node_id_t> &candidates) {
   if (!on) {
@@ -289,6 +285,11 @@ void reorder_candidates(bdd_node_id_t anchor, bool direction, const std::vector<
 void dump_step() {
   if (on) {
     show();
+    return;
+  }
+  std::cerr << "Declined:\n";
+  for (const auto &[module, reason] : declines) {
+    std::cerr << "  " << module << ": " << reason << "\n";
   }
 }
 

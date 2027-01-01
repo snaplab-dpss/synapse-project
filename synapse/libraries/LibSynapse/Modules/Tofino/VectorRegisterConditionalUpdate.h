@@ -74,7 +74,11 @@ public:
   klee::ref<klee::Expr> get_write_on_false() const { return write_on_false; }
   const std::optional<pair_t> &get_pair() const { return pair; }
 
-  virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {id}; }
+  static DS_ID build_decode_step_id(const BDDNode *node) { return "decode_" + std::to_string(node->get_id()); }
+
+  virtual std::unordered_set<DS_ID> get_generated_ds() const override {
+    return pair ? std::unordered_set<DS_ID>{id, build_decode_step_id(node)} : std::unordered_set<DS_ID>{id};
+  }
 };
 
 class VectorRegisterConditionalUpdateFactory : public TofinoModuleFactory {

@@ -220,16 +220,21 @@ name                                       = "Tofino"
 max_phv_bytes_in_condition                 = 4
 pipes                                      = 2
 stages                                     = 12
+stages_kept_free                           = 2             # the compiler chains tables the search places side by side
 sram_per_stage                             = 10485760      # 128 * 1024 * 80 bits
 tcam_per_stage                             = 540672        # 44 * 512 * 24 bits
 map_ram_per_stage                          = 6291456       # 128 * 1024 * 48 bits
 max_logical_tcam_tables_per_stage          = 8
 max_logical_sram_and_tcam_tables_per_stage = 16
+logical_tables_kept_free_per_stage         = 4             # the compiler orders the tables of a stage in its own way
 hash_dist_units_per_stage                  = 6             # 16 bits each; a 32-bit @in_hash op takes 2
 phv_size                                   = 4000          # bits
 phv_8bit_containers                        = 64
 phv_16bit_containers                       = 96
 phv_32bit_containers                       = 64
+phv_normal_containers_per_group            = 16
+phv_mocha_containers_per_group             = 0
+phv_dark_containers_per_group              = 0
 packet_buffer_size                         = 160000000     # 20e6 * 8 bits
 exact_match_xbar_per_stage                 = 1024          # 128 * 8 bits
 max_exact_match_keys                       = 16
@@ -238,12 +243,17 @@ max_ternary_match_keys                     = 8
 max_salu_size                              = 32            # bits
 max_register_sram                          = 4587520       # 128 * 1024 * 35 bits: the entries of one register (6 rows of 6 RAMs, less a spare)
 stateful_alus_per_stage                    = 4             # a register or a meter takes one, whatever its size
+max_register_action_outputs                = 1
+long_branches                              = false
 max_digests                                = 8
 min_expiration_time_ms                     = 100
 max_capacity_pps                           = 2_250_000_000
 
 [controller]
-capacity_pps = 100_000 # pps
+state_updates_capacity_pps  = 750
+packet_io_capacity_pps      = 100_000
+table_entry_update_time_ns  = 150_000
+full_queue_wait_ns          = 392_000_000
 
 [x86]
 capacity_pps = 120_000_000 # pps

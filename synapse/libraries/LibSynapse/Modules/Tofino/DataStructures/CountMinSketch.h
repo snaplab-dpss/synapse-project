@@ -29,5 +29,8 @@ struct CountMinSketch : public DS {
   std::vector<std::unordered_set<const DS *>> get_internal() const override;
 };
 
+inline DS_ID build_count_min_sketch_key_step_id(const DS_ID &cms, u64 access) { return cms + "_key_" + std::to_string(access); }
+inline DS_ID build_count_min_sketch_min_step_id(const DS_ID &cms, u64 query) { return cms + "_min_" + std::to_string(query); }
+
 } // namespace Tofino
 } // namespace LibSynapse

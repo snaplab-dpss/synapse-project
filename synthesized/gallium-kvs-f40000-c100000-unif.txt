@@ -12,6 +12,7 @@ Args:
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
+  Spec. correction:   10
 
 Winner:
   Score: <0,0,0,0,49,63>
@@ -26,6 +27,7 @@ Search Metadata:
   Elapsed time:       0 seconds
   Steps:              65
   Backtracks:         0
+  Tput mispred.:      0
   Search space size:  190
   Unfinished EPs:     125
   Finished EPs:       1
@@ -135,14 +137,14 @@ Objs: [compute_forward_131,compute_forward_37,compute_forward_46,compute_forward
 -------------------------------------
 -------------------------------------
 Stage 2
-SRAM: 49'152/1'310'720 B (3.75%)
+SRAM: 50'439/1'310'720 B (3.84819%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)
-Logical IDs: 2/16
+Logical IDs: 3/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [vector_register_1251982962688_0]
+Exact Match Crossbar: 11/128 B (8.59375%)
+Objs: [forwarding_tbl,vector_register_1251982962688_0]
 -------------------------------------
 -------------------------------------
 Stage 3

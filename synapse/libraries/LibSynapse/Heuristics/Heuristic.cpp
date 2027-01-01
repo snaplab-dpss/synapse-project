@@ -63,6 +63,20 @@ std::unique_ptr<EP> Heuristic::pop_next_unfinished() {
   return std::move(unfinished_eps.extract(next_it).value());
 }
 
+std::optional<misprediction_t> Heuristic::correct_speculation(const EP *plan, const BDDNode *node, const std::vector<impl_t> &new_implementations) {
+  std::vector<const EP *> new_plans;
+  new_plans.reserve(new_implementations.size());
+  for (const impl_t &impl : new_implementations) {
+    new_plans.push_back(impl.result.get());
+  }
+
+  const std::optional<misprediction_t> misprediction = config->correct_speculation(plan, node, new_plans);
+  if (misprediction && misprediction->changes_scores) {
+    rebuild_execution_plans_sets();
+  }
+  return misprediction;
+}
+
 void Heuristic::add(std::vector<impl_t> &&new_implementations) {
   for (impl_t &impl : new_implementations) {
     assert(impl.result && "Invalid execution plan");

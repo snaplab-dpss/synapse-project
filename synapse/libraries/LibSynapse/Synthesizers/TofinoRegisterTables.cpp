@@ -1,5 +1,6 @@
 #include <LibSynapse/Synthesizers/TofinoSynthesizer.h>
 #include <LibCore/Debug.h>
+#include <LibCore/Strings.h>
 
 #include <algorithm>
 #include <functional>
@@ -16,22 +17,13 @@
 namespace LibSynapse {
 namespace Tofino {
 
+using LibCore::trim;
+
 namespace {
 
 using code_t = std::string;
 
-code_t trim(const code_t &line) {
-  const size_t begin = line.find_first_not_of(" \t\r\n");
-  if (begin == code_t::npos) {
-    return "";
-  }
-  const size_t end = line.find_last_not_of(" \t\r\n");
-  return line.substr(begin, end - begin + 1);
-}
-
 code_t indent_of(const code_t &line) { return line.substr(0, line.find_first_not_of(" \t")); }
-
-bool starts_with(const code_t &text, const code_t &prefix) { return text.rfind(prefix, 0) == 0; }
 
 // The field an expression names, without the slice: `meta.x[7:0]` is `meta.x`.
 code_t base_name(const code_t &name) { return name.substr(0, name.find('[')); }
@@ -69,7 +61,7 @@ bool overlap(const code_t &a, const code_t &b) {
   }
   const code_t &shorter = a.size() < b.size() ? a : b;
   const code_t &longer  = a.size() < b.size() ? b : a;
-  return starts_with(longer, shorter) && longer[shorter.size()] == '.';
+  return longer.starts_with(shorter) && longer[shorter.size()] == '.';
 }
 
 struct effects_t {
@@ -151,6 +143,19 @@ void add_reads_of_executed_register_actions(const code_t &statement, const decla
   }
 }
 
+size_t block_end(const std::vector<code_t> &lines, size_t begin) {
+  int depth = 0;
+  for (size_t i = begin; i < lines.size(); i++) {
+    for (char c : lines[i]) {
+      depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+    }
+    if (depth == 0) {
+      return i;
+    }
+  }
+  panic("Unbalanced block at: %s", lines[begin].c_str());
+}
+
 declarations_t read_declarations(const std::vector<code_t> &lines) {
   static const std::regex register_action_begin("^\\s*RegisterAction[0-9]*<.*>\\([A-Za-z0-9_]+\\) ([A-Za-z0-9_]+) = \\{\\s*$");
   static const std::regex action_begin("^\\s*action ([A-Za-z0-9_]+)\\((.*)\\) \\{(.*)$");
@@ -167,7 +172,7 @@ declarations_t read_declarations(const std::vector<code_t> &lines) {
     std::set<code_t> &reads = declarations.register_action_reads[m[1].str()];
     for (i++; i < lines.size() && trim(lines[i]) != "};"; i++) {
       for (const code_t &name : names_in(lines[i])) {
-        if (starts_with(name, "meta.") || starts_with(name, "hdr.")) {
+        if (name.starts_with("meta.") || name.starts_with("hdr.")) {
           reads.insert(name);
         }
       }
@@ -184,8 +189,8 @@ declarations_t read_declarations(const std::vector<code_t> &lines) {
         // One line: `action a(...) { x = y; }`.
         body.push_back(trim(rest.substr(0, rest.rfind('}'))));
       } else {
-        const code_t indent = indent_of(lines[i]);
-        for (i++; i < lines.size() && lines[i] != indent + "}"; i++) {
+        const size_t end = block_end(lines, i);
+        for (i++; i < end; i++) {
           body.push_back(trim(lines[i]));
         }
       }
@@ -218,10 +223,10 @@ declarations_t read_declarations(const std::vector<code_t> &lines) {
     if (!std::regex_match(lines[i], m, table_begin)) {
       continue;
     }
-    effects_t &effects  = declarations.tables[m[1].str()];
-    const code_t indent = indent_of(lines[i]);
+    effects_t &effects     = declarations.tables[m[1].str()];
+    const size_t table_end = block_end(lines, i);
     code_t text;
-    for (i++; i < lines.size() && lines[i] != indent + "}"; i++) {
+    for (i++; i < table_end; i++) {
       text += lines[i] + "\n";
     }
     // The key's fields are read; so is whatever the actions read, and they write what they write.
@@ -306,10 +311,10 @@ std::vector<stmt_t> parse_block(const std::vector<code_t> &lines, size_t &i, con
   std::vector<code_t> comments;
   while (i < lines.size()) {
     const code_t text = trim(lines[i]);
-    if (starts_with(text, "}")) {
+    if (text.starts_with("}")) {
       break;
     }
-    if (text.empty() || starts_with(text, "//")) {
+    if (text.empty() || text.starts_with("//")) {
       comments.push_back(lines[i]);
       i++;
       continue;
@@ -319,7 +324,7 @@ std::vector<stmt_t> parse_block(const std::vector<code_t> &lines, size_t &i, con
     comments.clear();
     if (text.back() == '{') {
       // An if / else chain (or any other block, kept in place).
-      const bool chain = starts_with(text, "if");
+      const bool chain = text.starts_with("if");
       stmt.heads.push_back(lines[i]);
       stmt.effects.reads = names_in(text);
       i++;
@@ -327,7 +332,7 @@ std::vector<stmt_t> parse_block(const std::vector<code_t> &lines, size_t &i, con
         stmt.bodies.push_back(parse_block(lines, i, declarations, shared_tables));
         assert_or_panic(i < lines.size(), "Unbalanced block in the apply block");
         const code_t closing = trim(lines[i]);
-        if (starts_with(closing, "} else") && closing.back() == '{') {
+        if (closing.starts_with("} else") && closing.back() == '{') {
           stmt.heads.push_back(lines[i]);
           stmt.effects.reads.merge(names_in(closing));
           i++;
@@ -635,7 +640,7 @@ code_t TofinoSynthesizer::name_inline_executes_of_shared_registers(const code_t 
   // A local of the apply block is out of an action's sight.
   std::set<DS_ID> stay_inline;
   for (const inline_execute_t &execute : inline_executes) {
-    const bool returns_to_local = execute.statement.find(" = ") != code_t::npos && !starts_with(execute.statement, "meta.");
+    const bool returns_to_local = execute.statement.find(" = ") != code_t::npos && !execute.statement.starts_with("meta.");
     if (returns_to_local) {
       stay_inline.insert(register_sites.at(execute.exec_action).reg);
     }
@@ -653,7 +658,7 @@ code_t TofinoSynthesizer::name_inline_executes_of_shared_registers(const code_t 
     actions.insert(actions.end(), {"  action " + execute.exec_action + "() {", "    " + execute.statement, "  }"});
   }
 
-  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return starts_with(l, "control Ingress("); });
+  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return l.starts_with("control Ingress("); });
   lines.insert(std::find(control, lines.end(), "  apply {"), actions.begin(), actions.end());
 
   std::stringstream result;
@@ -664,6 +669,10 @@ code_t TofinoSynthesizer::name_inline_executes_of_shared_registers(const code_t 
 }
 
 code_t TofinoSynthesizer::one_table_per_register(const code_t &original_program) const {
+  // The one table would be applied from several places, which needs long branches.
+  if (!target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties.long_branches) {
+    return original_program;
+  }
   const code_t program = name_inline_executes_of_shared_registers(original_program);
 
   std::vector<code_t> lines;
@@ -675,7 +684,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &original_program)
   }
 
   // The ingress control's apply block.
-  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return starts_with(l, "control Ingress("); });
+  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return l.starts_with("control Ingress("); });
   if (control == lines.end()) {
     return program;
   }
@@ -817,7 +826,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &original_program)
         const code_t narrow = hash + "_low" + std::to_string(kept);
         if (narrowed_hashes.insert(narrow).second) {
           code_t declaration;
-          for (size_t p = k; p-- > 0 && starts_with(trim(lines[p]), "@symmetric");) {
+          for (size_t p = k; p-- > 0 && trim(lines[p]).starts_with("@symmetric");) {
             declaration = lines[p] + "\n" + declaration;
           }
           declaration += indent_of(lines[k]) + "Hash<bit<" + std::to_string(kept) + ">>(" + d[1].str() + ") " + narrow + ";";
@@ -1011,7 +1020,7 @@ code_t TofinoSynthesizer::one_table_per_register(const code_t &original_program)
   }
 
   // The apply block again, now with the shared tables: parsed, ordered, written back.
-  const auto new_control = std::find_if(rewritten.begin(), rewritten.end(), [](const code_t &l) { return starts_with(l, "control Ingress("); });
+  const auto new_control = std::find_if(rewritten.begin(), rewritten.end(), [](const code_t &l) { return l.starts_with("control Ingress("); });
   const size_t begin     = std::find(new_control, rewritten.end(), "  apply {") - rewritten.begin();
 
   // The tables the block applies from several places.
@@ -1101,19 +1110,6 @@ code_t replace_name(const code_t &text, const code_t &name, const code_t &with) 
 }
 
 code_t part_name(const code_t &name, u32 part) { return name + "_part" + std::to_string(part); }
-
-size_t block_end(const std::vector<code_t> &lines, size_t begin) {
-  int depth = 0;
-  for (size_t i = begin; i < lines.size(); i++) {
-    for (char c : lines[i]) {
-      depth += c == '{' ? 1 : c == '}' ? -1 : 0;
-    }
-    if (depth == 0) {
-      return i;
-    }
-  }
-  panic("Unbalanced block at: %s", lines[begin].c_str());
-}
 
 struct part_index_t {
   code_t part;
@@ -1309,8 +1305,8 @@ code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) cons
         bool has_key               = false;
         bool has_entries           = false;
         for (size_t j = i + 1; j < end; j++) {
-          has_key |= starts_with(trim(lines[j]), "key");
-          has_entries |= starts_with(trim(lines[j]), "const entries");
+          has_key |= trim(lines[j]).starts_with("key");
+          has_entries |= trim(lines[j]).starts_with("const entries");
           for (const auto &[name, how] : split) {
             if (!how.part_bits.empty() && mentions(lines[j], name)) {
               assert_or_panic(!runs || runs->part_bits == how.part_bits, "Table %s runs a register in parts at two indexes", m[1].str().c_str());
@@ -1350,7 +1346,7 @@ code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) cons
   std::vector<std::pair<size_t, std::vector<code_t>>> picks; // Declarations, by where they go in `out`.
   std::map<std::pair<size_t, code_t>, code_t> pick_of;       // (control, bits) -> the variable.
   const auto tested_bits = [&](const code_t &indent, const code_t &part_bits) {
-    if (!starts_with(part_bits, "meta.")) {
+    if (!part_bits.starts_with("meta.")) {
       return part_bits;
     }
     const auto key = std::make_pair(control_body, part_bits);
@@ -1369,7 +1365,7 @@ code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) cons
   };
 
   for (const code_t &line : lines) {
-    if (starts_with(line, "control ")) {
+    if (line.starts_with("control ")) {
       in_control_header = true;
     }
     if (in_control_header && !trim(line).empty() && trim(line).back() == '{') {
@@ -1391,7 +1387,7 @@ code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) cons
     }
     if (const auto execute = execute_on(line)) {
       const code_t text = trim(line);
-      assert_or_panic(text.back() == ';' && !starts_with(text, "if") && !starts_with(text, "}"),
+      assert_or_panic(text.back() == ';' && !text.starts_with("if") && !text.starts_with("}"),
                       "A register in parts is executed inside a condition: %s", line.c_str());
       code_t statement    = with_entry_index(line, *execute);
       const code_t indent = indent_of(line);
@@ -1416,6 +1412,257 @@ code_t TofinoSynthesizer::split_registers_into_parts(const code_t &program) cons
       assert_or_panic(!mentions(line, name), "A register in parts is used in a way that cannot be split (%s): %s", name.c_str(), line.c_str());
     }
     result << line << "\n";
+  }
+  return result.str();
+}
+
+namespace {
+
+bool is_local_declaration(const stmt_t &stmt) {
+  static const std::regex declaration("^(?:bit<[0-9]+>|int<[0-9]+>|bool) .*$");
+  return !stmt.compound() && std::regex_match(trim(stmt.line), declaration);
+}
+
+bool declares_local(const stmt_t &stmt) {
+  return is_local_declaration(stmt) || std::any_of(stmt.bodies.begin(), stmt.bodies.end(), [](const std::vector<stmt_t> &body) {
+           return std::any_of(body.begin(), body.end(), declares_local);
+         });
+}
+
+bool looks_up(const stmt_t &stmt) {
+  static const std::regex lookup("^.*(?:_execute|\\.apply)\\(\\).*$");
+  if (!stmt.compound()) {
+    return std::regex_match(trim(stmt.line), lookup);
+  }
+  return std::any_of(stmt.bodies.begin(), stmt.bodies.end(),
+                     [](const std::vector<stmt_t> &body) { return std::any_of(body.begin(), body.end(), looks_up); });
+}
+
+size_t count_statements_to_lift(const std::vector<stmt_t> &body, const effects_t &passed, const std::set<code_t> &conditions) {
+  size_t count = 0;
+  while (count < body.size() && !is_comment_only(body[count]) && !declares_local(body[count]) && !depends(passed, body[count].effects) &&
+         !touches(body[count].effects.writes, conditions)) {
+    count++;
+  }
+  while (count > 0 && !looks_up(body[count - 1])) {
+    count--;
+  }
+  return count;
+}
+
+stmt_t split_leading_statements(stmt_t &chain, const std::vector<size_t> &statements_per_body, const std::set<code_t> &conditions) {
+  stmt_t ahead;
+  ahead.heads         = chain.heads;
+  ahead.close         = chain.close;
+  ahead.effects.reads = conditions;
+  effects_t remaining_effects;
+  remaining_effects.reads = conditions;
+
+  for (size_t a = 0; a < statements_per_body.size(); a++) {
+    std::vector<stmt_t> &body = chain.bodies[a];
+    ahead.bodies.emplace_back(body.begin(), body.begin() + statements_per_body[a]);
+    body.erase(body.begin(), body.begin() + statements_per_body[a]);
+    for (const stmt_t &stmt : ahead.bodies.back()) {
+      ahead.effects.add(stmt.effects);
+    }
+    for (const stmt_t &stmt : body) {
+      remaining_effects.add(stmt.effects);
+    }
+  }
+  chain.effects = remaining_effects;
+  return ahead;
+}
+
+void lift_lookups(std::vector<stmt_t> &block) {
+  for (stmt_t &stmt : block) {
+    for (std::vector<stmt_t> &body : stmt.bodies) {
+      lift_lookups(body);
+    }
+  }
+
+  for (size_t k = 1; k < block.size(); k++) {
+    if (!block[k].compound()) {
+      continue;
+    }
+    std::set<code_t> conditions;
+    for (const code_t &head : block[k].heads) {
+      conditions.merge(names_in(trim(head)));
+    }
+    for (size_t first = 0; first < k; first++) {
+      effects_t passed;
+      for (size_t i = first; i < k; i++) {
+        passed.add(block[i].effects);
+      }
+      if (passed.barrier || touches(passed.writes, conditions)) {
+        continue;
+      }
+      std::vector<size_t> statements_to_lift;
+      for (const std::vector<stmt_t> &body : block[k].bodies) {
+        statements_to_lift.push_back(count_statements_to_lift(body, passed, conditions));
+      }
+      if (std::all_of(statements_to_lift.begin(), statements_to_lift.end(), [](size_t count) { return count == 0; })) {
+        continue;
+      }
+
+      const stmt_t ahead = split_leading_statements(block[k], statements_to_lift, conditions);
+      block.insert(block.begin() + first, ahead);
+      k++;
+      break;
+    }
+  }
+}
+
+} // namespace
+
+code_t TofinoSynthesizer::move_lookups_ahead_of_independent_statements(const code_t &program) const {
+  // Without long branches bf-p4c places a table in no earlier stage than the tables written ahead of it.
+  if (target_ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties.long_branches) {
+    return program;
+  }
+  std::vector<code_t> lines;
+  {
+    std::stringstream in(program);
+    for (code_t line; std::getline(in, line);) {
+      lines.push_back(line);
+    }
+  }
+  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return l.starts_with("control Ingress("); });
+  const auto apply   = std::find(control, lines.end(), "  apply {");
+  if (apply == lines.end()) {
+    return program;
+  }
+  const size_t begin                = apply - lines.begin();
+  size_t end                        = begin + 1;
+  const declarations_t declarations = read_declarations(lines);
+  std::vector<stmt_t> block         = parse_block(lines, end, declarations, {});
+  lift_lookups(block);
+
+  std::vector<code_t> out(lines.begin(), lines.begin() + begin + 1);
+  write_block(block, out);
+  out.insert(out.end(), lines.begin() + end, lines.end());
+  std::stringstream result;
+  for (const code_t &line : out) {
+    result << line << "\n";
+  }
+  return result.str();
+}
+
+namespace {
+
+struct arm_t {
+  size_t chain;
+  size_t arm;
+};
+using arms_t = std::vector<arm_t>;
+
+bool are_exclusive(const arms_t &a, const arms_t &b) {
+  for (size_t i = 0; i < std::min(a.size(), b.size()); i++) {
+    if (a[i].chain != b[i].chain) {
+      return false;
+    }
+    if (a[i].arm != b[i].arm) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void find_uses(const std::vector<stmt_t> &block, const arms_t &arms, size_t &chains, std::map<code_t, std::vector<arms_t>> &uses) {
+  for (const stmt_t &stmt : block) {
+    std::set<code_t> names;
+    if (stmt.compound()) {
+      const size_t chain = chains++;
+      for (size_t arm = 0; arm < stmt.bodies.size(); arm++) {
+        names.merge(names_in(stmt.heads[arm]));
+        arms_t inner = arms;
+        inner.push_back({chain, arm});
+        find_uses(stmt.bodies[arm], inner, chains, uses);
+      }
+    } else {
+      names = names_in(stmt.line);
+      names.insert(stmt.effects.reads.begin(), stmt.effects.reads.end());
+      names.insert(stmt.effects.writes.begin(), stmt.effects.writes.end());
+    }
+    for (const code_t &name : names) {
+      uses[name].push_back(arms);
+    }
+  }
+}
+
+} // namespace
+
+code_t TofinoSynthesizer::share_fields_of_exclusive_paths(const code_t &program) {
+  // bf-p4c may not end on a group of linked fields that nearly fills a PHV container group.
+  const linked_words_t linked = find_linked_words(program);
+
+  std::vector<code_t> lines;
+  {
+    std::stringstream in(program);
+    for (code_t line; std::getline(in, line);) {
+      lines.push_back(line);
+    }
+  }
+  const auto control = std::find_if(lines.begin(), lines.end(), [](const code_t &l) { return l.starts_with("control Ingress("); });
+  const auto apply   = std::find(control, lines.end(), "  apply {");
+  assert_or_panic(apply != lines.end(), "The program has no ingress apply block");
+  const size_t control_begin        = control - lines.begin();
+  size_t end                        = apply - lines.begin() + 1;
+  const declarations_t declarations = read_declarations(lines);
+  const std::vector<stmt_t> block   = parse_block(lines, end, declarations, {});
+
+  std::map<code_t, std::vector<arms_t>> uses;
+  size_t chains = 0;
+  find_uses(block, {}, chains, uses);
+
+  std::set<code_t> named_elsewhere;
+  for (size_t i = 0; i < lines.size(); i++) {
+    if (i < control_begin || i > end) {
+      named_elsewhere.merge(names_in(lines[i]));
+    }
+  }
+
+  std::vector<std::vector<code_t>> shared_fields;
+  std::map<code_t, code_t> replaced_by;
+  for (const code_t &word : linked.words) {
+    if (!word.starts_with("meta.") || !linked.computed_groups.contains(linked.group_of.at(word)) || named_elsewhere.contains(word) ||
+        !uses.contains(word)) {
+      continue;
+    }
+    const auto excludes = [&](const code_t &other) {
+      return std::all_of(uses.at(word).begin(), uses.at(word).end(), [&](const arms_t &a) {
+        return std::all_of(uses.at(other).begin(), uses.at(other).end(), [&](const arms_t &b) { return are_exclusive(a, b); });
+      });
+    };
+    const auto shared_it = std::find_if(shared_fields.begin(), shared_fields.end(), [&](const std::vector<code_t> &sharing) {
+      return linked.group_of.at(sharing.front()) == linked.group_of.at(word) && std::all_of(sharing.begin(), sharing.end(), excludes);
+    });
+    if (shared_it == shared_fields.end()) {
+      shared_fields.push_back({word});
+      continue;
+    }
+    shared_it->push_back(word);
+    replaced_by.insert({word, shared_it->front()});
+  }
+  if (replaced_by.empty()) {
+    return program;
+  }
+
+  static const std::regex declaration("^\\s*bit<[0-9]+>\\s+([A-Za-z0-9_]+);.*$");
+  std::stringstream result;
+  bool in_metadata = false;
+  for (const code_t &line : lines) {
+    std::smatch m;
+    in_metadata = line.starts_with("struct synapse_ingress_metadata_t {") || (in_metadata && !line.starts_with("}"));
+    if (in_metadata && std::regex_match(line, m, declaration) && replaced_by.contains("meta." + m[1].str())) {
+      continue;
+    }
+    code_t replaced = line;
+    if (line.find("meta.") != code_t::npos) {
+      for (const auto &[name, with] : replaced_by) {
+        replaced = replace_name(replaced, name, with);
+      }
+    }
+    result << replaced << "\n";
   }
   return result.str();
 }

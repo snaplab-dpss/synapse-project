@@ -32,6 +32,8 @@ public:
   const klee::ref<klee::Expr> &get_value() const { return value; }
   const symbol_t &get_success() const { return success; }
 
+  virtual Symbols get_created_symbols() const override { return Symbols({success}); }
+
   virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {fcfs_ct_id}; }
 };
 

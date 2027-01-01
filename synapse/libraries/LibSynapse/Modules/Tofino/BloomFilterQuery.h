@@ -27,7 +27,7 @@ public:
   const std::vector<klee::ref<klee::Expr>> &get_keys() const { return keys; }
   klee::ref<klee::Expr> get_estimate() const { return estimate; }
 
-  virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {bf_id}; }
+  virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {bf_id, build_bloom_filter_reduce_step_id(bf_id, node->get_id())}; }
 };
 
 class BloomFilterQueryFactory : public TofinoModuleFactory {

@@ -162,6 +162,16 @@ int Pipeline::get_placed_stage(DS_ID ds_id) const {
   return -1;
 }
 
+int Pipeline::get_last_placed_stage(DS_ID ds_id) const {
+  int last_stage_id = -1;
+  for (const Stage &stage : resources->stages) {
+    if (stage.data_structures->contains(ds_id)) {
+      last_stage_id = stage.stage_id;
+    }
+  }
+  return last_stage_id;
+}
+
 bool Pipeline::already_placed(DS_ID ds_id) const { return get_placed_stage(ds_id) >= 0; }
 
 bool Pipeline::already_requested(DS_ID ds_id) const {
@@ -338,6 +348,11 @@ void Pipeline::place(const DS *ds, const std::unordered_set<DS_ID> &deps) {
     return;
   }
 
+  std::unordered_map<DS_ID, int> stages_before;
+  for (const DS_ID &part : ds->unwrap()) {
+    stages_before[part] = get_placed_stage(part);
+  }
+
   const PlacementResult result = find_placements(ds, deps);
   if (result.status != PlacementStatus::Success) {
     debug();
@@ -347,9 +362,31 @@ void Pipeline::place(const DS *ds, const std::unordered_set<DS_ID> &deps) {
   assert_or_panic(result.resources.has_value(), "Placement result should have resources on success");
   resources.set(*result.resources);
 
-  if (!duplicated_request) {
-    placement_requests.mutate().push_back({ds->id, std::make_shared<const std::unordered_set<DS_ID>>(deps), resources->gress});
+  if (ds->primitive) {
+    if (!duplicated_request) {
+      placement_requests.mutate().push_back({ds->id, std::make_shared<const std::unordered_set<DS_ID>>(deps), resources->gress});
+    }
+    return;
   }
+
+  std::unordered_set<DS_ID> placed_now;
+  bool others_stayed = true;
+  for (const auto &[part, stage] : stages_before) {
+    if (stage < 0) {
+      placed_now.insert(part);
+    } else if (get_placed_stage(part) != stage) {
+      others_stayed = false;
+    }
+  }
+  if (!duplicated_request || others_stayed) {
+    if (!placed_now.empty()) {
+      placement_requests.mutate().push_back({ds->id, std::make_shared<const std::unordered_set<DS_ID>>(deps), resources->gress,
+                                             std::make_shared<const std::unordered_set<DS_ID>>(placed_now)});
+    }
+    return;
+  }
+
+  placement_requests.set(SimplePlacer::merge_requests_of(ds->id, *placement_requests, deps));
 }
 
 PlacementStatus Pipeline::delay(DS_ID action, const std::unordered_set<DS_ID> &extra_deps) {
@@ -444,6 +481,10 @@ PlacementStatus Pipeline::can_place(const DS *ds, const std::unordered_set<DS_ID
     }
   }
 
+  if (is_placed_in_other_gress(ds)) {
+    return PlacementStatus::InconsistentPlacement;
+  }
+
   if (already_requested(ds->id) && !detect_changes_to_already_placed_data_structure(ds, deps)) {
     return can_reach_again(ds, deps);
   }
@@ -451,11 +492,31 @@ PlacementStatus Pipeline::can_place(const DS *ds, const std::unordered_set<DS_ID
   return find_placements(ds, deps).status;
 }
 
+bool Pipeline::is_placed_in_other_gress(const DS *ds) const {
+  const std::optional<Gress> gress = get_placed_gress(ds->id);
+  if (!gress || *gress == get_gress()) {
+    return false;
+  }
+  if (ds->primitive) {
+    return ds->type == DSType::Register;
+  }
+  for (const std::unordered_set<const DS *> &level : ds->get_internal_primitive()) {
+    if (std::any_of(level.begin(), level.end(), [](const DS *part) { return part->type == DSType::Register; })) {
+      return true;
+    }
+  }
+  return false;
+}
+
 PlacementStatus Pipeline::can_place_fast(const DS *ds, const std::unordered_set<DS_ID> &deps) const {
   if (ds->primitive) {
     if (deps.find(ds->id) != deps.end()) {
       return PlacementStatus::SelfDependence;
     }
+  }
+
+  if (is_placed_in_other_gress(ds)) {
+    return PlacementStatus::InconsistentPlacement;
   }
 
   if (already_requested(ds->id) && !detect_changes_to_already_placed_data_structure(ds, deps)) {

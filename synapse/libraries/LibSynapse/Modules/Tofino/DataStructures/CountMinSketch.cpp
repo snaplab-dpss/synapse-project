@@ -68,10 +68,14 @@ std::vector<std::unordered_set<const DS *>> CountMinSketch::get_internal() const
   assert(rows.size() == height && "Invalid number of rows");
   assert(hashes.size() == height && "Invalid number of hashes");
 
-  for (size_t i = 0; i < height; i++) {
-    internal_ds.emplace_back();
-    internal_ds.back().insert(&hashes[i]);
-    internal_ds.back().insert(&rows[i]);
+  internal_ds.emplace_back();
+  for (const Hash &hash : hashes) {
+    internal_ds.back().insert(&hash);
+  }
+
+  internal_ds.emplace_back();
+  for (const Register &row : rows) {
+    internal_ds.back().insert(&row);
   }
 
   return internal_ds;

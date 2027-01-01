@@ -12,6 +12,8 @@ namespace {
 // Crossing into egress is only worth considering once the ingress has real work in it.
 constexpr size_t MIN_MODULES_BEFORE_EGRESS_CROSSING = 8;
 
+constexpr bits_t CROSSING_COPY_BITS = 32;
+
 } // namespace
 
 std::optional<spec_impl_t> SendToEgressFactory::speculate(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
@@ -156,6 +158,9 @@ std::vector<impl_t> SendToEgressFactory::process_node(const EP *ep, const BDDNod
   if (!node->get_future_functions({"packet_borrow_next_chunk"}, true).empty()) {
     return decline("a header extraction lies ahead");
   }
+  if (TofinoModuleFactory::updates_checksum_incrementally(node)) {
+    return decline("the path updates a checksum incrementally");
+  }
   if (!work_remains) {
     return decline("nothing left to do past the cut");
   }
@@ -199,9 +204,17 @@ std::vector<impl_t> SendToEgressFactory::process_node(const EP *ep, const BDDNod
 
   const Symbols symbols = get_relevant_dataplane_state(ep, node);
 
+  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
+  const std::optional<DS_ID> crossing =
+      tofino_ctx->place_step("crossing_" + std::to_string(node->get_id()), CROSSING_COPY_BITS, get_crossing_deps(ep, node));
+  if (!crossing || !tofino_ctx->place_forwarding_table_after({*crossing}) ||
+      !tofino_ctx->place_step(DROP_STATE_HEADERS_STEP, FLAG_BITS, {FORWARDING_TABLE})) {
+    return decline("no stage for the crossing, the forwarding table and the headers left behind");
+  }
+
   // From here the computation is placed in the egress, a second pipeline's worth of stages. That
   // is what the crossing buys, and why it is worth a header's width of state.
-  new_ep->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>()->get_mutable_tna().pipeline.cross_to_egress();
+  tofino_ctx->get_mutable_tna().pipeline.cross_to_egress();
 
   Module *module  = new SendToEgress(node, symbols, dst_device);
   EPNode *ep_node = new EPNode(module);

@@ -40,6 +40,9 @@ std::vector<impl_t> ApproximateSquareFactory::process_node(const EP *ep, const B
 
   auto *module               = new ApproximateSquare(node, std::string(FN) + "_" + std::to_string(node->get_id()), in, out);
   std::unique_ptr<EP> new_ep = build_compute_table_ep(ep, node, module, in, TableMatch::Ternary, approximate_square_entries(in->getWidth(), *bits));
+  if (!new_ep) {
+    return {};
+  }
 
   std::vector<impl_t> impls;
   impls.emplace_back(implement(ep, node, std::move(new_ep)));

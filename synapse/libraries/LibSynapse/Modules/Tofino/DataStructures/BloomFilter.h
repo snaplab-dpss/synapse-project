@@ -29,5 +29,7 @@ struct BloomFilter : public DS {
   std::vector<std::unordered_set<const DS *>> get_internal() const override;
 };
 
+inline DS_ID build_bloom_filter_reduce_step_id(const DS_ID &bf, u64 query) { return bf + "_all_rows_hit_" + std::to_string(query); }
+
 } // namespace Tofino
 } // namespace LibSynapse

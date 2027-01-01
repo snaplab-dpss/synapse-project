@@ -4,6 +4,7 @@
 #include <LibSynapse/Heuristics/Score.h>
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 #define BUILD_METRIC(cls, name, obj)                                                                                                                 \
@@ -14,6 +15,15 @@ namespace LibSynapse {
 struct heuristic_metadata_t {
   std::string name;
   std::string description;
+};
+
+struct misprediction_t {
+  LibBDD::bdd_node_id_t node;
+  i64 speculated;
+  i64 observed;
+  i64 target;
+  u32 mispredictions_at_node;
+  bool changes_scores;
 };
 
 class HeuristicCfg {
@@ -30,8 +40,10 @@ public:
   const std::vector<Metric> metrics;
   const size_t total_metrics;
   std::unordered_set<ep_id_t> forced_search_decisions;
+  u32 mispredictions_to_correct;
 
-  HeuristicCfg(const std::string &_name, const std::vector<Metric> &_metrics) : name(_name), metrics(_metrics), total_metrics(_metrics.size()) {}
+  HeuristicCfg(const std::string &_name, const std::vector<Metric> &_metrics)
+      : name(_name), metrics(_metrics), total_metrics(_metrics.size()), mispredictions_to_correct(0) {}
 
   virtual ~HeuristicCfg() = default;
 
@@ -69,6 +81,9 @@ public:
     return !e1->last_step_reordered() && e2->last_step_reordered();
   }
   virtual bool mutates(const EP *ep) const { return false; }
+  virtual std::optional<misprediction_t> correct_speculation(const EP *plan, const LibBDD::BDDNode *node, const std::vector<const EP *> &new_plans) {
+    return {};
+  }
   virtual std::vector<heuristic_metadata_t> get_metadata(const EP *ep) const { return {}; }
 
   void set_forced_search_decisions(const std::vector<ep_id_t> &decisions) {

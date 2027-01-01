@@ -35,6 +35,9 @@ targets_config_t::targets_config_t(const std::filesystem::path &targets_config_f
       .max_logical_tcam_tables_per_stage          = *config["switch"]["arch"]["max_logical_tcam_tables_per_stage"].value<int>(),
       .max_logical_sram_and_tcam_tables_per_stage = *config["switch"]["arch"]["max_logical_sram_and_tcam_tables_per_stage"].value<int>(),
       .hash_dist_units_per_stage                  = *config["switch"]["arch"]["hash_dist_units_per_stage"].value<int>(),
+      .phv_normal_containers_per_group            = *config["switch"]["arch"]["phv_normal_containers_per_group"].value<int>(),
+      .phv_mocha_containers_per_group             = *config["switch"]["arch"]["phv_mocha_containers_per_group"].value<int>(),
+      .phv_dark_containers_per_group              = *config["switch"]["arch"]["phv_dark_containers_per_group"].value<int>(),
       .phv_size                                   = *config["switch"]["arch"]["phv_size"].value<bits_t>(),
       .phv_8bit_containers                        = *config["switch"]["arch"]["phv_8bit_containers"].value<int>(),
       .phv_16bit_containers                       = *config["switch"]["arch"]["phv_16bit_containers"].value<int>(),
@@ -47,10 +50,14 @@ targets_config_t::targets_config_t(const std::filesystem::path &targets_config_f
       .max_salu_size                              = *config["switch"]["arch"]["max_salu_size"].value<bits_t>(),
       .max_register_sram                          = *config["switch"]["arch"]["max_register_sram"].value<bits_t>(),
       .stateful_alus_per_stage                    = *config["switch"]["arch"]["stateful_alus_per_stage"].value<int>(),
+      .max_register_action_outputs                = *config["switch"]["arch"]["max_register_action_outputs"].value<int>(),
+      .long_branches                              = *config["switch"]["arch"]["long_branches"].value<bool>(),
       .max_digests                                = *config["switch"]["arch"]["max_digests"].value<u8>(),
       .min_expiration_time                        = *config["switch"]["arch"]["min_expiration_time_ms"].value<time_ms_t>(),
       .max_capacity                               = *config["switch"]["arch"]["max_capacity_pps"].value<bps_t>(),
   };
+  tofino_config.properties.stages -= config["switch"]["arch"]["stages_kept_free"].value_or(0);
+  tofino_config.properties.max_logical_sram_and_tcam_tables_per_stage -= config["switch"]["arch"]["logical_tables_kept_free_per_stage"].value_or(0);
 
   std::unordered_set<u16> nf_devices;
   std::unordered_set<u16> front_panel_ports;

@@ -116,6 +116,7 @@ public:
   Context &get_mutable_ctx() { return ctx; }
   EPMeta &get_mutable_meta() { return meta; }
   EPLeaf pop_active_leaf();
+  void activate_leaf(size_t position);
 
   std::vector<const EPNode *> get_prev_nodes() const;
   std::vector<const EPNode *> get_prev_nodes_of_current_target() const;

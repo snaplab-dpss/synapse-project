@@ -2,6 +2,7 @@
 
 #include <z3++.h>
 
+#include <optional>
 #include <set>
 
 #ifdef USE_GUROBI_SOLVER
@@ -17,6 +18,7 @@ namespace {
 struct ConcretizedPlacementRequest {
   const DS *ds;
   std::unordered_set<DS_ID> deps;
+  std::optional<std::unordered_set<DS_ID>> primitives_to_place;
 };
 
 // In id order: the solver's variables and constraints are created in this order, and a set of
@@ -35,10 +37,21 @@ ds_relationships_t get_ds_relationships(const Pipeline &pipeline, const DS *targ
 
   for (const PlacementRequest &request : *pipeline.placement_requests) {
     const DS *request_ds = pipeline.data_structures.get_ds_from_id(request.ds);
-    placement_requests.push_back({request_ds, *request.deps});
+    placement_requests.push_back(
+        {request_ds, *request.deps, request.primitives_to_place ? std::optional(*request.primitives_to_place) : std::nullopt});
   }
   if (!pipeline.already_requested(target_ds->id)) {
-    placement_requests.push_back({target_ds, deps});
+    placement_requests.push_back({target_ds, deps, std::nullopt});
+  } else if (!target_ds->primitive) {
+    std::unordered_set<DS_ID> added;
+    for (const DS_ID &part : target_ds->unwrap()) {
+      if (!pipeline.already_placed(part)) {
+        added.insert(part);
+      }
+    }
+    if (!added.empty()) {
+      placement_requests.push_back({target_ds, deps, added});
+    }
   }
 
   ds_relationships_t ds_relationships;
@@ -61,18 +74,31 @@ ds_relationships_t get_ds_relationships(const Pipeline &pipeline, const DS *targ
 
     for (const std::unordered_set<const DS *> &data_structures : request.ds->get_internal_primitive()) {
       for (const DS *ds : data_structures) {
+        if (request.primitives_to_place && !request.primitives_to_place->contains(ds->id)) {
+          continue;
+        }
         for (DS_ID dep : cummulative_deps) {
           ds_relationships.happens_before.emplace_back(dep, ds->id);
         }
       }
 
-      ds_relationships.primitive_data_structures.insert(data_structures.begin(), data_structures.end());
-
       for (const DS *ds : data_structures) {
-        cummulative_deps.insert(ds->id);
+        if (!request.primitives_to_place || request.primitives_to_place->contains(ds->id)) {
+          ds_relationships.primitive_data_structures.insert(ds);
+          cummulative_deps.insert(ds->id);
+        } else if (pipeline.already_placed(ds->id)) {
+          cummulative_deps.insert(ds->id);
+        }
       }
     }
   }
+
+  std::unordered_set<DS_ID> laid_out;
+  for (const DS *ds : ds_relationships.primitive_data_structures) {
+    laid_out.insert(ds->id);
+  }
+  std::erase_if(ds_relationships.happens_before,
+                [&laid_out](const std::pair<DS_ID, DS_ID> &order) { return !laid_out.contains(order.first) || !laid_out.contains(order.second); });
 
   return ds_relationships;
 }
@@ -410,8 +436,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
   for (const auto &[ti, tj] : ds_relationships.happens_before) {
     const GRBVar &l_ti = l_t.at(ti);
     const GRBVar &f_tj = f_t.at(tj);
-    // l_ti <= f_tj
-    model.addConstr(l_ti <= f_tj, ti + "_happens_before_" + tj);
+    model.addConstr(l_ti + 1 <= f_tj, ti + "_happens_before_" + tj);
   }
 
   // Building f_aux and l_aux.
@@ -825,7 +850,7 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *target_ds, c
 
   // For every table B depending on table A, B's first stage follows A's last stage.
   for (const auto &[ti, tj] : ds_relationships.happens_before) {
-    solver.add(l_t.at(ti) <= f_t.at(tj));
+    solver.add(l_t.at(ti) + 1 <= f_t.at(tj));
   }
 
   // Building f_aux and l_aux.

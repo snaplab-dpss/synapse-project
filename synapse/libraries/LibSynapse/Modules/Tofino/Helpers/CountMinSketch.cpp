@@ -9,6 +9,9 @@ namespace Tofino {
 
 namespace {
 
+constexpr bits_t KEY_COPY_BITS = 64;
+constexpr bits_t COUNTER_BITS  = 32;
+
 CountMinSketch *build_cms(const EP *ep, const BDDNode *node, addr_t obj, const std::vector<klee::ref<klee::Expr>> &keys, u32 width, u32 height) {
   const TofinoContext *tofino_ctx = ep->get_ctx().get_target_ctx<TofinoContext>();
 
@@ -104,6 +107,39 @@ CountMinSketch *TofinoModuleFactory::build_or_reuse_cms(const EP *ep, const BDDN
   }
 
   return cms;
+}
+
+bool TofinoModuleFactory::place_cms(EP *ep, const BDDNode *node, addr_t obj, CountMinSketch *cms, bool queried) {
+  TofinoContext *tofino_ctx      = get_mutable_tofino_ctx(ep);
+  std::unordered_set<DS_ID> deps = TofinoContext::get_stateful_deps(ep, node);
+
+  const std::optional<DS_ID> key = tofino_ctx->place_step(build_count_min_sketch_key_step_id(cms->id, node->get_id()), KEY_COPY_BITS, deps);
+  if (!key) {
+    return false;
+  }
+  deps.insert(*key);
+
+  if (!tofino_ctx->can_place(ep, node, cms, deps)) {
+    return false;
+  }
+  tofino_ctx->place(ep, node, obj, cms, deps);
+  if (!queried) {
+    return true;
+  }
+
+  std::unordered_set<DS_ID> reduced;
+  for (const Register &row : cms->rows) {
+    reduced.insert(row.id);
+  }
+  for (u32 i = 1; i + 1 < cms->height; i++) {
+    const std::optional<DS_ID> step =
+        tofino_ctx->place_step(build_count_min_sketch_min_step_id(cms->id, node->get_id()) + "_" + std::to_string(i), COUNTER_BITS, reduced);
+    if (!step) {
+      return false;
+    }
+    reduced = {*step};
+  }
+  return tofino_ctx->place_step(build_count_min_sketch_min_step_id(cms->id, node->get_id()), COUNTER_BITS, reduced).has_value();
 }
 
 } // namespace Tofino

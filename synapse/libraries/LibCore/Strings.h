@@ -7,6 +7,17 @@
 
 namespace LibCore {
 
+inline std::string trim(const std::string &str) {
+  static constexpr const char *WHITESPACE_CHARACTERS = " \t\r\n";
+
+  const size_t begin = str.find_first_not_of(WHITESPACE_CHARACTERS);
+  if (begin == std::string::npos) {
+    return "";
+  }
+  const size_t end = str.find_last_not_of(WHITESPACE_CHARACTERS);
+  return str.substr(begin, end - begin + 1);
+}
+
 inline std::string find_and_replace(const std::string &str, const std::vector<std::pair<std::string, std::string>> &replacements) {
   std::string result = str;
   for (const std::pair<std::string, std::string> &replacement : replacements) {

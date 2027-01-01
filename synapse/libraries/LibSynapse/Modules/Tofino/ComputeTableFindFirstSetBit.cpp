@@ -28,6 +28,9 @@ std::vector<impl_t> FindFirstSetBitFactory::process_node(const EP *ep, const BDD
 
   auto *module               = new FindFirstSetBit(node, std::string(FN) + "_" + std::to_string(node->get_id()), in, out);
   std::unique_ptr<EP> new_ep = build_compute_table_ep(ep, node, module, in, TableMatch::Ternary, find_first_set_bit_entries(in->getWidth()));
+  if (!new_ep) {
+    return {};
+  }
 
   std::vector<impl_t> impls;
   impls.emplace_back(implement(ep, node, std::move(new_ep)));

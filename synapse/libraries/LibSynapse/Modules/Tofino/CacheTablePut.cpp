@@ -137,10 +137,12 @@ std::vector<impl_t> CacheTablePutFactory::process_node(const EP *ep, const BDDNo
   // The following puts are this one's: their nodes go.
   const BDDNode *next = node->get_next();
   std::unique_ptr<BDD> new_bdd;
+  EP::translation_data_t taken_over{.reordered_node = nullptr, .next_nodes_translator = {}, .processed_nodes_translator = {}};
   if (!following.puts.empty()) {
     new_bdd              = std::make_unique<BDD>(*new_ep->get_bdd());
     const BDDNode *after = following.puts.back()->get_next();
     for (const Call *put : following.puts) {
+      taken_over.processed_nodes_translator[put->get_id()] = node->get_id();
       new_bdd->delete_non_branch(put->get_id());
     }
     next = after ? new_bdd->get_node_by_id(after->get_id()) : nullptr;
@@ -149,7 +151,7 @@ std::vector<impl_t> CacheTablePutFactory::process_node(const EP *ep, const BDDNo
   const EPLeaf leaf(ep_node, next);
   new_ep->process_leaf(ep_node, {leaf});
   if (new_bdd) {
-    new_ep->replace_bdd(std::move(new_bdd));
+    new_ep->replace_bdd(std::move(new_bdd), taken_over);
   }
 
   std::vector<impl_t> impls;

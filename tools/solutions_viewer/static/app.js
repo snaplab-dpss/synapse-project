@@ -63,6 +63,11 @@ const MODES = {
       time: { label: "Time", value: (e) => e.search_seconds, format: formatSeconds },
       steps: { label: "Steps", value: (e) => e.search_steps, format: String },
       backtracks: { label: "Backtracks", value: (e) => e.backtracks, format: String },
+      tput_speculation_mispredictions: {
+        label: "Throughput speculation mispredictions",
+        value: (e) => e.tput_speculation_mispredictions,
+        format: String,
+      },
     },
   },
   statistics: {
@@ -476,6 +481,7 @@ async function showSolutionOverview(page, solution) {
           ["BDD nodes", solution.bdd_nodes],
           ["Search steps", solution.search_steps],
           ["Backtracks", solution.backtracks],
+          ["Throughput speculation mispredictions", solution.tput_speculation_mispredictions],
           ["Search time", `${formatCount(solution.search_seconds, 0)} s`],
         ]),
         element("h3", {}, "Data structures"),

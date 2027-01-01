@@ -4,11 +4,13 @@ import os
 import rich
 
 from dataclasses import dataclass
+from enum import Enum
 from argparse import ArgumentParser
 from pathlib import Path
 from itertools import product
 from typing import Optional
 
+from helpers.console import exit_with_error
 from helpers.orchestrator import Orchestrator, Task
 
 CURRENT_DIR = Path(os.path.abspath(os.path.dirname(__file__)))
@@ -36,8 +38,23 @@ DEFAULT_HEURISTICS = ["max-tput"]
 # workload, as "gallium-<workload>", and once more from this one profile as "gallium-<nf>", the solution the testbed
 # runs.
 GALLIUM_HEURISTIC = "gallium"
+
 GALLIUM_PROFILE = (40_000, 1.2, 10_000)  # total flows, zipf parameter, churn (fpm)
 HEURISTIC_CHOICES = DEFAULT_HEURISTICS + [GALLIUM_HEURISTIC]
+
+DEFAULT_SEARCH_MEMORY_GIB = 1.0
+SEARCH_MEMORY_GIB = {"smartcookie": 5.0}
+SEARCH_MEMORY_LIMIT_FACTOR = 4
+BUILD_MEMORY_GIB = 32.0
+DEFAULT_SEARCH_TIMEOUT_MIN = 30.0
+
+
+class Target(Enum):
+    TOFINO1 = "tofino1"
+    TOFINO2 = "tofino2"
+
+
+DEFAULT_TARGET = Target.TOFINO2
 
 
 @dataclass
@@ -64,16 +81,11 @@ NFs = {
 }
 
 
-def panic(msg: str):
-    rich.print(f"ERROR: {msg}")
-    exit(1)
-
-
 def assert_bdd(nf: Path):
     if not nf.is_file():
-        panic(f'BDD "{nf}" not found')
+        exit_with_error(f'BDD "{nf}" not found')
     if not nf.name.endswith(".bdd"):
-        panic(f'BDD "{nf}" is not a BDD file')
+        exit_with_error(f'BDD "{nf}" is not a BDD file')
 
 
 def get_pcap_base_name(
@@ -104,6 +116,7 @@ def build_synapse(
     return Task(
         "build_synapse",
         cmd,
+        memory_gib=BUILD_MEMORY_GIB,
         cwd=SYNAPSE_DIR,
         files_consumed=files_consumed,
         files_produced=files_produced,
@@ -121,9 +134,11 @@ def run_synapse(
     churn_fpm: int,
     heuristic: str,
     seed: int,
+    target: Target,
     is_testbed_gallium: bool = False,
     walks: Optional[dict[str, Path]] = None,
     skip_synthesis: bool = True,
+    search_timeout_sec: Optional[float] = None,
     skip_execution: bool = False,
     show_cmds_output: bool = False,
     show_cmds: bool = False,
@@ -147,7 +162,10 @@ def run_synapse(
     synapse_p4 = f"{name}.p4"
 
     # NFs with a server on front-panel port 1 (NF device 0) need it wired in the switch config.
-    config = {"kvs": "tofino2-kvs.toml", "smartcookie": "tofino2-smartcookie.toml"}.get(nf.name, "tofino2.toml")
+    config = {
+        "kvs": f"{target.value}-kvs.toml",
+        "smartcookie": f"{target.value}-smartcookie.toml",
+    }.get(nf.name, f"{target.value}.toml")
 
     files_consumed = [
         SYNAPSE_BIN_DIR / "synapse",
@@ -187,6 +205,10 @@ def run_synapse(
     return Task(
         f"run_synapse_{name}",
         profile_visualizer_cmd,
+        memory_gib=SEARCH_MEMORY_GIB.get(nf.name, DEFAULT_SEARCH_MEMORY_GIB),
+        memory_limit_gib=SEARCH_MEMORY_LIMIT_FACTOR
+        * SEARCH_MEMORY_GIB.get(nf.name, DEFAULT_SEARCH_MEMORY_GIB),
+        timeout_sec=search_timeout_sec,
         files_consumed=files_consumed,
         files_produced=files_produced,
         skip_execution=skip_execution,
@@ -208,7 +230,10 @@ def plot_estimated_tput_synapse_nfs(
     silence: bool = False,
 ) -> Task:
 
-    reports = [f"{get_pcap_base_name(nf, total_flows, s, c)}-h{heuristic}.json" for s, c in product(zipf_params, churns_fpm)]
+    reports = [
+        f"{get_pcap_base_name(nf, total_flows, s, c)}-h{heuristic}.json"
+        for s, c in product(zipf_params, churns_fpm)
+    ]
 
     files_consumed = [OUT_DIR / report for report in reports]
 
@@ -252,7 +277,10 @@ def plot_data_structures_synapse_nfs(
     show_cmds: bool = False,
     silence: bool = False,
 ) -> Task:
-    reports = [f"{get_pcap_base_name(nf, total_flows, s, c)}-h{heuristic}.json" for s, c in product(zipf_params, churns_fpm)]
+    reports = [
+        f"{get_pcap_base_name(nf, total_flows, s, c)}-h{heuristic}.json"
+        for s, c in product(zipf_params, churns_fpm)
+    ]
 
     files_consumed = [OUT_DIR / report for report in reports]
 
@@ -292,30 +320,127 @@ if __name__ == "__main__":
 
     parser = ArgumentParser(description=description)
 
-    parser.add_argument("--nfs", type=str, choices=NFs.keys(), nargs="+", required=True, help="Target NFs to profile")
-    parser.add_argument("--total-flows", type=int, nargs="+", default=DEFAULT_TOTAL_FLOWS, help="Total flows to generate")
-    parser.add_argument("--zipf-params", type=float, nargs="+", default=DEFAULT_ZIPF_PARAMS, help="Zipf parameters")
-    parser.add_argument("--churns", type=int, nargs="+", default=DEFAULT_CHURN_FPM, help="Churn rate (fpm)")
-    parser.add_argument("--heuristics", choices=HEURISTIC_CHOICES, type=str, nargs="+", default=DEFAULT_HEURISTICS, help="Heuristic to use for searching")
+    parser.add_argument(
+        "--nfs",
+        type=str,
+        choices=NFs.keys(),
+        nargs="+",
+        required=True,
+        help="Target NFs to profile",
+    )
+    parser.add_argument(
+        "--total-flows",
+        type=int,
+        nargs="+",
+        default=DEFAULT_TOTAL_FLOWS,
+        help="Total flows to generate",
+    )
+    parser.add_argument(
+        "--zipf-params", type=float, nargs="+", default=DEFAULT_ZIPF_PARAMS, help="Zipf parameters"
+    )
+    parser.add_argument(
+        "--churns", type=int, nargs="+", default=DEFAULT_CHURN_FPM, help="Churn rate (fpm)"
+    )
+    parser.add_argument(
+        "--heuristics",
+        choices=HEURISTIC_CHOICES,
+        type=str,
+        nargs="+",
+        default=DEFAULT_HEURISTICS,
+        help="Heuristic to use for searching",
+    )
     parser.add_argument("--seed", type=int, default=0, help="Seed for random number generation")
-    parser.add_argument("--debug", action="store_true", default=False, help="Enable debug mode (synapse runs much slower)")
+    parser.add_argument(
+        "--target",
+        choices=[target.value for target in Target],
+        default=DEFAULT_TARGET.value,
+        help=f"Tofino to synthesize for (default: {DEFAULT_TARGET.value})",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        default=False,
+        help="Enable debug mode (synapse runs much slower)",
+    )
 
-    parser.add_argument("--synthesize", action="store_true", default=False, help="Synthesize solutions")
-    parser.add_argument("--walks", type=Path, nargs="+", default=[], help="Recorded walks to replay, one per solution, named <solution>.walk")
+    parser.add_argument(
+        "--synthesize", action="store_true", default=False, help="Synthesize solutions"
+    )
+    parser.add_argument(
+        "--walks",
+        type=Path,
+        nargs="+",
+        default=[],
+        help="Recorded walks to replay, one per solution, named <solution>.walk",
+    )
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="Directory for the solutions")
-    parser.add_argument("--configs-dir", type=Path, default=CONFIGS_DIR, help="Directory of the targets' configuration files")
-    parser.add_argument("--no-plots", action="store_true", default=False, help="Don't plot the solutions' estimates and data structures")
+    parser.add_argument(
+        "--configs-dir",
+        type=Path,
+        default=CONFIGS_DIR,
+        help="Directory of the targets' configuration files",
+    )
+    parser.add_argument(
+        "--no-plots",
+        action="store_true",
+        default=False,
+        help="Don't plot the solutions' estimates and data structures",
+    )
 
-    parser.add_argument("--max-concurrent-tasks", type=int, default=-1, help="Maximum number of concurrent tasks to run. If <= 0, uses number of CPU cores.")
-    parser.add_argument("--show-cmds-output", action="store_true", default=False, help="Show command output during execution")
-    parser.add_argument("--show-cmds", action="store_true", default=False, help="Show requested commands during execution")
-    parser.add_argument("--show-execution-plan", action="store_true", default=False, help="Show execution plan")
+    parser.add_argument(
+        "--max-concurrent-tasks",
+        type=int,
+        default=-1,
+        help="Maximum number of concurrent tasks to run. If <= 0, uses number of CPU cores.",
+    )
+    parser.add_argument(
+        "--memory-budget-gib",
+        type=float,
+        default=None,
+        help="Memory the tasks may use together"
+        " (default: three quarters of what is available at launch)",
+    )
+    parser.add_argument(
+        "--search-timeout-min",
+        type=float,
+        default=DEFAULT_SEARCH_TIMEOUT_MIN,
+        help=f"A search is killed when it runs longer (default: {DEFAULT_SEARCH_TIMEOUT_MIN:g})",
+    )
+    parser.add_argument(
+        "--show-cmds-output",
+        action="store_true",
+        default=False,
+        help="Show command output during execution",
+    )
+    parser.add_argument(
+        "--show-cmds",
+        action="store_true",
+        default=False,
+        help="Show requested commands during execution",
+    )
+    parser.add_argument(
+        "--show-execution-plan", action="store_true", default=False, help="Show execution plan"
+    )
     parser.add_argument("--dry-run", action="store_true", default=False)
-    parser.add_argument("--force", action="store_true", default=False, help="Force execution even if files are already produced")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        default=False,
+        help="Force execution even if files are already produced",
+    )
 
-    parser.add_argument("--silence", action="store_true", default=False, help="Silence all output except errors")
+    parser.add_argument(
+        "--silence", action="store_true", default=False, help="Silence all output except errors"
+    )
 
     args = parser.parse_args()
+    target = Target(args.target)
+
+    if target != DEFAULT_TARGET and args.out_dir.resolve() == SYNTHESIZED_DIR.resolve():
+        exit_with_error(
+            f"{SYNTHESIZED_DIR} holds the {DEFAULT_TARGET.value} solutions:"
+            f" give --out-dir for {target.value}"
+        )
 
     Path.mkdir(PROFILE_DIR, exist_ok=True)
     OUT_DIR = args.out_dir.resolve()
@@ -325,7 +450,10 @@ if __name__ == "__main__":
     nfs = [NFs[nf_name] for nf_name in args.nfs]
     walks = {walk.name.removesuffix(".walk"): walk.resolve() for walk in args.walks}
     sweep_heuristics = [h for h in args.heuristics if h != GALLIUM_HEURISTIC]
-    combinations = [(*combination, False) for combination in product(args.total_flows, args.zipf_params, args.churns, args.heuristics)]
+    combinations = [
+        (*combination, False)
+        for combination in product(args.total_flows, args.zipf_params, args.churns, args.heuristics)
+    ]
     if GALLIUM_HEURISTIC in args.heuristics:
         gallium_flows, gallium_zipf, gallium_churn = GALLIUM_PROFILE
         combinations.append((gallium_flows, gallium_zipf, gallium_churn, GALLIUM_HEURISTIC, True))
@@ -356,9 +484,11 @@ if __name__ == "__main__":
                     churn,
                     heuristic,
                     args.seed,
+                    target=target,
                     is_testbed_gallium=is_testbed_gallium,
                     walks=walks,
                     skip_synthesis=not args.synthesize,
+                    search_timeout_sec=60 * args.search_timeout_min,
                     skip_execution=args.dry_run,
                     show_cmds_output=args.show_cmds_output,
                     show_cmds=args.show_cmds,
@@ -366,7 +496,9 @@ if __name__ == "__main__":
                 )
             )
 
-        for total_flows, heuristic in product(args.total_flows, [] if args.no_plots else sweep_heuristics):
+        for total_flows, heuristic in product(
+            args.total_flows, [] if args.no_plots else sweep_heuristics
+        ):
             orchestrator.add_task(
                 plot_estimated_tput_synapse_nfs(
                     nf,
@@ -402,6 +534,7 @@ if __name__ == "__main__":
     rich.print(f"Churn rates:   {args.churns}")
     rich.print(f"Heuristics:    {args.heuristics}")
     rich.print(f"Seed:          {args.seed}")
+    rich.print(f"Target:        {target.value}")
     rich.print("-------------------------------------------------")
     rich.print(f"Synthesize:         {'Yes' if args.synthesize else 'No'}")
     rich.print(f"Total combinations: {total_combinations}")
@@ -414,4 +547,5 @@ if __name__ == "__main__":
     orchestrator.run(
         skip_if_already_produced=not args.force,
         max_concurrent_tasks=args.max_concurrent_tasks,
+        memory_budget_gib=args.memory_budget_gib,
     )

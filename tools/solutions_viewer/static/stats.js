@@ -200,7 +200,7 @@ function buildSearch(solutions, nfs) {
     [
       "NF",
       { group: "Search time (s)", columns: ["Mean", "Range"] },
-      { group: "Mean per search", columns: ["BDD size (nodes)", "Steps", "Backtracks", "Speculations (thousands)", "Modules speculated (thousands)", "Plans generated"] },
+      { group: "Mean per search", columns: ["BDD size (nodes)", "Steps", "Backtracks", "Throughput speculation mispredictions", "Speculations (thousands)", "Modules speculated (thousands)", "Plans generated"] },
       { group: "Median per search", columns: ["Time per module speculated (µs)", "Time per plan generated (µs)"] },
     ],
     rows.map(({ label, solutions: ofNf, values }) => {
@@ -212,6 +212,7 @@ function buildSearch(solutions, nfs) {
         formatCount(m("bdd_nodes"), 0),
         formatCount(m("search_steps"), 0),
         formatCount(m("backtracks"), 1),
+        formatCount(m("tput_speculation_mispredictions"), 1),
         thousands(m("speculations")),
         thousands(m("components_speculated")),
         formatCount(m("plans_built"), 0),

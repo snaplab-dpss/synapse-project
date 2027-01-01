@@ -35,7 +35,7 @@ VectorRegister *build_vector_register(const EP *ep, const BDDNode *node, const v
     return nullptr;
   }
 
-  if (data.shadowed && values_sizes.size() != 1) {
+  if ((data.shadowed || data.single_register) && values_sizes.size() != 1) {
     return nullptr;
   }
 
@@ -85,6 +85,10 @@ VectorRegister *get_vector_register(const EP *ep, const BDDNode *node, const vec
   return dynamic_cast<VectorRegister *>(vr);
 }
 
+bool has_expected_layout(const VectorRegister *vector_register, const vector_register_data_t &data) {
+  return vector_register->is_paired() == (data.paired || data.shadowed) && (!data.single_register || vector_register->regs.size() == 1);
+}
+
 } // namespace
 
 DS_ID TofinoModuleFactory::build_vector_register_id(addr_t obj) { return "vector_register_" + std::to_string(obj); }
@@ -98,6 +102,9 @@ std::unordered_set<DS_ID> TofinoModuleFactory::get_register_access_deps(const EP
     }
     const std::unordered_set<DS_ID> producers = TofinoContext::get_dataflow_deps(ep, node, read);
     deps.insert(producers.begin(), producers.end());
+    if (symbol_t::get_symbols_names(read).contains(ep->get_bdd()->get_device().name)) {
+      deps.insert(INGRESS_PORT_TO_NF_DEV_TABLE);
+    }
   }
   return deps;
 }
@@ -113,7 +120,7 @@ VectorRegister *TofinoModuleFactory::build_or_reuse_vector_register(const EP *ep
     // In place already: usable from here only if it comes after what this point of the program
     // waits for, or can be moved there.
     vector_register = get_vector_register(ep, node, data);
-    if (vector_register && (vector_register->is_paired() != (data.paired || data.shadowed) || !can_place(ep, node, vector_register, deps))) {
+    if (vector_register && (!has_expected_layout(vector_register, data) || !can_place(ep, node, vector_register, deps))) {
       vector_register = nullptr;
     }
   } else {
@@ -130,7 +137,7 @@ bool TofinoModuleFactory::can_build_or_reuse_vector_register(const EP *ep, const
 
   if (regs_already_placed) {
     VectorRegister *vector_register = get_vector_register(ep, node, data);
-    return vector_register != nullptr && vector_register->is_paired() == (data.paired || data.shadowed) && can_place(ep, node, vector_register, deps);
+    return vector_register != nullptr && has_expected_layout(vector_register, data) && can_place(ep, node, vector_register, deps);
   }
 
   VectorRegister *vector_register = build_vector_register(ep, node, data, deps);

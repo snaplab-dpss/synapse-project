@@ -1,14 +1,14 @@
 {
   "bdd": "nat.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 190,
-    "num_phase1_speculations": 13782,
+    "num_execution_plans_generated": 184,
+    "num_phase1_speculations": 13692,
     "num_phase2_speculations": 211,
-    "num_speculated_modules": 156081,
-    "time_per_instantiation_us": 1026,
-    "time_per_speculation_us": 60,
-    "total_time_spent_generating_execution_plans_us": 195049,
-    "total_time_spent_speculating_us": 9510446
+    "num_speculated_modules": 155002,
+    "time_per_instantiation_us": 334,
+    "time_per_speculation_us": 49,
+    "total_time_spent_generating_execution_plans_us": 61522,
+    "total_time_spent_speculating_us": 7688457
   },
   "heuristic": {
     "meta": [
@@ -29,11 +29,11 @@
         "name": "BDD Progress"
       },
       {
-        "description": "6",
+        "description": "9",
         "name": "Stages"
       },
       {
-        "description": "25641152 bits",
+        "description": "25651448 bits",
         "name": "Memory Usage"
       }
     ],
@@ -41,8 +41,8 @@
       0,
       2250000000,
       61,
-      -6,
-      -25641152,
+      -9,
+      -25651448,
       0
     ]
   },
@@ -374,7 +374,7 @@
         "node_id": 172
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 184
       },
       {
@@ -394,7 +394,7 @@
         "node_id": 173
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 185
       },
       {
@@ -414,11 +414,11 @@
         "node_id": 174
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 186
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 150
       },
       {
@@ -434,7 +434,7 @@
         "node_id": 187
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 151
       },
       {
@@ -450,7 +450,7 @@
         "node_id": 188
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 152
       },
       {
@@ -471,13 +471,14 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 3.0,
-    "elapsed_time_seconds": 10,
+    "branching_factor": 2.901639344262295,
+    "elapsed_time_seconds": 8,
     "finished_eps": 1,
-    "log10_design_space": 24,
-    "ss_size": 190,
+    "log10_design_space": 23,
+    "ss_size": 184,
     "steps": 62,
-    "unfinished_eps": 128
+    "tput_speculation_mispredictions": 0,
+    "unfinished_eps": 122
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

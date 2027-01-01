@@ -21,6 +21,7 @@ public:
   Heuristic(std::unique_ptr<HeuristicCfg> config, std::unique_ptr<EP> starting_ep, bool stop_on_first_solution);
 
   bool is_finished();
+  std::optional<misprediction_t> correct_speculation(const EP *plan, const BDDNode *node, const std::vector<impl_t> &new_implementations);
   void add(std::vector<impl_t> &&new_implementations);
   std::unique_ptr<EP> pop_best_finished();
   std::unique_ptr<EP> pop_next_unfinished();

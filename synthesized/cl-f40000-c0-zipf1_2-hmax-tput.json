@@ -5,10 +5,10 @@
     "num_phase1_speculations": 7322,
     "num_phase2_speculations": 183,
     "num_speculated_modules": 83520,
-    "time_per_instantiation_us": 293,
-    "time_per_speculation_us": 13,
-    "total_time_spent_generating_execution_plans_us": 42893,
-    "total_time_spent_speculating_us": 1090659
+    "time_per_instantiation_us": 444,
+    "time_per_speculation_us": 12,
+    "total_time_spent_generating_execution_plans_us": 64859,
+    "total_time_spent_speculating_us": 1045046
   },
   "heuristic": {
     "meta": [
@@ -33,7 +33,7 @@
         "name": "Stages"
       },
       {
-        "description": "8310464 bits",
+        "description": "8320760 bits",
         "name": "Memory Usage"
       }
     ],
@@ -42,7 +42,7 @@
       2250000000,
       50,
       -6,
-      -8310464,
+      -8320760,
       0
     ]
   },
@@ -449,6 +449,7 @@
     "log10_design_space": 15,
     "ss_size": 146,
     "steps": 51,
+    "tput_speculation_mispredictions": 0,
     "unfinished_eps": 95
   },
   "seed": 0,

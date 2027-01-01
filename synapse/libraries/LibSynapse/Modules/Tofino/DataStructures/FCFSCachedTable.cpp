@@ -96,6 +96,8 @@ std::vector<std::unordered_set<const DS *>> FCFSCachedTable::get_internal() cons
   for (const Hash &hash : hashes) {
     internal_ds.back().insert(&hash);
   }
+
+  internal_ds.emplace_back();
   internal_ds.back().insert(&reg_liveness);
 
   internal_ds.emplace_back();
@@ -108,6 +110,17 @@ std::vector<std::unordered_set<const DS *>> FCFSCachedTable::get_internal() cons
   internal_ds.back().insert(&reg_punt_gate);
 
   return internal_ds;
+}
+
+std::unordered_set<DS_ID> FCFSCachedTable::get_primitives_of_other_call_sites(uint64_t call_site) const {
+  const DS_ID own = build_table_name(id, call_site);
+  std::unordered_set<DS_ID> others;
+  for (const Table &table : tables) {
+    if (table.id != own) {
+      others.insert(table.id);
+    }
+  }
+  return others;
 }
 
 bool FCFSCachedTable::has_table(u32 op) const {

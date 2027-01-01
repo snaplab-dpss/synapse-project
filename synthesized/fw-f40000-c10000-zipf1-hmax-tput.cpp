@@ -598,33 +598,33 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
 
 
   if (bswap16(cpu_hdr->code_path) == 0) {
-    // EP node  2824
+    // EP node  6644
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_0 = packet_consume(pkt, 14);
-    // EP node  2825
+    // EP node  6645
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_1 = packet_consume(pkt, 20);
-    // EP node  2826
+    // EP node  6646
     // BDD node 263:tofino_force_send_to_controller()
     u8* hdr_2 = packet_consume(pkt, 4);
-    // EP node  2827
+    // EP node  6647
     // BDD node 263:tofino_force_send_to_controller()
     buffer_t value_0;
     state->vector_table_1251982962688.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_0);
-    // EP node  2828
+    // EP node  6648
     // BDD node 263:tofino_force_send_to_controller()
     if ((0) == ((u32)value_0.get(0, 4))) {
-      // EP node  2829
+      // EP node  6649
       // BDD node 263:tofino_force_send_to_controller()
-      // EP node  2831
+      // EP node  6651
       // BDD node 263:tofino_force_send_to_controller()
       result.abort_transaction = true;
       cpu_hdr->trigger_dataplane_execution = 1;
       return result;
     } else {
-      // EP node  2830
+      // EP node  6650
       // BDD node 263:tofino_force_send_to_controller()
-      // EP node  2832
+      // EP node  6652
       // BDD node 263:tofino_force_send_to_controller()
       buffer_t fcfs_cs_1249835474944_key_0(12);
       fcfs_cs_1249835474944_key_0[0] = *(u8*)(hdr_1 + 12);
@@ -640,33 +640,33 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
       fcfs_cs_1249835474944_key_0[10] = *(u8*)(hdr_2 + 2);
       fcfs_cs_1249835474944_key_0[11] = *(u8*)(hdr_2 + 3);
       bool found_0 = state->fcfs_cs_1249835474944.get(fcfs_cs_1249835474944_key_0);
-      // EP node  2833
+      // EP node  6653
       // BDD node 263:tofino_force_send_to_controller()
       if ((found_0) != (0)) {
-        // EP node  2834
+        // EP node  6654
         // BDD node 263:tofino_force_send_to_controller()
-        // EP node  2836
+        // EP node  6656
         // BDD node 263:tofino_force_send_to_controller()
         result.abort_transaction = true;
         cpu_hdr->trigger_dataplane_execution = 1;
         return result;
       } else {
-        // EP node  2835
+        // EP node  6655
         // BDD node 263:tofino_force_send_to_controller()
-        // EP node  2837
+        // EP node  6657
         // BDD node 263:tofino_force_send_to_controller()
         if ((bswap32(cpu_hdr_extra->cached_insert_success)) != (0)) {
-          // EP node  2838
+          // EP node  6658
           // BDD node 263:tofino_force_send_to_controller()
-          // EP node  2840
+          // EP node  6660
           // BDD node 263:tofino_force_send_to_controller()
           result.abort_transaction = true;
           cpu_hdr->trigger_dataplane_execution = 1;
           return result;
         } else {
-          // EP node  2839
+          // EP node  6659
           // BDD node 263:tofino_force_send_to_controller()
-          // EP node  5304
+          // EP node  9922
           // BDD node 248:dchain_allocate_new_index(chain:(w64 1240352161792), index_out:(w64 1649720426496)[(w32 2880154539) -> (ReadLSB w32 (w32 0) new_index__248)], time:(ReadLSB w64 (w32 0) next_time))
           buffer_t fcfs_cs_1249835474944_key_1(12);
           fcfs_cs_1249835474944_key_1[0] = *(u8*)(hdr_1 + 12);
@@ -682,30 +682,30 @@ nf_process_result_t sycon::nf_process(time_ns_t now, u8 *pkt, u16 size) {
           fcfs_cs_1249835474944_key_1[10] = *(u8*)(hdr_2 + 2);
           fcfs_cs_1249835474944_key_1[11] = *(u8*)(hdr_2 + 3);
           bool success_0 = state->fcfs_cs_1249835474944.put(fcfs_cs_1249835474944_key_1);
-          // EP node  5363
+          // EP node  9981
           // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
           if ((0) == (success_0)) {
-            // EP node  5364
+            // EP node  9982
             // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
-            // EP node  5809
+            // EP node  10427
             // BDD node 250:vector_borrow(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1650055970816)[ -> (w64 1240134057984)])
             buffer_t value_1;
             state->vector_table_1248761733120.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_1);
-            // EP node  5875
+            // EP node  10493
             // BDD node 251:vector_return(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__159)])
-            // EP node  6210
+            // EP node  10828
             // BDD node 255:FORWARD
             cpu_hdr->egress_dev = bswap16((u16)value_1.get(0, 2));
           } else {
-            // EP node  5365
+            // EP node  9983
             // BDD node 249:if ((Eq (w32 0) (ReadLSB w32 (w32 0) not_out_of_space__248))
-            // EP node  5425
+            // EP node  10043
             // BDD node 257:vector_borrow(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), val_out:(w64 1649955307520)[ -> (w64 1240134057984)])
             buffer_t value_2;
             state->vector_table_1248761733120.read((u16)(bswap32(cpu_hdr_extra->DEVICE) & 0xffffull), value_2);
-            // EP node  5488
+            // EP node  10106
             // BDD node 258:vector_return(vector:(w64 1248761733120), index:(ZExt w32 (ReadLSB w16 (w32 0) DEVICE)), value:(w64 1240134057984)[(ReadLSB w16 (w32 0) vector_data__168)])
-            // EP node  5808
+            // EP node  10426
             // BDD node 262:FORWARD
             cpu_hdr->egress_dev = bswap16((u16)value_2.get(0, 2));
           }

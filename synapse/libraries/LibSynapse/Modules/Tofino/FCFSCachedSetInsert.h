@@ -29,6 +29,8 @@ public:
   const std::vector<klee::ref<klee::Expr>> &get_keys() const { return keys; }
   const symbol_t &get_success() const { return success; }
 
+  virtual Symbols get_created_symbols() const override { return Symbols({success}); }
+
   virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {fcfs_cs_id}; }
 };
 

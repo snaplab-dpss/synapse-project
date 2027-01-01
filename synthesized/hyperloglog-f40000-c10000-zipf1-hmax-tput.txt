@@ -12,15 +12,16 @@ Args:
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
+  Spec. correction:   10
 
 Winner:
-  Score: <0,2'250'000'000,44,-12,-1'072'192,0>
+  Score: <0,2'250'000'000,44,-18,-1'082'488,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 44 / 44
-  Stages: 12
-  Memory Usage: 1072192 bits
+  Stages: 18
+  Memory Usage: 1082488 bits
 
 Stateful Implementations:
   1251982962688: Tofino::VectorRegister
@@ -31,6 +32,7 @@ Search Metadata:
   Elapsed time:       3 seconds
   Steps:              44
   Backtracks:         0
+  Tput mispred.:      0
   Search space size:  169
   Unfinished EPs:     125
   Finished EPs:       1
@@ -147,6 +149,17 @@ Objs: [hash_9,ingress_port_to_nf_dev]
 -------------------------------------
 -------------------------------------
 Stage 1
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [input_10_key]
+-------------------------------------
+-------------------------------------
+Stage 2
 SRAM: 296/1'310'720 B (0.022583%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -157,18 +170,29 @@ Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [find_first_set_bit_9063044a_0]
 -------------------------------------
 -------------------------------------
-Stage 2
+Stage 3
 SRAM: 16'896/1'310'720 B (1.28906%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'896/786'432 B (2.14844%)
-Logical IDs: 3/16
+Logical IDs: 4/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [vector_register_1249835474944_0]
+Objs: [input_16_key,vector_register_1249835474944_0]
 -------------------------------------
 -------------------------------------
-Stage 3
+Stage 4
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [input_15_key]
+-------------------------------------
+-------------------------------------
+Stage 5
 SRAM: 296/1'310'720 B (0.022583%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -179,7 +203,7 @@ Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [power_of_two_ff2d99cd_0]
 -------------------------------------
 -------------------------------------
-Stage 4
+Stage 6
 SRAM: 296/1'310'720 B (0.022583%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -190,7 +214,7 @@ Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [power_of_two_ff2d99cd_1]
 -------------------------------------
 -------------------------------------
-Stage 5
+Stage 7
 SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -201,7 +225,18 @@ Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_op_sub_85]
 -------------------------------------
 -------------------------------------
-Stage 6
+Stage 8
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [input_18_operand]
+-------------------------------------
+-------------------------------------
+Stage 9
 SRAM: 16'388/1'310'720 B (1.25031%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'388/786'432 B (2.08384%)
@@ -212,7 +247,7 @@ Exact Match Crossbar: 4/128 B (3.125%)
 Objs: [vector_register_1247687987200_0]
 -------------------------------------
 -------------------------------------
-Stage 7
+Stage 10
 SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -223,7 +258,18 @@ Exact Match Crossbar: 0/128 B (0%)
 Objs: [compute_op_add_86]
 -------------------------------------
 -------------------------------------
-Stage 8
+Stage 11
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 1/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [input_19_denominator]
+-------------------------------------
+-------------------------------------
+Stage 12
 SRAM: 16'388/1'310'720 B (1.25031%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'388/786'432 B (2.08384%)
@@ -234,29 +280,51 @@ Exact Match Crossbar: 1/128 B (0.78125%)
 Objs: [divide_19]
 -------------------------------------
 -------------------------------------
-Stage 9
+Stage 13
 SRAM: 16'388/1'310'720 B (1.25031%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'388/786'432 B (2.08384%)
-Logical IDs: 7/16
+Logical IDs: 5/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
 Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_34,compute_forward_47,compute_rewrite_33,compute_rewrite_46,vector_register_1251982962688_0]
+Objs: [compute_cond_23_flag,compute_cond_36_flag,vector_register_1251982962688_0]
 -------------------------------------
 -------------------------------------
-Stage 10
-SRAM: 584/1'310'720 B (0.0445557%)
+Stage 14
+SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 7/16
+Logical IDs: 9/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
-Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_28,compute_forward_31,compute_forward_41,compute_forward_44,compute_rewrite_30,compute_rewrite_43,ln_5c875c9c_0]
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_cond_37_flag,compute_forward_28,compute_forward_31,compute_forward_34,compute_forward_47,compute_rewrite_30,compute_rewrite_33,compute_rewrite_46,input_25_key]
 -------------------------------------
 -------------------------------------
-Stage 11
+Stage 15
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_41,compute_forward_44,compute_rewrite_43,input_38_key]
+-------------------------------------
+-------------------------------------
+Stage 16
+SRAM: 1'871/1'310'720 B (0.142746%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 2/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 11/128 B (8.59375%)
+Objs: [forwarding_tbl,ln_5c875c9c_0]
+-------------------------------------
+-------------------------------------
+Stage 17
 SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)

@@ -27,6 +27,7 @@ struct compute_op_t {
   std::vector<klee::ref<klee::Expr>> args;
   klee::ref<klee::Expr> out;
   bool in_hash; // Emitted inside @in_hash: every rotate, for container integrity, not only Hash-kind ops.
+  bool on_alu = false;
 };
 
 // One P4 action holding independent stateless computations, called bare from the apply block
@@ -57,6 +58,7 @@ struct ComputeAction : public DS {
   size_t get_num_hash_ops() const;
 
   static int hash_dist_units_for(bits_t width);
+  static int hash_dist_units_for(const compute_op_t &op);
 };
 
 } // namespace Tofino

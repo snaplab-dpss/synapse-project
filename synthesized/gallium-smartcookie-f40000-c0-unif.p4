@@ -65,21 +65,21 @@ header recirc_h {
 // containers: the allocator then keeps each one's slices in one container, instead of
 // spreading them and running out of PHV sources.
 header state_h {
+  bit<32> s32_0;
   bit<32> s32_1;
   bit<32> s32_2;
-  bit<32> s32_3;
   bit<32> s32_4;
   bit<32> s32_6;
-  bit<32> s32_7;
+  bit<32> s32_8;
 }
 
 // The chain's temporaries: header fields for the same reason, but nothing crosses a cut in
 // them, so the header is valid inside a pass only and invalidated before every deparser: it
 // never travels with the packet, whose bytes on the recirculation ports are the throughput.
 header scratch_h {
-  bit<32> s32_0;
+  bit<32> s32_3;
   bit<32> s32_5;
-  bit<32> s32_8;
+  bit<32> s32_7;
 }
 
 
@@ -379,21 +379,32 @@ control Ingress(
     ig_dprsr_md.drop_ctl = 1;
   }
   
-  action fwd(bit<16> port) {
+  action set_egress_port(bit<16> port) {
     ig_tm_md.ucast_egress_port = port[8:0];
+  }
+
+  action fwd(bit<16> port) {
+    hdr.cpu.setInvalid();
+
+    set_egress_port(port);
   }
 
   action fwd_to_cpu() {
     hdr.cuckoo.setInvalid();
     meta.leaving = 2;
-    fwd(CPU_PCIE_PORT);
+    hdr.recirc.setInvalid();
+
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action fwd_nf_dev(bit<16> port) {
     hdr.cpu.setInvalid();
     hdr.cuckoo.setInvalid();
     meta.leaving = 1;
-    fwd(port);
+    hdr.recirc.setInvalid();
+    hdr.st.setInvalid();
+
+    set_egress_port(port);
   }
 
   action set_ingress_dev(bit<32> nf_dev) {
@@ -476,7 +487,7 @@ control Ingress(
     hdr.cpu.code_path = code_path;
     hdr.cpu.ingress_dev = meta.dev[15:0];
     hdr.cpu.ingress_port = meta.ingress_port;
-    fwd(CPU_PCIE_PORT);
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action build_recirc_hdr(bit<16> code_path) {
@@ -541,7 +552,7 @@ control Ingress(
 
   Register<bit<32>,_>(1, 0) vector_register_1247687987200_0;
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_1711 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_2095 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
@@ -549,32 +560,29 @@ control Ingress(
 
 
   action compute_rotate_left_107() {
-    hdr.sc.s32_0 = 32w2225785509;
-  }
-
-  action compute_rotate_left_108_x() {
+    hdr.st.s32_0 = 32w2225785509;
     hdr.st.s32_1 = (32w0x3b355c4b) ^ (hdr.hdr1.data3);
   }
 
-  action compute_rotate_left_108_x_k() {
+  action compute_rotate_left_107_k() {
     hdr.st.s32_2 = 32w2862247782;
   }
 
   action compute_rotate_left_108() {
-    hdr.st.s32_3 = hdr.st.s32_1[23:0] ++ hdr.st.s32_1[31:24];
-    hdr.sc.s32_0 = (32w0x6f66aa9a) ^ (hdr.sc.s32_0);
+    hdr.sc.s32_3 = hdr.st.s32_1[23:0] ++ hdr.st.s32_1[31:24];
+    hdr.st.s32_0 = (32w0x6f66aa9a) ^ (hdr.st.s32_0);
     hdr.st.s32_4 = 32w0x5d574351 + hdr.st.s32_1;
   }
 
   action compute_rotate_left_110() {
-    @in_hash { hdr.sc.s32_5 = hdr.sc.s32_0[18:0] ++ hdr.sc.s32_0[31:19]; }
-    hdr.st.s32_3 = (hdr.st.s32_3) ^ (hdr.st.s32_4);
-    hdr.st.s32_1 = hdr.st.s32_1 + hdr.sc.s32_0;
+    @in_hash { hdr.sc.s32_5 = hdr.st.s32_0[18:0] ++ hdr.st.s32_0[31:19]; }
+    hdr.sc.s32_3 = (hdr.sc.s32_3) ^ (hdr.st.s32_4);
+    hdr.st.s32_1 = hdr.st.s32_1 + hdr.st.s32_0;
   }
 
   action compute_rotate_left_111() {
-    @in_hash { hdr.sc.s32_0 = hdr.st.s32_3[24:0] ++ hdr.st.s32_3[31:25]; }
-    hdr.st.s32_2 = hdr.st.s32_2 + hdr.st.s32_3;
+    @in_hash { hdr.st.s32_0 = hdr.sc.s32_3[24:0] ++ hdr.sc.s32_3[31:25]; }
+    hdr.st.s32_2 = hdr.st.s32_2 + hdr.sc.s32_3;
   }
 
   action compute_rotate_left_111_k() {
@@ -584,41 +592,41 @@ control Ingress(
   action compute_rotate_left_112() {
     hdr.st.s32_6 = hdr.st.s32_1[15:0] ++ hdr.st.s32_1[31:16];
     hdr.st.s32_4 = hdr.sc.s32_5 ^ hdr.st.s32_1;
-    hdr.st.s32_3 = hdr.sc.s32_0 ^ hdr.st.s32_2;
+    hdr.sc.s32_3 = hdr.st.s32_0 ^ hdr.st.s32_2;
   }
 
   action compute_rotate_left_113() {
-    @in_hash { hdr.st.s32_7 = hdr.st.s32_4[26:0] ++ hdr.st.s32_4[31:27]; }
-    hdr.sc.s32_8 = hdr.st.s32_3[23:0] ++ hdr.st.s32_3[31:24];
+    @in_hash { hdr.sc.s32_7 = hdr.st.s32_4[26:0] ++ hdr.st.s32_4[31:27]; }
+    hdr.st.s32_8 = hdr.sc.s32_3[23:0] ++ hdr.sc.s32_3[31:24];
     hdr.st.s32_2 = (hdr.st.s32_2) + (hdr.st.s32_4);
-    hdr.st.s32_6 = hdr.st.s32_6 + hdr.st.s32_3;
+    hdr.st.s32_6 = hdr.st.s32_6 + hdr.sc.s32_3;
   }
 
   action compute_rotate_left_115() {
     hdr.st.s32_4 = hdr.st.s32_2[15:0] ++ hdr.st.s32_2[31:16];
-    hdr.st.s32_3 = (hdr.st.s32_7) ^ (hdr.st.s32_2);
-    hdr.sc.s32_0 = (hdr.sc.s32_8) ^ (hdr.st.s32_6);
+    hdr.sc.s32_3 = (hdr.sc.s32_7) ^ (hdr.st.s32_2);
+    hdr.st.s32_0 = (hdr.st.s32_8) ^ (hdr.st.s32_6);
   }
 
   action compute_rotate_left_116() {
-    @in_hash { hdr.st.s32_7 = hdr.st.s32_3[18:0] ++ hdr.st.s32_3[31:19]; }
+    @in_hash { hdr.st.s32_1 = hdr.sc.s32_3[18:0] ++ hdr.sc.s32_3[31:19]; }
   }
 
   action compute_rotate_left_117() {
-    @in_hash { hdr.sc.s32_8 = hdr.sc.s32_0[24:0] ++ hdr.sc.s32_0[31:25]; }
-    hdr.st.s32_1 = (hdr.st.s32_6) + (hdr.st.s32_3);
-    hdr.st.s32_2 = hdr.st.s32_4 + hdr.sc.s32_0;
+    @in_hash { hdr.st.s32_8 = hdr.st.s32_0[24:0] ++ hdr.st.s32_0[31:25]; }
+    hdr.st.s32_6 = (hdr.st.s32_6) + (hdr.sc.s32_3);
+    hdr.st.s32_4 = hdr.st.s32_4 + hdr.st.s32_0;
   }
 
   action compute_rotate_left_118() {
-    hdr.st.s32_6 = hdr.st.s32_1[15:0] ++ hdr.st.s32_1[31:16];
-    hdr.st.s32_3 = hdr.sc.s32_8 ^ hdr.st.s32_2;
-    hdr.st.s32_4 = hdr.st.s32_7 ^ hdr.st.s32_1;
+    hdr.st.s32_2 = hdr.st.s32_6[15:0] ++ hdr.st.s32_6[31:16];
+    hdr.st.s32_8 = hdr.st.s32_8 ^ hdr.st.s32_4;
+    hdr.st.s32_0 = hdr.st.s32_1 ^ hdr.st.s32_6;
   }
 
-  Hash<bit<20>>(HashAlgorithm_t.CRC32) bf_1249835474944_hash_0_54319;
-  CRCPolynomial<bit<32>>(32w0x7b17a39f, true, false, false, 32w0xffffffff, 32w0xffffffff) bf_1249835474944_hash_1_54319_poly; // p1
-  Hash<bit<20>>(HashAlgorithm_t.CUSTOM, bf_1249835474944_hash_1_54319_poly) bf_1249835474944_hash_1_54319;
+  Hash<bit<20>>(HashAlgorithm_t.CRC32) bf_1249835474944_hash_0_68481;
+  CRCPolynomial<bit<32>>(32w0x7b17a39f, true, false, false, 32w0xffffffff, 32w0xffffffff) bf_1249835474944_hash_1_68481_poly; // p1
+  Hash<bit<20>>(HashAlgorithm_t.CUSTOM, bf_1249835474944_hash_1_68481_poly) bf_1249835474944_hash_1_68481;
 
   RegisterAction<bit<1>, bit<20>, void>(bf_1249835474944_row_0) bf_1249835474944_row_0_set_to_one = {
     void apply(inout bit<1> value) {
@@ -627,7 +635,7 @@ control Ingress(
   };
 
   action bf_1249835474944_row_0_set_to_one_execute() {
-    bf_1249835474944_row_0_set_to_one.execute(bf_1249835474944_hash_0_54319.get({
+    bf_1249835474944_row_0_set_to_one.execute(bf_1249835474944_hash_0_68481.get({
       hdr.hdr1.data3,
       hdr.hdr1.data4,
       hdr.hdr2.data0[31:16],
@@ -642,7 +650,7 @@ control Ingress(
   };
 
   action bf_1249835474944_row_1_set_to_one_execute() {
-    bf_1249835474944_row_1_set_to_one.execute(bf_1249835474944_hash_1_54319.get({
+    bf_1249835474944_row_1_set_to_one.execute(bf_1249835474944_hash_1_68481.get({
       hdr.hdr1.data3,
       hdr.hdr1.data4,
       hdr.hdr2.data0[31:16],
@@ -651,7 +659,7 @@ control Ingress(
   }
 
 
-  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_59601 = {
+  RegisterAction<bit<32>, bit<32>, bit<32>>(vector_register_1247687987200_0) vector_register_1247687987200_0_read_73763 = {
     void apply(inout bit<32> value, out bit<32> out_value) {
       out_value = value;
     }
@@ -663,18 +671,18 @@ control Ingress(
   }
 
 
-  action regexec_vector_register_1247687987200_0_read_1711_1711() {
-    meta.vector_reg_value0 = vector_register_1247687987200_0_read_1711.execute(32w0x00000000);
+  action regexec_vector_register_1247687987200_0_read_2095_2095() {
+    meta.vector_reg_value0 = vector_register_1247687987200_0_read_2095.execute(32w0x00000000);
   }
-  action regexec_vector_register_1247687987200_0_read_59601_59601() {
-    meta.vector_reg_value0 = vector_register_1247687987200_0_read_59601.execute(32w0x00000000);
+  action regexec_vector_register_1247687987200_0_read_73763_73763() {
+    meta.vector_reg_value0 = vector_register_1247687987200_0_read_73763.execute(32w0x00000000);
   }
   table vector_register_1247687987200_0_tbl {
     key = { meta.vector_register_1247687987200_0_op: exact; }
-    actions = { regexec_vector_register_1247687987200_0_read_1711_1711; regexec_vector_register_1247687987200_0_read_59601_59601; NoAction; }
+    actions = { regexec_vector_register_1247687987200_0_read_2095_2095; regexec_vector_register_1247687987200_0_read_73763_73763; NoAction; }
     const entries = {
-      1 : regexec_vector_register_1247687987200_0_read_1711_1711();
-      2 : regexec_vector_register_1247687987200_0_read_59601_59601();
+      1 : regexec_vector_register_1247687987200_0_read_2095_2095();
+      2 : regexec_vector_register_1247687987200_0_read_73763_73763();
     }
     default_action = NoAction();
     size = 2;
@@ -688,6 +696,9 @@ control Ingress(
     hdr.st.setValid();
 
     ingress_port_to_nf_dev.apply();
+    hdr.cpu.time = meta.time;
+
+    ig_tm_md.bypass_egress = 1;
 
 
     if (hdr.cpu.isValid() && hdr.cpu.trigger_dataplane_execution == 0) {
@@ -717,7 +728,7 @@ control Ingress(
               if (meta.pc_6 == 1) {
                 // EP node  75:Then
                 // BDD node 6:if
-                // EP node  67394:Forward
+                // EP node  82906:Forward
                 // BDD node 9:FORWARD
                 @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
               } else {
@@ -739,8 +750,7 @@ control Ingress(
                       // EP node  389:If
                       // BDD node 13:if
                       compute_rotate_left_107();
-                      compute_rotate_left_108_x();
-                      compute_rotate_left_108_x_k();
+                      compute_rotate_left_107_k();
                       compute_rotate_left_108();
                       compute_rotate_left_110();
                       compute_rotate_left_111();
@@ -763,165 +773,163 @@ control Ingress(
                         if (meta.bf_1249835474944_row_hits == 8w0x03) {
                           bf_1249835474944_all_rows_hit();
                         }
-                        // EP node  856:If
+                        // EP node  1032:If
                         // BDD node 15:if
                         if ((32w0x00000000) == (meta.bf_1249835474944_estimate)){
-                          // EP node  857:Then
+                          // EP node  1033:Then
                           // BDD node 15:if
-                          // EP node  28656:RotateLeft
+                          // EP node  41415:RotateLeft
                           // BDD node 16:rotate_left
-                          // EP node  29472:RotateLeft
+                          // EP node  42815:RotateLeft
                           // BDD node 17:rotate_left
-                          // EP node  30225:RotateLeft
+                          // EP node  43568:RotateLeft
                           // BDD node 18:rotate_left
-                          // EP node  30913:RotateLeft
+                          // EP node  44256:RotateLeft
                           // BDD node 19:rotate_left
-                          // EP node  31609:ArithmeticOp
+                          // EP node  44952:ArithmeticOp
                           // BDD node 231:op_xor
-                          // EP node  32238:ArithmeticOp
+                          // EP node  45581:ArithmeticOp
                           // BDD node 232:op_add
-                          // EP node  32953:RotateLeft
+                          // EP node  46296:RotateLeft
                           // BDD node 20:rotate_left
-                          // EP node  33676:ArithmeticOp
+                          // EP node  47019:ArithmeticOp
                           // BDD node 233:op_xor
-                          // EP node  34329:ArithmeticOp
+                          // EP node  47672:ArithmeticOp
                           // BDD node 234:op_add
-                          // EP node  35071:RotateLeft
+                          // EP node  48414:RotateLeft
                           // BDD node 21:rotate_left
-                          // EP node  35740:ArithmeticOp
+                          // EP node  49083:ArithmeticOp
                           // BDD node 235:op_add
-                          // EP node  36500:ArithmeticOp
+                          // EP node  49843:ArithmeticOp
                           // BDD node 236:op_xor
-                          // EP node  37269:ArithmeticOp
+                          // EP node  50612:ArithmeticOp
                           // BDD node 237:op_add
-                          // EP node  38132:ArithmeticOp
+                          // EP node  51475:ArithmeticOp
                           // BDD node 238:op_xor
-                          // EP node  39091:ArithmeticOp
+                          // EP node  52434:ArithmeticOp
                           // BDD node 240:op_xor
-                          // EP node  40061:RotateLeft
+                          // EP node  53404:RotateLeft
                           // BDD node 22:rotate_left
-                          // EP node  41041:RotateLeft
+                          // EP node  54384:RotateLeft
                           // BDD node 23:rotate_left
-                          // EP node  41855:RotateLeft
+                          // EP node  55198:RotateLeft
                           // BDD node 24:rotate_left
-                          // EP node  42588:ArithmeticOp
+                          // EP node  55931:ArithmeticOp
                           // BDD node 239:op_add
-                          // EP node  43420:RotateLeft
+                          // EP node  56763:RotateLeft
                           // BDD node 25:rotate_left
-                          // EP node  44260:ArithmeticOp
+                          // EP node  57603:ArithmeticOp
                           // BDD node 241:op_add
-                          // EP node  45110:RotateLeft
+                          // EP node  58453:RotateLeft
                           // BDD node 26:rotate_left
-                          // EP node  45968:ArithmeticOp
+                          // EP node  59311:ArithmeticOp
                           // BDD node 242:op_xor
-                          // EP node  46836:RotateLeft
+                          // EP node  60179:RotateLeft
                           // BDD node 27:rotate_left
-                          // EP node  47617:ArithmeticOp
+                          // EP node  60960:ArithmeticOp
                           // BDD node 243:op_add
-                          // EP node  48503:ArithmeticOp
+                          // EP node  61846:ArithmeticOp
                           // BDD node 244:op_xor
-                          // EP node  49398:ArithmeticOp
+                          // EP node  62741:ArithmeticOp
                           // BDD node 245:op_add
-                          // EP node  50401:ArithmeticOp
+                          // EP node  63744:ArithmeticOp
                           // BDD node 246:op_xor
-                          // EP node  51514:ArithmeticOp
+                          // EP node  64857:ArithmeticOp
                           // BDD node 248:op_xor
-                          // EP node  52548:SendToController
+                          // EP node  65891:SendToController
                           // BDD node 247:op_xor
                           fwd_op = fwd_op_t.FORWARD_TO_CPU;
                           build_cpu_hdr(1);
-                          hdr.cpu.time = meta.time;
                           hdr.cpu.bf_1249835474944_estimate = meta.bf_1249835474944_estimate;
                         } else {
-                          // EP node  858:Else
+                          // EP node  1034:Else
                           // BDD node 15:if
-                          // EP node  1204:Forward
+                          // EP node  1380:Forward
                           // BDD node 103:FORWARD
                           nf_dev[15:0] = 16w0x0000;
                         }
                       } else {
                         // EP node  391:Else
                         // BDD node 13:if
-                        // EP node  1441:If
+                        // EP node  1825:If
                         // BDD node 104:if
                         if ((32w0x00000000) == (((bit<32>)(hdr.hdr2.data3[7:0])) & (32w0x00000010))){
-                          // EP node  1442:Then
+                          // EP node  1826:Then
                           // BDD node 104:if
-                          // EP node  1711:VectorRegisterLookup
+                          // EP node  2095:VectorRegisterLookup
                           // BDD node 105:vector_borrow
                           meta.vector_register_1247687987200_0_op = 1;
-                          // EP node  2205:Ignore
+                          // EP node  3129:Ignore
                           // BDD node 106:vector_return
-                          // EP node  2528:RotateLeft
+                          // EP node  3452:RotateLeft
                           // BDD node 107:rotate_left
-                          // EP node  2862:RotateLeft
+                          // EP node  4074:RotateLeft
                           // BDD node 108:rotate_left
-                          // EP node  3173:RotateLeft
+                          // EP node  4682:RotateLeft
                           // BDD node 109:rotate_left
-                          // EP node  3459:RotateLeft
+                          // EP node  4968:RotateLeft
                           // BDD node 110:rotate_left
-                          // EP node  3752:ArithmeticOp
+                          // EP node  5576:ArithmeticOp
                           // BDD node 345:op_xor
-                          // EP node  4018:ArithmeticOp
+                          // EP node  5842:ArithmeticOp
                           // BDD node 346:op_add
-                          // EP node  4328:RotateLeft
+                          // EP node  6152:RotateLeft
                           // BDD node 111:rotate_left
-                          // EP node  4645:ArithmeticOp
+                          // EP node  6811:ArithmeticOp
                           // BDD node 347:op_xor
-                          // EP node  4932:ArithmeticOp
+                          // EP node  7098:ArithmeticOp
                           // BDD node 348:op_add
-                          // EP node  5266:RotateLeft
+                          // EP node  7432:RotateLeft
                           // BDD node 112:rotate_left
-                          // EP node  5567:ArithmeticOp
+                          // EP node  8102:ArithmeticOp
                           // BDD node 349:op_add
-                          // EP node  5917:ArithmeticOp
+                          // EP node  8452:ArithmeticOp
                           // BDD node 350:op_xor
-                          // EP node  6275:ArithmeticOp
+                          // EP node  8810:ArithmeticOp
                           // BDD node 351:op_add
-                          // EP node  6685:ArithmeticOp
+                          // EP node  9220:ArithmeticOp
                           // BDD node 352:op_xor
-                          // EP node  7149:ArithmeticOp
+                          // EP node  9684:ArithmeticOp
                           // BDD node 354:op_xor
-                          // EP node  7623:RotateLeft
+                          // EP node  10158:RotateLeft
                           // BDD node 113:rotate_left
-                          // EP node  8106:RotateLeft
+                          // EP node  11064:RotateLeft
                           // BDD node 114:rotate_left
-                          // EP node  8504:RotateLeft
+                          // EP node  11462:RotateLeft
                           // BDD node 115:rotate_left
-                          // EP node  8861:ArithmeticOp
+                          // EP node  12260:ArithmeticOp
                           // BDD node 353:op_add
-                          // EP node  9275:RotateLeft
+                          // EP node  12674:RotateLeft
                           // BDD node 116:rotate_left
-                          // EP node  9696:ArithmeticOp
+                          // EP node  13554:ArithmeticOp
                           // BDD node 355:op_add
-                          // EP node  10126:RotateLeft
+                          // EP node  13984:RotateLeft
                           // BDD node 117:rotate_left
-                          // EP node  10563:ArithmeticOp
+                          // EP node  14898:ArithmeticOp
                           // BDD node 356:op_xor
-                          // EP node  11009:RotateLeft
+                          // EP node  15344:RotateLeft
                           // BDD node 118:rotate_left
-                          // EP node  11408:ArithmeticOp
+                          // EP node  16238:ArithmeticOp
                           // BDD node 357:op_add
-                          // EP node  11870:ArithmeticOp
+                          // EP node  16700:ArithmeticOp
                           // BDD node 358:op_xor
-                          // EP node  12340:ArithmeticOp
+                          // EP node  17170:ArithmeticOp
                           // BDD node 359:op_add
-                          // EP node  12876:ArithmeticOp
+                          // EP node  17706:ArithmeticOp
                           // BDD node 360:op_xor
-                          // EP node  13480:ArithmeticOp
+                          // EP node  18310:ArithmeticOp
                           // BDD node 362:op_xor
-                          // EP node  14045:SendToController
+                          // EP node  18875:SendToController
                           // BDD node 361:op_xor
                           fwd_op = fwd_op_t.FORWARD_TO_CPU;
                           build_cpu_hdr(0);
-                          hdr.cpu.time = meta.time;
                           hdr.cpu.dev = meta.dev;
                           vector_register_1247687987200_0_tbl.apply();
                           hdr.cpu.vector_reg_value0 = meta.vector_reg_value0;
                         } else {
-                          // EP node  1443:Else
+                          // EP node  1827:Else
                           // BDD node 104:if
-                          // EP node  70011:Drop
+                          // EP node  86951:Drop
                           // BDD node 187:DROP
                           fwd_op = fwd_op_t.DROP;
                         }
@@ -929,22 +937,22 @@ control Ingress(
                     } else {
                       // EP node  278:Else
                       // BDD node 12:if
-                      // EP node  52776:If
+                      // EP node  66119:If
                       // BDD node 188:if
                       if ((32w0x00000000) == (((bit<32>)(hdr.hdr2.data3[7:0])) & (32w0x00000040))){
-                        // EP node  52777:Then
+                        // EP node  66120:Then
                         // BDD node 188:if
-                        // EP node  54200:Forward
+                        // EP node  67543:Forward
                         // BDD node 192:FORWARD
                         @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                       } else {
-                        // EP node  52778:Else
+                        // EP node  66121:Else
                         // BDD node 188:if
-                        // EP node  54319:BloomFilterSet
+                        // EP node  68481:BloomFilterSet
                         // BDD node 193:bf_set
                         bf_1249835474944_row_0_set_to_one_execute();
                         bf_1249835474944_row_1_set_to_one_execute();
-                        // EP node  55888:Drop
+                        // EP node  70050:Drop
                         // BDD node 197:DROP
                         fwd_op = fwd_op_t.DROP;
                       }
@@ -953,79 +961,78 @@ control Ingress(
                 } else {
                   // EP node  124:Else
                   // BDD node 10:if
-                  // EP node  67680:ParserReject
+                  // EP node  84044:ParserReject
                   // BDD node 200:DROP
                 }
               }
             } else {
               // EP node  40:Else
               // BDD node 5:if
-              // EP node  56247:ParserCondition
+              // EP node  70409:ParserCondition
               // BDD node 201:if
               if (meta.pc_201 == 1) {
-                // EP node  56248:Then
+                // EP node  70410:Then
                 // BDD node 201:if
-                // EP node  56617:ParserExtraction
+                // EP node  70779:ParserExtraction
                 // BDD node 202:packet_borrow_next_chunk
                 if(hdr.hdr3.isValid()) {
-                  // EP node  57235:If
+                  // EP node  71397:If
                   // BDD node 203:if
                   if ((16w0x0000) == (meta.dev[15:0])){
-                    // EP node  57236:Then
+                    // EP node  71398:Then
                     // BDD node 203:if
-                    // EP node  57744:ParserCondition
+                    // EP node  71906:ParserCondition
                     // BDD node 204:if
                     if (meta.pc_204 == 1) {
-                      // EP node  57745:Then
+                      // EP node  71907:Then
                       // BDD node 204:if
-                      // EP node  58265:ParserCondition
+                      // EP node  72427:ParserCondition
                       // BDD node 205:if
                       if (meta.pc_205 == 1) {
-                        // EP node  58266:Then
+                        // EP node  72428:Then
                         // BDD node 205:if
-                        // EP node  70893:Forward
+                        // EP node  88565:Forward
                         // BDD node 209:FORWARD
                         @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                       } else {
-                        // EP node  58267:Else
+                        // EP node  72429:Else
                         // BDD node 205:if
-                        // EP node  58798:ParserExtraction
+                        // EP node  72960:ParserExtraction
                         // BDD node 210:packet_borrow_next_chunk
                         if(hdr.hdr4.isValid()) {
-                          // EP node  59601:VectorRegisterLookup
+                          // EP node  73763:VectorRegisterLookup
                           // BDD node 211:vector_borrow
                           meta.vector_register_1247687987200_0_op = 2;
-                          // EP node  60009:ArithmeticOp
+                          // EP node  74171:ArithmeticOp
                           // BDD node 457:op_lshr
                           compute_op_lshr_457();
-                          // EP node  60424:SendToController
+                          // EP node  75936:SendToController
                           // BDD node 212:vector_return
                           fwd_op = fwd_op_t.FORWARD_TO_CPU;
                           build_cpu_hdr(2);
-                          hdr.cpu.time = meta.time;
                           hdr.cpu.op_lshr_457_out = (bit<64>)meta.op_lshr_457_out;
                           vector_register_1247687987200_0_tbl.apply();
                         }
                       }
                     } else {
-                      // EP node  57746:Else
+                      // EP node  71908:Else
                       // BDD node 204:if
-                      // EP node  70597:Forward
+                      // EP node  87975:Forward
                       // BDD node 221:FORWARD
                       @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                     }
                   } else {
-                    // EP node  57237:Else
+                    // EP node  71399:Else
                     // BDD node 203:if
-                    // EP node  70303:Forward
+                    // EP node  87243:Forward
                     // BDD node 225:FORWARD
                     @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
                   }
                 }
               } else {
-                // EP node  56249:Else
+                // EP node  70411:Else
                 // BDD node 201:if
-                // EP node  68410:Forward
+                // EP node  84774:Forward
                 // BDD node 228:FORWARD
                 @in_hash { nf_dev[15:0] = (bit<16>)(hdr.hdr1.data4[31:24]); }
               }
@@ -1034,24 +1041,13 @@ control Ingress(
         } else {
           // EP node  7:Else
           // BDD node 3:if
-          // EP node  64109:ParserReject
+          // EP node  79621:ParserReject
           // BDD node 230:DROP
         }
       }
     }
 
     forwarding_tbl.apply();
-    if (meta.leaving != 0) {
-      hdr.recirc.setInvalid();
-    }
-    if (meta.leaving == 0) {
-      hdr.cpu.setInvalid();
-    }
-    if (meta.leaving == 1) {
-      hdr.st.setInvalid();
-    }
-
-    ig_tm_md.bypass_egress = 1;
     hdr.sc.setInvalid();
   }
 }

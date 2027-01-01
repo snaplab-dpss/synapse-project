@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <cassert>
+#include <cstdint>
 
 namespace LibSynapse {
 namespace Tofino {
@@ -100,6 +101,8 @@ struct DS {
   virtual ~DS() {}
   virtual DS *clone() const  = 0;
   virtual void debug() const = 0;
+
+  virtual std::unordered_set<DS_ID> get_primitives_of_other_call_sites(uint64_t call_site) const { return {}; }
 
   virtual std::vector<std::unordered_set<const DS *>> get_internal() const {
     assert(primitive && "Only non primitive data structures have internals");

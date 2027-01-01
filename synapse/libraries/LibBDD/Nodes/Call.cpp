@@ -565,8 +565,15 @@ std::vector<Call::byte_range_t> Call::pieces_written_to_vector_cell() const {
     // The groups run from the most significant byte down.
     std::vector<byte_range_t> write_pieces;
     bytes_t covered = 0;
+    std::optional<expr_group_t> previous_byte;
     for (const expr_group_t &group : LibCore::get_expr_groups(written)) {
-      write_pieces.push_back({0, group.size});
+      const bool is_byte = group.has_symbol && group.size == 1;
+      if (is_byte && previous_byte && previous_byte->symbol == group.symbol && previous_byte->offset + 1 == group.offset) {
+        write_pieces.back().size++;
+      } else {
+        write_pieces.push_back({0, group.size});
+      }
+      previous_byte = is_byte ? std::optional<expr_group_t>(group) : std::nullopt;
       covered += group.size;
     }
     if (covered != cell_size) {

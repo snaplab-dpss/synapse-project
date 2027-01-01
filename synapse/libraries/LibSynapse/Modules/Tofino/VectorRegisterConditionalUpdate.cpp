@@ -32,7 +32,8 @@ struct pattern_t {
 
 using pair_t = VectorRegisterConditionalUpdate::pair_t;
 
-constexpr bits_t PAIRED_FIELD_BITS = 32;
+constexpr bits_t PAIRED_FIELD_BITS                     = 32;
+constexpr int PAIRED_CELL_READ_REGISTER_ACTION_OUTPUTS = 3;
 
 // Fields and constants compared as they are: no arithmetic, which a stateful ALU's condition has
 // no room for next to the test on the cell.
@@ -293,8 +294,11 @@ bool is_pair_pattern(const Context &ctx, const Call *vector_borrow, pattern_t &p
   }
 
   pair.cell_read_beyond_tests = reads_cell_beyond_tests(pattern, pair, array);
-  pattern.data.paired         = true;
-  pattern.pair                = pair;
+  if (pair.cell_read_beyond_tests && !TofinoModuleFactory::fits_register_action_outputs(ctx, PAIRED_CELL_READ_REGISTER_ACTION_OUTPUTS)) {
+    return false;
+  }
+  pattern.data.paired = true;
+  pattern.pair        = pair;
   return true;
 }
 
@@ -372,6 +376,11 @@ std::unique_ptr<BDD> rebuild_bdd(const EP *ep, const pattern_t &pattern, const B
   new_next_node = new_bdd->get_node_by_id(pattern.branch->get_id());
 
   return new_bdd;
+}
+
+void mark_merged_writes_as_processed(EP *ep, const pattern_t &pattern) {
+  ep->get_mutable_meta().processed_nodes.insert(pattern.return_on_true->get_id());
+  ep->get_mutable_meta().processed_nodes.insert(pattern.return_on_false->get_id());
 }
 
 } // namespace
@@ -464,9 +473,20 @@ std::vector<impl_t> VectorRegisterConditionalUpdateFactory::process_node(const E
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
   tofino_ctx->place(new_ep.get(), node, pattern.data.obj, vector_register);
+  if (pattern.pair) {
+    std::unordered_set<DS_ID> registers;
+    for (const Register &reg : vector_register->regs) {
+      registers.insert(reg.id);
+    }
+    if (!tofino_ctx->place_step(VectorRegisterConditionalUpdate::build_decode_step_id(node), FLAG_BITS, registers)) {
+      delete ep_node;
+      return {};
+    }
+  }
 
   const EPLeaf leaf(ep_node, new_next_node);
   new_ep->process_leaf(ep_node, {leaf});
+  mark_merged_writes_as_processed(new_ep.get(), pattern);
 
   new_ep->replace_bdd(std::move(new_bdd));
 

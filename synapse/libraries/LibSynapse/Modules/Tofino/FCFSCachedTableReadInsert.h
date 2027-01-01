@@ -41,6 +41,8 @@ public:
   const symbol_t &get_map_has_this_key() const { return map_has_this_key; }
   const symbol_t &get_cached_insert_success() const { return cached_insert_success; }
 
+  virtual Symbols get_created_symbols() const override { return Symbols({cached_insert_success}); }
+
   virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {fcfs_ct_id}; }
 };
 

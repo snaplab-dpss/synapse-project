@@ -168,8 +168,10 @@ std::vector<impl_t> CMSIncAndQueryFactory::process_node(const EP *ep, const BDDN
   Context &ctx = new_ep->get_mutable_ctx();
   ctx.save_ds_impl(node->get_id(), cms_data.obj, DSImpl::Tofino_CountMinSketch);
 
-  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, cms_data.obj, cms);
+  if (!place_cms(new_ep.get(), node, cms_data.obj, cms, /*queried=*/true)) {
+    delete ep_node;
+    return decline("no stage for the sketch's steps");
+  }
 
   EPLeaf leaf(ep_node, new_next_node);
   new_ep->process_leaf(ep_node, {leaf});

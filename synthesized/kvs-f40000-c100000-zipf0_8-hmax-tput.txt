@@ -12,15 +12,16 @@ Args:
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
+  Spec. correction:   10
 
 Winner:
-  Score: <0,317'000'000,49,-6,-7'634'864,0>
+  Score: <0,317'000'000,49,-6,-7'645'160,0>
   Tput: 223.67 Gbps (317.71 Mpps)
   Spec: 223.67 Gbps (317.71 Mpps)
   Recirculations: 0
   BDD Progress: 49 / 50
   Stages: 6
-  Memory Usage: 7634864 bits
+  Memory Usage: 7645160 bits
 
 Stateful Implementations:
   1251982962688: Tofino::VectorRegister
@@ -31,6 +32,7 @@ Search Metadata:
   Elapsed time:       6 seconds
   Steps:              49
   Backtracks:         0
+  Tput mispred.:      0
   Search space size:  172
   Unfinished EPs:     123
   Finished EPs:       1
@@ -168,14 +170,14 @@ Objs: [compute_forward_22,compute_forward_37,compute_forward_46,compute_forward_
 -------------------------------------
 -------------------------------------
 Stage 5
-SRAM: 0/1'310'720 B (0%)
+SRAM: 1'287/1'310'720 B (0.0981903%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
-Logical IDs: 1/16
+Logical IDs: 2/16
 Hash Dist Units: 0/6
 Stateful ALUs: 0/4
-Exact Match Crossbar: 0/128 B (0%)
-Objs: [compute_rewrite_48]
+Exact Match Crossbar: 7/128 B (5.46875%)
+Objs: [compute_rewrite_48,forwarding_tbl]
 -------------------------------------
 ==========================================================
 ========================================================

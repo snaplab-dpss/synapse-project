@@ -305,6 +305,11 @@ std::optional<spec_impl_t> SendToControllerFactory::speculate(const EP *ep, cons
   const hit_rate_t node_hr   = new_ctx.get_profiler().get_hr(node);
   port_ingress_t node_egress = ep->get_speculative_node_egress(node_hr, node, speculations);
 
+  // The egress cannot hand a packet to the controller: it goes around once more first.
+  if (is_past_egress_crossing(ep, node, speculations)) {
+    new_ctx.get_mutable_perf_oracle().add_recirculated_traffic(node_egress);
+  }
+
   new_ctx.get_mutable_perf_oracle().add_controller_traffic(node_egress);
   if (is_forced_hand_off(node) && is_waiting_traffic_forwarded(ep, node, node->get_next())) {
     new_ctx.get_mutable_perf_oracle().add_controller_traffic_forwarded_past_gate(node_hr);
@@ -1050,8 +1055,11 @@ std::vector<impl_t> SendToControllerFactory::process_node(const EP *ep, const BD
 
   const bool force_send_to_controller_bdd_node = is_forced_hand_off(node);
 
-  // Otherwise we can always send to the controller, at any point in time.
+  // Otherwise we can send to the controller wherever the forwarding table still has a stage after.
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
+  if (!get_mutable_tofino_ctx(new_ep.get())->place_forwarding_table_after(TofinoContext::get_control_deps(ep, node))) {
+    return decline("no stage for the forwarding table after the hand-off");
+  }
 
   const initial_controller_logic_t initial_controller_logic = build_initial_controller_logic(ep, ep->get_bdd(), active_leaf);
 

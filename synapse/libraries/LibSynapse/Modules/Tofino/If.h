@@ -64,13 +64,15 @@ private:
   // subtraction whose sign the gateway reads, after the computation of an operand that is not a
   // field yet. They run ahead of the gateway, like the materialized operands.
   std::vector<DS_ID> comparison_actions;
+  std::optional<DS_ID> stored_flag;
 
 public:
   If(const BDDNode *_node, klee::ref<klee::Expr> _original_condition, const std::vector<condition_t> &_conditions,
      const std::vector<materialized_operand_t> &_materialized_operands = {}, const std::vector<size_t> &_alternatives = {},
-     const std::vector<DS_ID> &_comparison_actions = {})
+     const std::vector<DS_ID> &_comparison_actions = {}, const std::optional<DS_ID> &_stored_flag = {})
       : TofinoModule(ModuleType::Tofino_If, "If", _node), original_condition(_original_condition), conditions(_conditions),
-        materialized_operands(_materialized_operands), alternatives(_alternatives), comparison_actions(_comparison_actions) {}
+        materialized_operands(_materialized_operands), alternatives(_alternatives), comparison_actions(_comparison_actions),
+        stored_flag(_stored_flag) {}
 
   If(const BDDNode *_node, klee::ref<klee::Expr> _original_condition)
       : TofinoModule(ModuleType::Tofino_If, "If", _node), original_condition(_original_condition), conditions({_original_condition}) {}
@@ -78,7 +80,7 @@ public:
   virtual EPVisitor::Action visit(EPVisitor &visitor, const EP *ep, const EPNode *ep_node) const override { return visitor.visit(ep, ep_node, this); }
 
   virtual Module *clone() const {
-    If *cloned = new If(node, original_condition, conditions, materialized_operands, alternatives, comparison_actions);
+    If *cloned = new If(node, original_condition, conditions, materialized_operands, alternatives, comparison_actions, stored_flag);
     return cloned;
   }
 
@@ -86,6 +88,7 @@ public:
   const std::vector<condition_t> &get_conditions() const { return conditions; }
   const std::vector<size_t> &get_alternatives() const { return alternatives; }
   const std::vector<materialized_operand_t> &get_materialized_operands() const { return materialized_operands; }
+  bool stores_flag() const { return stored_flag.has_value(); }
 
   virtual std::unordered_set<DS_ID> get_generated_ds() const override {
     std::unordered_set<DS_ID> ids;
@@ -93,6 +96,9 @@ public:
       ids.insert(operand.action_id);
     }
     ids.insert(comparison_actions.begin(), comparison_actions.end());
+    if (stored_flag) {
+      ids.insert(*stored_flag);
+    }
     return ids;
   }
 };

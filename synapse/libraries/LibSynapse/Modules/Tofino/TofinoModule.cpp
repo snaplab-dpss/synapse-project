@@ -212,6 +212,10 @@ TNA &TofinoModuleFactory::get_mutable_tna(EP *ep) {
   return ctx->get_mutable_tna();
 }
 
+bool TofinoModuleFactory::fits_register_action_outputs(const Context &ctx, int outputs) {
+  return outputs <= ctx.get_target_ctx<TofinoContext>()->get_tna().tna_config.properties.max_register_action_outputs;
+}
+
 const TNA &TofinoModuleFactory::get_tna(const EP *ep) {
   const TofinoContext *ctx = get_tofino_ctx(ep);
   return ctx->get_tna();
@@ -237,6 +241,10 @@ bool TofinoModuleFactory::expr_is_materializable(klee::ref<klee::Expr> expr) {
   return checker.is_compatible();
 }
 
+bool TofinoModuleFactory::is_run_transparent(ModuleType type) {
+  return type == ModuleType::Tofino_Ignore || type == ModuleType::Tofino_ChecksumUpdate;
+}
+
 bool TofinoModuleFactory::is_compute_module(const Module *module) {
   return module->get_target() == TargetType::Tofino &&
          (module->get_type() == ModuleType::Tofino_ArithmeticOp || module->get_type() == ModuleType::Tofino_RotateLeft ||
@@ -251,13 +259,12 @@ void push_unique(std::vector<DS_ID> &actions, const DS_ID &id) {
   }
 }
 
-bool is_run_transparent(ModuleType type) { return type == ModuleType::Tofino_Ignore; }
-
 // Ignored nodes do nothing in the data plane: a reordering may interleave them with the steps
 // of a run without breaking it.
 void collect_ep_compute_run_from(const EPNode *ep_node, std::vector<DS_ID> &actions) {
-  while (ep_node && ep_node->get_module() &&
-         (TofinoModuleFactory::is_compute_module(ep_node->get_module()) || is_run_transparent(ep_node->get_module()->get_type()))) {
+  while (
+      ep_node && ep_node->get_module() &&
+      (TofinoModuleFactory::is_compute_module(ep_node->get_module()) || TofinoModuleFactory::is_run_transparent(ep_node->get_module()->get_type()))) {
     if (TofinoModuleFactory::is_compute_module(ep_node->get_module())) {
       const TofinoModule *module = dynamic_cast<const TofinoModule *>(ep_node->get_module());
       for (const DS_ID &id : module->get_generated_ds()) {
@@ -327,7 +334,8 @@ struct chain_map_t {
 };
 
 chain_map_t &chain_map(const BDD *bdd) {
-  static chain_map_t map;
+  static std::unordered_map<const LibCore::SymbolManager *, chain_map_t> map_of_program;
+  chain_map_t &map = map_of_program[bdd->get_symbol_manager()];
   if (map.computed) {
     return map;
   }
@@ -429,6 +437,23 @@ chain_map_t &chain_map(const BDD *bdd) {
 }
 
 } // namespace
+
+bool TofinoModuleFactory::is_past_egress_crossing(const EP *ep, const BDDNode *node, const speculations_t &speculations) {
+  return crossed_this_pass(ep, node, speculations);
+}
+
+std::unordered_set<DS_ID> TofinoModuleFactory::get_crossing_deps(const EP *ep, const BDDNode *node) {
+  const std::unordered_set<std::string> &in_state_headers = chain_map(ep->get_bdd()).produced;
+  std::unordered_set<DS_ID> deps                          = TofinoContext::get_control_deps(ep, node);
+  for (const symbol_t &symbol : get_relevant_dataplane_state(ep, node).get()) {
+    if (symbol.name == "packet_chunks" || symbol.name == "next_time" || symbol.name == "DEVICE" || in_state_headers.contains(symbol.name)) {
+      continue;
+    }
+    const std::unordered_set<DS_ID> producers = TofinoContext::get_dataflow_deps(ep, node, symbol.expr);
+    deps.insert(producers.begin(), producers.end());
+  }
+  return deps;
+}
 
 bool TofinoModuleFactory::is_hash_chain_node(const BDD *bdd, const BDDNode *node) { return chain_map(bdd).slotted_nodes.contains(node->get_id()); }
 
@@ -532,7 +557,7 @@ std::vector<DS_ID> TofinoModuleFactory::get_compute_run_actions(const EP *ep, co
       collect_ep_compute_run_from(ep->get_leaf_ep_node_from_bdd_node(node), actions);
       break;
     }
-    if (!info->compute_step && !is_run_transparent(info->module)) {
+    if (!info->compute_step && !TofinoModuleFactory::is_run_transparent(info->module)) {
       break;
     }
     for (const DS_ID &action : info->actions) {
@@ -768,11 +793,135 @@ bool match_loop_operand(const loops_t &loops, const BDD *bdd, const TofinoContex
 
 } // namespace
 
-std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const compute_op_t &op, std::unordered_set<DS_ID> deps) {
-  auto placed_it = placed_ops.find(op.id);
+namespace {
+
+void collect_packet_bytes(klee::ref<klee::Expr> expr, std::unordered_set<u64> &bytes, bool &all_known) {
+  if (const klee::ReadExpr *read = llvm::dyn_cast<klee::ReadExpr>(expr.get())) {
+    if (read->updates.root->name == "packet_chunks") {
+      if (LibCore::is_constant(read->index)) {
+        bytes.insert(LibCore::solver_toolbox.value_from_expr(read->index));
+      } else {
+        all_known = false;
+      }
+    }
+    return;
+  }
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    collect_packet_bytes(expr->getKid(i), bytes, all_known);
+  }
+}
+
+const std::unordered_set<u64> &get_computed_packet_bytes(const BDD *bdd) {
+  static std::unordered_map<const LibCore::SymbolManager *, std::unordered_set<u64>> computed_of_program;
+  const auto [found_it, is_new]     = computed_of_program.try_emplace(bdd->get_symbol_manager());
+  std::unordered_set<u64> &computed = found_it->second;
+  if (!is_new) {
+    return computed;
+  }
+  for (const LibBDD::Call *returned : bdd->get_root()->get_future_functions({"packet_return_chunk"})) {
+    const LibBDD::Call *borrowed = returned->packet_borrow_from_return();
+    if (!borrowed) {
+      continue;
+    }
+    klee::ref<klee::Expr> before = borrowed->get_call().extra_vars.at("the_chunk").second;
+    klee::ref<klee::Expr> after  = returned->get_call().args.at("the_chunk").in;
+    for (const LibCore::expr_mod_t &change : LibCore::build_expr_mods(before, after)) {
+      bool from_computed = false;
+      for (const std::string &name : symbol_t::get_symbols_names(change.expr)) {
+        from_computed |= name != "packet_chunks";
+      }
+      if (!from_computed) {
+        continue;
+      }
+      std::unordered_set<u64> chunk;
+      bool all_known = true;
+      collect_packet_bytes(before, chunk, all_known);
+      if (chunk.empty()) {
+        continue;
+      }
+      const u64 first = *std::min_element(chunk.begin(), chunk.end());
+      for (bits_t bit = change.offset; bit < change.offset + change.width; bit += 8) {
+        computed.insert(first + bit / 8);
+      }
+    }
+  }
+  return computed;
+}
+
+bool reads_value_no_step_produces(const TofinoContext *ctx, const BDDNode *node, const compute_op_t &op) {
+  std::unordered_set<std::string> read;
+  for (klee::ref<klee::Expr> arg : op.args) {
+    read.merge(symbol_t::get_symbols_names(arg));
+  }
+
+  for (const BDDNode *ancestor = node->get_prev(); ancestor; ancestor = ancestor->get_prev()) {
+    const LibBDD::Call *call = dynamic_cast<const LibBDD::Call *>(ancestor);
+    if (!call) {
+      continue;
+    }
+    for (const symbol_t &symbol : call->get_local_symbols().get()) {
+      if (symbol.name != "packet_chunks" && read.contains(symbol.name) && !ctx->get_producer(symbol.expr)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool has_recirculated_since_path_of(const EP *ep, const BDDNode *their_node) {
+  if (!their_node) {
+    return false;
+  }
+
+  std::unordered_set<bdd_node_id_t> their_path;
+  for (const BDDNode *theirs = their_node; theirs; theirs = theirs->get_prev()) {
+    their_path.insert(theirs->get_id());
+  }
+
+  for (const EPNode *ep_node = ep->get_active_leaf().node; ep_node; ep_node = ep_node->get_prev()) {
+    const Module *module = ep_node->get_module();
+    if (module && module->get_node() && their_path.contains(module->get_node()->get_id())) {
+      return false;
+    }
+    if (module && module->get_type() == ModuleType::Tofino_Recirculate) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool runs_on_alu(const BDD *bdd, const compute_op_t &op) {
+  if (op.kind != ComputeOpKind::Hash || op.fn == "rotate_left") {
+    return false;
+  }
+  const chain_map_t &chain = chain_map(bdd);
+  std::unordered_set<u64> read;
+  bool all_known = true;
+  for (klee::ref<klee::Expr> arg : op.args) {
+    for (const std::string &name : symbol_t::get_symbols_names(arg)) {
+      if (name != "packet_chunks" && !chain.produced.contains(name)) {
+        return false;
+      }
+    }
+    collect_packet_bytes(arg, read, all_known);
+  }
+  if (read.empty() || !all_known) {
+    return false;
+  }
+  const std::unordered_set<u64> &rewritten = get_computed_packet_bytes(bdd);
+  return std::none_of(read.begin(), read.end(), [&rewritten](u64 byte) { return rewritten.contains(byte); });
+}
+
+} // namespace
+
+std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const compute_op_t &requested, std::unordered_set<DS_ID> deps) {
+  auto placed_it = placed_ops.find(requested.id);
   if (placed_it != placed_ops.end()) {
     return placed_it->second;
   }
+
+  compute_op_t op = requested;
+  op.on_alu |= runs_on_alu(ep->get_bdd(), op);
 
   if (new_pass) {
     std::erase_if(deps, [this](const DS_ID &dep) { return std::find(actions.begin(), actions.end(), dep) == actions.end(); });
@@ -850,6 +999,28 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     }
     move_status = pipeline.delay(original.action, deps);
     return move_status == PlacementStatus::Success;
+  };
+  // Without long branches an action called from two paths is a table on each of them.
+  const auto place_call = [&](const compute_reuse_t &original) {
+    if (same_path_of(original) || pipeline.properties.long_branches) {
+      return true;
+    }
+    const compute_op_t call_op{
+        .id = "call_" + op.id, .kind = op.kind, .width = op.width, .fn = "", .args = {}, .out = nullptr, .in_hash = op.in_hash};
+    ComputeAction *call = new ComputeAction(call_op.id, node->get_id(), {call_op});
+    if (!ctx->can_place(call, deps)) {
+      delete call;
+      return false;
+    }
+    ctx->place(node->get_id(), call, deps);
+    return true;
+  };
+  const auto operand_held_elsewhere = [&](const compute_reuse_t &original) {
+    if (!ep || !ep->has_active_leaf() || same_path_of(original) || !reads_value_no_step_produces(ctx, node, canonical)) {
+      return false;
+    }
+    const ComputeAction *action = dynamic_cast<const ComputeAction *>(ctx->get_data_structures().get_ds_from_id(original.action));
+    return action && has_recirculated_since_path_of(ep, ep->get_bdd()->get_node_by_id(action->obj));
   };
   const auto take = [&](const compute_reuse_t &original) -> DS_ID {
     const bool same_path = same_path_of(original);
@@ -956,7 +1127,9 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     }
     return same_loop;
   };
-  if (const std::optional<compute_reuse_t> original = ctx->find_reusable_compute_op(canonical); original && !another_iteration(*original)) {
+  const bool shares_loop_actions = ctx->get_tna().tna_config.properties.long_branches;
+  if (const std::optional<compute_reuse_t> original = ctx->find_reusable_compute_op(canonical);
+      original && !another_iteration(*original) && !operand_held_elsewhere(*original)) {
     const int stage_before = pipeline.get_placed_stage(original->action);
     // Another path's action later than a fresh op of this path would sit: reusing it would start
     // everything after this op later too (a pass's first ops waiting on another pass's last ones).
@@ -966,7 +1139,7 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
       fresh_stage = pipeline.find_stage_for_compute_action(&probe, deps);
     }
     const bool later_than_fresh = fresh_stage >= 0 && fresh_stage < stage_before;
-    const bool ok               = !later_than_fresh && (usable(*original) || movable(*original));
+    const bool ok               = !later_than_fresh && (usable(*original) || movable(*original)) && place_call(*original);
     if (full_placer && Walk::enabled()) {
       std::cerr << "[reuse] " << op.id << " ~ " << original->op.id << " in " << original->action << "@" << stage_before
                 << (same_path_of(*original) ? " (own path)" : "") << ": soonest " << soonest << " -> "
@@ -993,6 +1166,22 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     loop_place->key.offset = 0;
   }
   if (loop_place) {
+    if (const auto computed = ctx->find_loop_value(loop_place->loop, loop_place->iteration, loop_place->key.body_op);
+        computed && computed->node != node->get_id()) {
+      bool on_this_path = false;
+      for (const BDDNode *ancestor = node->get_prev(); ancestor && !on_this_path; ancestor = ancestor->get_prev()) {
+        on_this_path = ancestor->get_id() == computed->node;
+      }
+      if (const std::optional<compute_reuse_t> original = on_this_path ? ctx->get_compute_reuse(computed->op_id) : std::nullopt) {
+        ctx->reuse_compute_op(canonical, *original, /*same_path=*/true);
+        placed_ops.insert({op.id, original->action});
+        GlobalStats::num_compute_ops_deduped++;
+        return original->action;
+      }
+    }
+    ctx->register_loop_value(loop_place->loop, loop_place->iteration, loop_place->key.body_op, node->get_id(), op.id);
+  }
+  if (loop_place && shares_loop_actions) {
     const loops_t &loops = ep->get_ctx().get_loops(ep->get_bdd());
     for (const compute_reuse_t &candidate : ctx->find_loop_originals(loop_place->key)) {
       const compute_reuse_t *original = &candidate;
@@ -1110,7 +1299,7 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
       for (const auto &[theirs, ours] : match->moved_here) {
         fits &= move_stage(ours, theirs) >= 0;
       }
-      if (fits) {
+      if (fits && place_call(match->original)) {
         const auto place_move = [&](klee::ref<klee::Expr> from, klee::ref<klee::Expr> to, const std::string &anchor) {
           const std::string move_id = "move_" + to_string(to);
           const compute_op_t move_op{.id      = move_id,
@@ -1219,6 +1408,43 @@ std::optional<DS_ID> TofinoModuleFactory::ComputeStepBuilder::place(const comput
     GlobalStats::num_spec_compute_new_action++;
   }
   return new_action_id;
+}
+
+namespace {
+
+constexpr bits_t L4_PORTS_BITS = 32;
+
+bool is_incremental_checksum_update(const Call *update) {
+  const addr_t l4_hdr = LibCore::expr_addr_to_obj_addr(update->get_call().args.at("l4_header").expr);
+  for (const BDDNode *node = update->get_prev(); node; node = node->get_prev()) {
+    const Call *call_node = dynamic_cast<const Call *>(node);
+    if (!call_node || call_node->get_call().function_name != "packet_borrow_next_chunk") {
+      continue;
+    }
+    const LibBDD::call_t &call = call_node->get_call();
+    if (LibCore::expr_addr_to_obj_addr(call.args.at("chunk").out) == l4_hdr) {
+      return call.extra_vars.at("the_chunk").second->getWidth() == L4_PORTS_BITS;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+bool TofinoModuleFactory::updates_checksum_incrementally(const BDDNode *on_path) {
+  const std::string update = "nf_set_rte_ipv4_udptcp_checksum";
+  for (const BDDNode *node = on_path->get_prev(); node; node = node->get_prev()) {
+    const Call *call_node = dynamic_cast<const Call *>(node);
+    if (call_node && call_node->get_call().function_name == update && is_incremental_checksum_update(call_node)) {
+      return true;
+    }
+  }
+  for (const Call *ahead : on_path->get_future_functions({update})) {
+    if (is_incremental_checksum_update(ahead)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool TofinoModuleFactory::data_structure_call_ahead(const BDDNode *from) {
@@ -1418,6 +1644,172 @@ std::optional<DS_ID> place_compute_node(TofinoModuleFactory::ComputeStepBuilder 
 
 } // namespace
 
+namespace {
+
+bool leaves_room_to_end_the_pass(const Pipeline &pipeline, const DS_ID &step, int stages_after) {
+  if (pipeline.get_gress() != Gress::Ingress) {
+    return true;
+  }
+  const int next_stage = pipeline.get_soonest_stage_satisfying_all_dependencies({step});
+  return next_stage >= 0 && next_stage + stages_after <= pipeline.properties.stages;
+}
+
+bool holds_structure_in_last_stages(const Pipeline &pipeline, int last_stages) {
+  if (pipeline.get_gress() != Gress::Ingress) {
+    return false;
+  }
+  const std::vector<Stage> &stages = pipeline.resources->stages;
+  return std::any_of(stages.begin(), stages.end(), [&](const Stage &stage) {
+    return stage.stage_id + last_stages >= pipeline.properties.stages && !stage.data_structures->empty();
+  });
+}
+
+bool leaves_room_to_cross(const Context &ctx, const std::vector<DS_ID> &run, const EP *ep, const BDDNode *node) {
+  if (TofinoModuleFactory::updates_checksum_incrementally(node)) {
+    return false;
+  }
+  const Pipeline &pipeline = ctx.get_target_ctx<TofinoContext>()->get_tna().pipeline;
+  if (pipeline.get_gress() != Gress::Ingress) {
+    return true;
+  }
+  std::unordered_set<DS_ID> before = TofinoModuleFactory::get_crossing_deps(ep, node);
+  if (!run.empty()) {
+    before.insert(run.back());
+  }
+  const int crossing_stage = pipeline.get_soonest_stage_satisfying_all_dependencies(before);
+  return crossing_stage >= 0 && crossing_stage + TofinoModuleFactory::STAGES_ENDING_A_CROSSING <= pipeline.properties.stages;
+}
+
+} // namespace
+
+std::vector<klee::ref<klee::Expr>> TofinoModuleFactory::get_values_copied_into_recirculation_header(const EP *ep, const BDDNode *node) {
+  std::unordered_set<std::string> predictions;
+  for (const BDDNode *prev = node->get_prev(); prev; prev = prev->get_prev()) {
+    const Call *call_node = dynamic_cast<const Call *>(prev);
+    if (call_node && call_node->get_call().function_name == "decision_tree_predict") {
+      for (const symbol_t &symbol : call_node->get_local_symbols().get()) {
+        predictions.insert(symbol.name);
+      }
+    }
+  }
+
+  std::vector<klee::ref<klee::Expr>> copied;
+  for (const symbol_t &symbol : get_relevant_dataplane_state(ep, node).get()) {
+    if (symbol.name != "packet_chunks" && symbol.name != "next_time" && symbol.name != "DEVICE" && !predictions.contains(symbol.name)) {
+      copied.push_back(symbol.expr);
+    }
+  }
+  return copied;
+}
+
+namespace {
+
+bool reads_ignored_borrow_before_its_update(const EP *ep, const BDDNode *node) {
+  const Call *call_node = dynamic_cast<const Call *>(node);
+  if (!call_node || !ep->has_active_leaf() || LibBDD::is_compute_call(node) || call_node->get_call().function_name == "vector_return") {
+    return false;
+  }
+  const Symbols used = node->get_used_symbols();
+  std::unordered_set<const BDDNode *> updated;
+  for (const EPNode *ep_node = ep->get_active_leaf().node; ep_node; ep_node = ep_node->get_prev()) {
+    const Module *module = ep_node->get_module();
+    const Call *done     = module ? dynamic_cast<const Call *>(module->get_node()) : nullptr;
+    if (!done) {
+      continue;
+    }
+    if (done->get_call().function_name == "vector_return") {
+      updated.insert(done->get_vector_borrow_from_return());
+      continue;
+    }
+    if (module->get_type() != ModuleType::Tofino_Ignore || done->get_call().function_name != "vector_borrow" ||
+        !used.has(done->get_local_symbol("vector_data").name) || updated.contains(done)) {
+      continue;
+    }
+    bool feeds_the_update = false;
+    for (const Call *vector_return : done->get_vector_returns_from_borrow()) {
+      const std::unordered_set<std::string> written = symbol_t::get_symbols_names(vector_return->get_call().args.at("value").in);
+      for (const symbol_t &produced : call_node->get_local_symbols().get()) {
+        feeds_the_update |= written.contains(produced.name);
+      }
+    }
+    if (!feeds_the_update) {
+      return true;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+bool TofinoModuleFactory::can_continue_from(const EP *ep, const BDDNode *node, const impl_t &impl) const {
+  if (ep->get_meta().processed_nodes.size() == impl.result->get_meta().processed_nodes.size()) {
+    return true;
+  }
+  if (reads_ignored_borrow_before_its_update(ep, node)) {
+    return false;
+  }
+
+  const Pipeline &before = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().pipeline;
+  const Pipeline &after  = impl.result->get_ctx().get_target_ctx<TofinoContext>()->get_tna().pipeline;
+
+  if (&before.resources.get() == &after.resources.get()) {
+    return true;
+  }
+  return can_open_paths_end_their_pass(impl.result.get());
+}
+
+bool TofinoModuleFactory::can_open_paths_end_their_pass(const EP *plan) const {
+  const SingletonRandomEngine::Rewind rewind;
+  std::vector<std::pair<ep_node_id_t, bdd_node_id_t>> paths;
+  for (const EPLeaf &leaf : plan->get_active_leaves()) {
+    if (leaf.node && leaf.next && leaf.node->get_module()->get_next_target() == TargetType::Tofino) {
+      paths.emplace_back(leaf.node->get_id(), leaf.next->get_id());
+    }
+  }
+
+  std::unique_ptr<EP> ended = std::make_unique<EP>(*plan);
+  for (const auto &[ep_node, next_node] : paths) {
+    size_t position = 0;
+    for (const EPLeaf &leaf : ended->get_active_leaves()) {
+      if (leaf.node && leaf.next && leaf.node->get_id() == ep_node && leaf.next->get_id() == next_node) {
+        break;
+      }
+      position++;
+    }
+    if (position == ended->get_active_leaves().size()) {
+      continue;
+    }
+    ended->activate_leaf(position);
+
+    const BDDNode *next       = ended->get_next_node();
+    TofinoContext *tofino_ctx = ended->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>();
+    const Route *route        = next->get_type() == BDDNodeType::Route ? dynamic_cast<const Route *>(next) : nullptr;
+    const bool forwards       = route && route->get_operation() == RouteOp::Forward;
+    const bool in_the_egress  = tofino_ctx->get_tna().pipeline.get_gress() != Gress::Ingress;
+    if (route && in_the_egress) {
+      continue;
+    }
+    if (route && !forwards) {
+      if (!tofino_ctx->place_forwarding_table_after(TofinoContext::get_control_deps(ended.get(), next))) {
+        return false;
+      }
+      continue;
+    }
+
+    const std::string statement = (forwards ? "forward_" : "recirculate_") + std::to_string(next->get_id());
+    const std::vector<klee::ref<klee::Expr>> written =
+        forwards ? std::vector<klee::ref<klee::Expr>>{route->get_dst_device()} : get_values_copied_into_recirculation_header(ended.get(), next);
+    std::optional<compute_step_t> step = implement_compute_step(
+        ended.get(), next, [&](ComputeStepBuilder &builder) { return place_statements(builder, ended.get(), next, statement, written, nullptr); },
+        nullptr, 0);
+    if (!step || !step->ep->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>()->place_forwarding_table_after({step->action_id})) {
+      return false;
+    }
+    ended = std::move(step->ep);
+  }
+  return true;
+}
+
 std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *ep, const BDDNode *node, const speculations_t &speculations) const {
   struct attempt_t {
     Context ctx;
@@ -1467,13 +1859,17 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
       std::optional<Context> ctx_before_step;
       std::vector<DS_ID> actions_before_step;
       std::unordered_map<std::string, DS_ID> placed_ops_before_step;
-      if (step_has_computed_operands(n)) {
+      const bool pass_nearly_full = holds_structure_in_last_stages(builder.ctx->get_tna().pipeline, 2 * STAGES_ENDING_A_CROSSING);
+      if (step_has_computed_operands(n) || pass_nearly_full || builder.actions.empty()) {
         ctx_before_step        = result.ctx;
         actions_before_step    = builder.actions;
         placed_ops_before_step = builder.placed_ops;
       }
 
-      const std::optional<DS_ID> out = place_compute_node(builder, ep, n, &run_specs);
+      std::optional<DS_ID> out = place_compute_node(builder, ep, n, &run_specs);
+      if (out && !leaves_room_to_end_the_pass(builder.ctx->get_tna().pipeline, *out, STAGES_ENDING_AN_INGRESS_PASS)) {
+        out.reset();
+      }
       if (!out) {
         if (ctx_before_step) {
           result.ctx         = std::move(*ctx_before_step);
@@ -1509,7 +1905,9 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
   bool crossed                    = false;
   std::optional<attempt_t> result = due ? std::nullopt : attempt(false);
 
-  if (!result && !crossed_this_pass(ep, node, speculations) && !(due && data_structure_call_ahead(node))) {
+  const auto crossing_fits = [&]() { return leaves_room_to_cross(speculations.ctx, get_compute_run_actions(ep, node, speculations), ep, node); };
+
+  if (!result && !crossed_this_pass(ep, node, speculations) && !(due && data_structure_call_ahead(node)) && crossing_fits()) {
     // The ingress is used up, but the egress is a second pipeline on the same pass: the same
     // fresh placement context a recirculation would give, without costing a lap.
     result  = attempt(true, /*new_gress=*/true);
@@ -1541,8 +1939,9 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_run(const EP *
   return spec_impl;
 }
 
-std::optional<TofinoModuleFactory::compute_step_t>
-TofinoModuleFactory::implement_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build, std::string *why) const {
+std::optional<TofinoModuleFactory::compute_step_t> TofinoModuleFactory::implement_compute_step(const EP *ep, const BDDNode *node,
+                                                                                               const compute_step_builder_fn_t &build,
+                                                                                               std::string *why, int stages_after) const {
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
   TofinoContext *tofino_ctx  = new_ep->get_mutable_ctx().get_mutable_target_ctx<TofinoContext>();
 
@@ -1560,6 +1959,12 @@ TofinoModuleFactory::implement_compute_step(const EP *ep, const BDDNode *node, c
   if (!out) {
     if (why) {
       *why = builder.why.empty() ? "the step's ops could not be placed" : builder.why;
+    }
+    return {};
+  }
+  if (!leaves_room_to_end_the_pass(tofino_ctx->get_tna().pipeline, *out, stages_after)) {
+    if (why) {
+      *why = "the pass would have no stage left to end in";
     }
     return {};
   }
@@ -1590,7 +1995,7 @@ std::optional<DS_ID> TofinoModuleFactory::place_statements(ComputeStepBuilder &b
 }
 
 std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP *ep, const BDDNode *node, const compute_step_builder_fn_t &build,
-                                                                       const speculations_t &speculations) const {
+                                                                       const speculations_t &speculations, int stages_after) const {
   struct attempt_t {
     Context ctx;
     std::vector<DS_ID> actions;
@@ -1627,6 +2032,9 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
     if (!out) {
       return {};
     }
+    if (!leaves_room_to_end_the_pass(tofino_ctx->get_tna().pipeline, *out, stages_after)) {
+      return {};
+    }
     return attempt_t{std::move(new_ctx), builder.actions, *out};
   };
 
@@ -1634,7 +2042,9 @@ std::optional<spec_impl_t> TofinoModuleFactory::speculate_compute_step(const EP 
   bool crossed                    = false;
   std::optional<attempt_t> result = attempt(false);
 
-  if (!result && !crossed_this_pass(ep, node, speculations)) {
+  const std::vector<DS_ID> run = get_compute_run_actions(ep, node, speculations);
+  const bool crossing_fits     = leaves_room_to_cross(speculations.ctx, run, ep, node);
+  if (!result && !crossed_this_pass(ep, node, speculations) && crossing_fits) {
     // A fresh placement context for free, in the egress, before paying for a lap.
     result  = attempt(true, /*new_gress=*/true);
     crossed = result.has_value();
@@ -1752,6 +2162,66 @@ std::unordered_set<bdd_node_id_t> TofinoModuleFactory::get_ifs_skipped_by_hash(c
   const bdd_node_id_t id = node->get_id();
   const auto same_hash   = [id](const BDDNode *other_arm) { return other_arm->get_node_by_id(id) != nullptr; };
   return TofinoContext::get_ifs_skipped_by_lookup(ep, node, {in}, same_hash, nullptr, from);
+}
+
+namespace {
+
+bool only_reads(klee::ref<klee::Expr> expr) {
+  const klee::Expr::Kind kind = expr->getKind();
+  if (kind == klee::Expr::Constant || kind == klee::Expr::Read) {
+    return true;
+  }
+  if (kind != klee::Expr::Concat && kind != klee::Expr::Extract) {
+    return false;
+  }
+  for (unsigned i = 0; i < expr->getNumKids(); i++) {
+    if (!only_reads(expr->getKid(i))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+klee::ref<klee::Expr> strip_low_bits_selection(klee::ref<klee::Expr> expr) {
+  while (true) {
+    const klee::Expr::Kind kind = expr->getKind();
+    const bool low_bits         = kind == klee::Expr::Extract && llvm::dyn_cast<klee::ExtractExpr>(expr.get())->offset == 0;
+    const bool masked           = kind == klee::Expr::And && (LibCore::is_constant(expr->getKid(0)) || LibCore::is_constant(expr->getKid(1)));
+    if (kind == klee::Expr::ZExt || low_bits) {
+      expr = expr->getKid(0);
+    } else if (masked) {
+      expr = LibCore::is_constant(expr->getKid(0)) ? expr->getKid(1) : expr->getKid(0);
+    } else {
+      return expr;
+    }
+  }
+}
+
+constexpr std::string_view HASH_FUNCTION_NAME_PART = "hash";
+
+bool is_hash_result(const BDDNode *node, const std::string &symbol) {
+  for (const BDDNode *n = node->get_prev(); n; n = n->get_prev()) {
+    if (n->get_type() != BDDNodeType::Call) {
+      continue;
+    }
+    const LibBDD::call_t &call = dynamic_cast<const LibBDD::Call *>(n)->get_call();
+    if (!call.ret.isNull() && LibCore::is_readLSB_of_symbol(call.ret, symbol)) {
+      return call.function_name.find(HASH_FUNCTION_NAME_PART) != std::string::npos;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+bool TofinoModuleFactory::is_hash_input_copied(klee::ref<klee::Expr> in, bool symmetric) { return symmetric || !only_reads(in); }
+
+bool TofinoModuleFactory::is_register_index_copied(const BDDNode *node, klee::ref<klee::Expr> index) {
+  if (LibCore::is_constant(index) || LibCore::is_readLSB(index)) {
+    return false;
+  }
+  std::string symbol;
+  return !LibCore::is_readLSB(strip_low_bits_selection(index), symbol) || !is_hash_result(node, symbol);
 }
 
 std::unordered_set<DS_ID> TofinoModuleFactory::get_hash_deps(const EP *ep, const BDDNode *node, klee::ref<klee::Expr> in) {

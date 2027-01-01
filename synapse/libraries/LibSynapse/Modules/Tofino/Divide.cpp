@@ -74,8 +74,14 @@ std::vector<impl_t> DivideFactory::process_node(const EP *ep, const BDDNode *nod
 
   std::unique_ptr<EP> new_ep = std::make_unique<EP>(*ep);
 
-  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, node->get_id(), reg);
+  TofinoContext *tofino_ctx      = get_mutable_tofino_ctx(new_ep.get());
+  std::unordered_set<DS_ID> deps = TofinoContext::get_stateful_deps(new_ep.get(), node);
+  if (!tofino_ctx->place_inputs(new_ep.get(), node, {{"denominator", data.denominator}}, deps) || !tofino_ctx->can_place(reg, deps)) {
+    delete ep_node;
+    delete reg;
+    return {};
+  }
+  tofino_ctx->place(new_ep.get(), node, node->get_id(), reg, deps);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

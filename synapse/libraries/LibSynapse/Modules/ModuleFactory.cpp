@@ -165,6 +165,10 @@ std::vector<impl_t> ModuleFactory::implement(const EP *ep, const BDDNode *node, 
     if (assert_integrity) {
       internal_decision.result->assert_integrity();
     }
+    if (!can_continue_from(ep, node, internal_decision)) {
+      decline("the target could not carry on from the plan");
+      continue;
+    }
     implementations.push_back(std::move(internal_decision));
   }
 

@@ -49,12 +49,29 @@ class Target:
     name: str
     install_rule: str
     arch: str
+    tna_version: int
+    model_options: tuple[str, ...]
     # Front panel port N is the device port of its first lane, on veths 2(N-1) and 2(N-1)+1.
     ports_file: Path
 
 
-TOFINO1 = Target("tofino1", "install-tofino1", "tf1", TOFINO_TOOLS_DIR / "ports_tof1.json")
-TOFINO2 = Target("tofino2", "install-tofino2", "tf2", TOFINO_TOOLS_DIR / "ports_tof2.json")
+# The 2-pipe Tofino 1 (BFN-T10-032D) of a 32-port switch; the model's default is the 4-pipe part.
+TOFINO1 = Target(
+    name="tofino1",
+    install_rule="install-tofino1",
+    arch="tf1",
+    tna_version=1,
+    model_options=("--", "--sku", "77121_even_02"),
+    ports_file=TOFINO_TOOLS_DIR / "ports_tof1.json",
+)
+TOFINO2 = Target(
+    name="tofino2",
+    install_rule="install-tofino2",
+    arch="tf2",
+    tna_version=2,
+    model_options=(),
+    ports_file=TOFINO_TOOLS_DIR / "ports_tof2.json",
+)
 TARGETS = {target.name: target for target in (TOFINO1, TOFINO2)}
 
 # Front panel ports handed to the controller (--ports). The synthesized
@@ -145,7 +162,8 @@ def tail(path: Path, lines: int = 30) -> str:
 def _is_zombie(pid: int) -> bool:
     """A process that has exited but was never reaped. It holds no port and no memory, yet it keeps
     its name, so pgrep still reports it: taken for a live model it makes `running_model` answer "?"
-    forever and every start time out, and no signal can clear it (only its parent reaping it can)."""
+    forever and every start time out, and no signal can clear it (only its parent reaping it can).
+    """
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
     except OSError:
@@ -187,7 +205,8 @@ def running_controller() -> Optional[str]:
 
 
 def running_switchd() -> Optional[str]:
-    """Name of the P4 program a running bf_switchd (started for a controller script) serves, if any."""
+    """Name of the P4 program a running bf_switchd (started for a controller script) serves, if
+    any."""
     for _, cmd in _pgrep(r"\bbf_switchd\b"):
         m = re.search(r"--conf-file\s+\S*/([^/\s]+)\.conf", cmd)
         return m.group(1) if m else "?"
@@ -211,7 +230,8 @@ def invoking_user() -> dict:
 
 
 def build(p4: Path, controller: Path, target: Target = TOFINO2) -> None:
-    """Compile+install the P4 program and, for a .cpp controller, build it (make skips what is up to date)."""
+    """Compile+install the P4 program and, for a .cpp controller, build it (make skips what is up
+    to date)."""
     env = sde_env()
     logfile = build_log_file(p4.stem)
 
@@ -240,7 +260,9 @@ def build(p4: Path, controller: Path, target: Target = TOFINO2) -> None:
                 **invoking_user(),
             )
             if proc.returncode != 0:
-                raise TestbedError(f"make {rule} failed for {source.name}; see {logfile}\n{tail(logfile)}")
+                raise TestbedError(
+                    f"make {rule} failed for {source.name}; see {logfile}\n{tail(logfile)}"
+                )
 
 
 def _wait_for(predicate, timeout_sec: float, what: str, failed=lambda: False) -> None:
@@ -262,13 +284,16 @@ def start_model(nf: str, target: Target = TOFINO2) -> None:
     log(f"starting tofino-model for {nf} (logs: {logdir})")
     with open(stdout, "w") as out:
         proc = subprocess.Popen(
-            [
-                f"{env['SDE']}/run_tofino_model.sh",
-                "-p", nf,
-                "--arch", target.arch,
-                "-f", str(target.ports_file),
-                "--log-dir", str(logdir),
-            ],
+            _build_command_arguments(
+                "{sde}/run_tofino_model.sh -p {nf} --arch {arch} -f {ports_file}"
+                " --log-dir {logdir} {model_options}",
+                sde=env["SDE"],
+                nf=nf,
+                arch=target.arch,
+                ports_file=target.ports_file,
+                logdir=logdir,
+                model_options=target.model_options,
+            ),
             cwd=logdir,
             env=env,
             stdout=out,
@@ -280,11 +305,18 @@ def start_model(nf: str, target: Target = TOFINO2) -> None:
     def ready() -> bool:
         return running_model() == nf and f"Loaded {target.ports_file}" in tail(stdout, 200)
 
-    _wait_for(ready, MODEL_READY_TIMEOUT_SEC, "tofino-model start", failed=lambda: proc.poll() is not None)
+    _wait_for(
+        predicate=ready,
+        timeout_sec=MODEL_READY_TIMEOUT_SEC,
+        what="tofino-model start",
+        failed=lambda: proc.poll() is not None,
+    )
     log("tofino-model is up")
 
 
-def start_controller(controller: Path, nf: str, controller_args: tuple[str, ...] = ()) -> None:
+def start_controller(
+    controller: Path, nf: str, controller_args: tuple[str, ...] = (), target: Target = TOFINO2
+) -> None:
     env = sde_env()
     binary = controller_binary(controller)
     if not binary.is_file():
@@ -295,7 +327,13 @@ def start_controller(controller: Path, nf: str, controller_args: tuple[str, ...]
 
     with open(logfile, "w") as out:
         proc = subprocess.Popen(
-            [str(binary), "--ports", *[str(p) for p in FRONT_PANEL_PORTS], "--model", *controller_args],
+            _build_command_arguments(
+                "{binary} --ports {ports} --model --tna {tna_version} {controller_args}",
+                binary=binary,
+                ports=FRONT_PANEL_PORTS,
+                tna_version=target.tna_version,
+                controller_args=controller_args,
+            ),
             cwd=nf_log_dir(nf),
             env=env,
             stdout=out,
@@ -308,10 +346,26 @@ def start_controller(controller: Path, nf: str, controller_args: tuple[str, ...]
         return CONTROLLER_READY_MSG in tail(logfile, 50)
 
     try:
-        _wait_for(ready, CONTROLLER_READY_TIMEOUT_SEC, "controller start", failed=lambda: proc.poll() is not None)
+        _wait_for(
+            predicate=ready,
+            timeout_sec=CONTROLLER_READY_TIMEOUT_SEC,
+            what="controller start",
+            failed=lambda: proc.poll() is not None,
+        )
     except TestbedError as e:
         raise TestbedError(f"{e}\n--- {logfile} ---\n{tail(logfile)}")
     log("controller is running")
+
+
+def _build_command_arguments(command: str, /, **values) -> list[str]:
+    arguments = []
+    for word in command.split():
+        value = values.get(word[1:-1]) if word.startswith("{") and word.endswith("}") else None
+        if isinstance(value, (list, tuple)):
+            arguments.extend(str(item) for item in value)
+        else:
+            arguments.append(word.format(**values))
+    return arguments
 
 
 # bf_switchd's stdin is bfshell's; it must stay open or switchd exits, so the pipe lives here.
@@ -340,7 +394,12 @@ def start_switchd(nf: str, target: Target = TOFINO2) -> None:
         return "bf_switchd: server started" in tail(logfile, 200)
 
     try:
-        _wait_for(ready, CONTROLLER_READY_TIMEOUT_SEC, "bf_switchd start", failed=lambda: proc.poll() is not None)
+        _wait_for(
+            predicate=ready,
+            timeout_sec=CONTROLLER_READY_TIMEOUT_SEC,
+            what="bf_switchd start",
+            failed=lambda: proc.poll() is not None,
+        )
     except TestbedError as e:
         raise TestbedError(f"{e}\n--- {logfile} ---\n{tail(logfile)}")
     log("bf_switchd is up")
@@ -360,7 +419,9 @@ def run_controller_script(script: Path, nf: str) -> None:
     attempts = 6
     for attempt in range(1, attempts + 1):
         with open(logfile, "a") as out:
-            proc = subprocess.run([str(script)], cwd=script.parent, env=env, stdout=out, stderr=STDOUT)
+            proc = subprocess.run(
+                [str(script)], cwd=script.parent, env=env, stdout=out, stderr=STDOUT
+            )
         if proc.returncode == 0:
             log("controller done")
             return
@@ -382,7 +443,9 @@ def _kill(find: Callable[[], list[tuple[int, str]]], what: str) -> None:
     left = find()
     if left:
         log(f"{what} did not exit, killing")
-        subprocess.run(["kill", "-KILL", *[str(pid) for pid, _ in left]], stdout=PIPE, stderr=STDOUT)
+        subprocess.run(
+            ["kill", "-KILL", *[str(pid) for pid, _ in left]], stdout=PIPE, stderr=STDOUT
+        )
         time.sleep(0.5)
 
 
@@ -397,7 +460,11 @@ def down() -> None:
     _kill(lambda: _pgrep(r"run_tofino_model\.sh"), "run_tofino_model.sh")
     # A killed model lingers a few seconds in D/Z state with its command line already gone, so
     # pgrep misses it while it still holds its port; a model started into that port hangs.
-    _wait_for(lambda: not (_listening_ports() & set(TESTBED_PORTS)), STOP_TIMEOUT_SEC, "testbed ports to free")
+    _wait_for(
+        predicate=lambda: not (_listening_ports() & set(TESTBED_PORTS)),
+        timeout_sec=STOP_TIMEOUT_SEC,
+        what="testbed ports to free",
+    )
 
 
 # The model's DRU link with bf_switchd (8001/8002) and the controller's RPC port (9090).
@@ -414,7 +481,13 @@ def _listening_ports() -> set[int]:
     return ports
 
 
-def up(p4: Path, controller: Path, do_build: bool = True, controller_args: tuple[str, ...] = (), target: Target = TOFINO2) -> None:
+def up(
+    p4: Path,
+    controller: Path,
+    do_build: bool = True,
+    controller_args: tuple[str, ...] = (),
+    target: Target = TOFINO2,
+) -> None:
     """`controller_args` go on the controller's command line (a test's own settings, like
     --test-token-bucket-bytes-per-sec); a controller script gets none."""
     require_root()
@@ -431,7 +504,7 @@ def up(p4: Path, controller: Path, do_build: bool = True, controller_args: tuple
             start_switchd(nf, target)
             run_controller_script(controller, nf)
         else:
-            start_controller(controller, nf, controller_args)
+            start_controller(controller, nf, controller_args, target)
     except TestbedError:
         down()
         raise
@@ -456,8 +529,10 @@ def assert_up(p4: Path, controller: Path) -> None:
         side, expected = running_controller(), controller.stem
     if side != expected or model != nf:
         raise TestbedError(
-            f"testbed is not up for {nf} (model: {model}, {'bf_switchd' if controller_is_script(controller) else 'controller'}: {side}); "
-            f"run `sudo -E {TESTS_DIR / 'testbed.py'} up --p4 {p4} --controller {controller}` or pass --up"
+            f"testbed is not up for {nf} (model: {model},"
+            f" {'bf_switchd' if controller_is_script(controller) else 'controller'}: {side}); "
+            f"run `sudo -E {TESTS_DIR / 'testbed.py'} up --p4 {p4} --controller {controller}`"
+            " or pass --up"
         )
 
 
@@ -466,8 +541,19 @@ def main() -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_up = sub.add_parser("up", help="build (unless --no-build), then start model + controller")
-    p_up.add_argument("--p4", type=Path, required=True, help="P4 program to compile and install; its stem names the program")
-    p_up.add_argument("--controller", type=Path, required=True, help=".cpp: a program that starts bf_switchd itself; .py: a script run against a bf_switchd started here")
+    p_up.add_argument(
+        "--p4",
+        type=Path,
+        required=True,
+        help="P4 program to compile and install; its stem names the program",
+    )
+    p_up.add_argument(
+        "--controller",
+        type=Path,
+        required=True,
+        help=".cpp: a program that starts bf_switchd itself;"
+        " .py: a script run against a bf_switchd started here",
+    )
     p_up.add_argument("--no-build", action="store_true")
     p_up.add_argument("--target", choices=TARGETS, default=TOFINO2.name)
 
@@ -483,7 +569,12 @@ def main() -> int:
 
     try:
         if args.cmd == "up":
-            up(args.p4.resolve(), args.controller.resolve(), do_build=not args.no_build, target=TARGETS[args.target])
+            up(
+                p4=args.p4.resolve(),
+                controller=args.controller.resolve(),
+                do_build=not args.no_build,
+                target=TARGETS[args.target],
+            )
         elif args.cmd == "build":
             build(args.p4.resolve(), args.controller.resolve(), TARGETS[args.target])
         elif args.cmd == "down":

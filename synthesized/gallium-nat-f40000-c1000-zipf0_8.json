@@ -1,13 +1,13 @@
 {
   "bdd": "nat.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 204,
+    "num_execution_plans_generated": 198,
     "num_phase1_speculations": 0,
     "num_phase2_speculations": 0,
     "num_speculated_modules": 0,
-    "time_per_instantiation_us": 4608,
+    "time_per_instantiation_us": 3097,
     "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 940228,
+    "total_time_spent_generating_execution_plans_us": 613226,
     "total_time_spent_speculating_us": 0
   },
   "heuristic": {
@@ -370,7 +370,7 @@
         "node_id": 172
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 184
       },
       {
@@ -390,7 +390,7 @@
         "node_id": 173
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 185
       },
       {
@@ -410,11 +410,11 @@
         "node_id": 174
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 186
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 150
       },
       {
@@ -430,7 +430,7 @@
         "node_id": 187
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 151
       },
       {
@@ -446,7 +446,7 @@
         "node_id": 188
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 152
       },
       {
@@ -467,13 +467,14 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 2.9923076923076923,
-    "elapsed_time_seconds": 1,
+    "branching_factor": 2.9,
+    "elapsed_time_seconds": 0,
     "finished_eps": 1,
     "log10_design_space": 25,
-    "ss_size": 204,
+    "ss_size": 198,
     "steps": 67,
-    "unfinished_eps": 137
+    "tput_speculation_mispredictions": 0,
+    "unfinished_eps": 131
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

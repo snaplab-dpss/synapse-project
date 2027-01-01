@@ -3,16 +3,15 @@
 import hashlib
 import json
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-CURRENT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(CURRENT_DIR.parent / "paper"))
-
-from util.nfs import NF_LABELS, NF_ORDER
-from util.tofino_resource_parser import parse_tofino_resource_utilization, parse_tofino_resources_file
+from paper.util.nfs import NF_LABELS, NF_ORDER
+from paper.util.tofino_resource_parser import (
+    parse_tofino_resource_utilization,
+    parse_tofino_resources_file,
+)
 
 UTILIZATION_DIGITS = 6
 
@@ -28,7 +27,10 @@ FILES = {
 }
 
 GALLIUM_PREFIX = "gallium-"
-WORKLOAD = re.compile(r"^(?P<nf>.+?)-f(?P<flows>\d+)-c(?P<churn>\d+)-(?:unif|zipf(?P<skew>\d+(?:_\d+)?))(?:-h(?P<heuristic>.+))?$")
+WORKLOAD = re.compile(
+    r"^(?P<nf>.+?)-f(?P<flows>\d+)-c(?P<churn>\d+)"
+    r"-(?:unif|zipf(?P<skew>\d+(?:_\d+)?))(?:-h(?P<heuristic>.+))?$"
+)
 
 NF_NAMES = {
     "fw": "Firewall",
@@ -70,6 +72,7 @@ class Solution:
     search_steps: int
     search_seconds: float
     backtracks: int
+    tput_speculation_mispredictions: int
     speculations: int
     components_speculated: int
     recursive_speculations: int
@@ -85,7 +88,9 @@ def renumber_ids(text: str) -> str:
     """Synapse ends names with the internal IDs of its search (`read_1310`, `hash_1_2224_poly`), which change from run
     to run: numbering them in order of first appearance leaves what the program does."""
     ids: dict[str, str] = {}
-    return re.sub(r"(?<=_)(\d+)(?=_|\b)", lambda match: ids.setdefault(match[1], f"ID{len(ids)}"), text)
+    return re.sub(
+        r"(?<=_)(\d+)(?=_|\b)", lambda match: ids.setdefault(match[1], f"ID{len(ids)}"), text
+    )
 
 
 def get_program_id(p4_file: Path, name: str) -> str:
@@ -95,7 +100,10 @@ def get_program_id(p4_file: Path, name: str) -> str:
 
 def get_resources(path: Path) -> dict[str, Optional[float]]:
     resources = parse_tofino_resources_file(path) if path.exists() else None
-    return {name: getattr(resources, name) if resources else None for name in ("stages", "sram", "vliw", "all_resources")}
+    return {
+        name: getattr(resources, name) if resources else None
+        for name in ("stages", "sram", "vliw", "all_resources")
+    }
 
 
 def parse_solution(directory: Path, name: str) -> Solution:
@@ -106,7 +114,11 @@ def parse_solution(directory: Path, name: str) -> Solution:
     is_gallium = name.startswith(GALLIUM_PREFIX)
     workload = WORKLOAD.match(name.removeprefix(GALLIUM_PREFIX))
     nf = workload["nf"] if workload else name.removeprefix(GALLIUM_PREFIX)
-    recirculations = re.search(r"^\s*Recirculations:\s*(\d+)", paths["report"].read_text(), re.M) if "report" in files else None
+    recirculations = (
+        re.search(r"^\s*Recirculations:\s*(\d+)", paths["report"].read_text(), re.M)
+        if "report" in files
+        else None
+    )
 
     return Solution(
         name=name,
@@ -128,20 +140,26 @@ def parse_solution(directory: Path, name: str) -> Solution:
         search_steps=report["search_meta"]["steps"],
         search_seconds=report["search_meta"]["elapsed_time_seconds"],
         backtracks=report["search_meta"]["backtracks"],
+        tput_speculation_mispredictions=report["search_meta"]["tput_speculation_mispredictions"],
         speculations=report["global_stats"]["num_phase1_speculations"],
         components_speculated=report["global_stats"]["num_speculated_modules"],
         recursive_speculations=report["global_stats"]["num_phase2_speculations"],
         plans_built=report["global_stats"]["num_execution_plans_generated"],
         speculation_us=report["global_stats"]["time_per_speculation_us"],
         commit_us=report["global_stats"]["time_per_instantiation_us"],
-        data_structures=sorted({i["implementation"].split("::")[-1] for i in report["implementations"]}),
+        data_structures=sorted(
+            {i["implementation"].split("::")[-1] for i in report["implementations"]}
+        ),
         utilization=get_utilization(paths["resources"]) if "resources" in files else None,
         files=files,
     )
 
 
 def get_utilization(path: Path) -> dict[str, float]:
-    return {name: round(share, UTILIZATION_DIGITS) for name, share in parse_tofino_resource_utilization(path).items()}
+    return {
+        name: round(share, UTILIZATION_DIGITS)
+        for name, share in parse_tofino_resource_utilization(path).items()
+    }
 
 
 class SolutionsDirectory:
@@ -169,5 +187,15 @@ class SolutionsDirectory:
                 errors[name] = f"{type(error).__name__}: {error}"
 
         nf_position = {nf: position for position, nf in enumerate(NF_ORDER)}
-        solutions.sort(key=lambda s: (nf_position.get(s.nf, len(nf_position)), s.nf, s.system, s.heuristic or "", s.flows or 0, s.churn_fpm or 0, s.skew or 0))
+        solutions.sort(
+            key=lambda s: (
+                nf_position.get(s.nf, len(nf_position)),
+                s.nf,
+                s.system,
+                s.heuristic or "",
+                s.flows or 0,
+                s.churn_fpm or 0,
+                s.skew or 0,
+            )
+        )
         return solutions, errors

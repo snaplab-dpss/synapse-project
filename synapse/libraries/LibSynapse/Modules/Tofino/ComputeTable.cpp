@@ -53,16 +53,19 @@ std::unique_ptr<EP> build_compute_table_ep(const EP *ep, const BDDNode *node, Co
 
   // Calls of the same function on mutually exclusive paths share one table (a stage holds 16
   // tables over all its paths). A path applies a table at most once, so a call takes the first
-  // copy its path does not apply yet and that can be placed after its inputs.
+  // copy its path does not apply yet and that can be placed after its inputs. Without long
+  // branches a table applied from several places must lead to the same next table from each,
+  // so every call has its own.
   const std::string shared       = contents_id(module, in, match, entries);
   const TofinoContext *ctx       = ep->get_ctx().get_target_ctx<TofinoContext>();
   const DataStructures &existing = ctx->get_data_structures();
+  const bool long_branches       = ctx->get_tna().tna_config.properties.long_branches;
   Table *table                   = nullptr;
   for (size_t copy = 0; !table; copy++) {
     const DS_ID id = shared + "_" + std::to_string(copy);
     if (!existing.has(id)) {
       table = new Table(id, capacity, {in->getWidth()}, {module->get_out()->getWidth()}, TimeAware::No, match, entries);
-    } else if (!applied_on_path(ep, id) && ctx->can_place(ep, node, existing.get_ds_from_id(id))) {
+    } else if (long_branches && !applied_on_path(ep, id) && ctx->can_place(ep, node, existing.get_ds_from_id(id))) {
       table = dynamic_cast<Table *>(existing.get_data_per_id().at(id));
     }
   }
@@ -77,7 +80,12 @@ std::unique_ptr<EP> build_compute_table_ep(const EP *ep, const BDDNode *node, Co
     // The copied context holds its own copy of the table.
     table = dynamic_cast<Table *>(tofino_ctx->get_data_structures().get_data_per_id().at(table->id));
   }
-  tofino_ctx->place(new_ep.get(), node, node->get_id(), table);
+  std::unordered_set<DS_ID> deps = TofinoContext::get_stateful_deps(new_ep.get(), node);
+  if (!tofino_ctx->place_inputs(new_ep.get(), node, {{"key", in}}, deps) || !tofino_ctx->can_place(table, deps)) {
+    delete ep_node;
+    return nullptr;
+  }
+  tofino_ctx->place(new_ep.get(), node, node->get_id(), table, deps);
   if (reused) {
     tofino_ctx->share(node->get_id(), table->id);
   }

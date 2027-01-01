@@ -81,6 +81,12 @@ inline std::string placement_status_to_string(const PlacementStatus &status) {
 // TofinoContext), so that a condition on the device is a stage after it (get_control_deps).
 inline const DS_ID INGRESS_PORT_TO_NF_DEV_TABLE = "ingress_port_to_nf_dev";
 
+inline const DS_ID FORWARDING_TABLE = "forwarding_tbl";
+
+inline const DS_ID DROP_STATE_HEADERS_STEP = "leave";
+
+inline constexpr bits_t FLAG_BITS = 8;
+
 // Which half of the chip a placement belongs to. Memory is shared between them -- one physical
 // stage's SRAM, TCAM and logical IDs serve both -- but depth is not: the ingress runs to
 // completion before the egress starts.
@@ -121,7 +127,8 @@ struct PlacementRequest {
   // and logical IDs serve both gresses, so summing them there is right -- but *depth* is not
   // shared: the ingress runs to completion before the egress starts, so an egress table need not
   // sit after the ingress tables it reads from.
-  Gress gress = Gress::Ingress;
+  Gress gress                                                          = Gress::Ingress;
+  std::shared_ptr<const std::unordered_set<DS_ID>> primitives_to_place = nullptr;
 };
 
 struct PlacementResult {
@@ -179,6 +186,7 @@ struct Pipeline {
   int get_soonest_stage_satisfying_all_dependencies(const std::unordered_set<DS_ID> &deps) const;
 
   int get_placed_stage(DS_ID ds_id) const;
+  int get_last_placed_stage(DS_ID ds_id) const;
   // The gress that requested `ds_id`'s placement, if any did.
   std::optional<Gress> get_placed_gress(DS_ID ds_id) const {
     for (const PlacementRequest &request : *placement_requests) {
@@ -190,6 +198,7 @@ struct Pipeline {
   }
   bool already_requested(DS_ID ds_id) const;
   bool already_placed(DS_ID ds_id) const;
+  bool is_placed_in_other_gress(const DS *ds) const;
 
   void place(const DS *ds, const std::unordered_set<DS_ID> &deps);
   // A placed compute action another path now reaches later than it sits: its dependencies grow

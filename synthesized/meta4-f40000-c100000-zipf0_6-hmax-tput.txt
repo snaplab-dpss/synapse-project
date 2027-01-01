@@ -12,15 +12,16 @@ Args:
     x86 (33 modules)
   No reorder:         0
   Not greedy:         0
+  Spec. correction:   10
 
 Winner:
-  Score: <0,2'250'000'000,114,-11,-26'036'480,0>
+  Score: <0,2'250'000'000,114,-15,-26'046'776,0>
   Tput: 1.58 Tbps (2.25 Gpps)
   Spec: 1.58 Tbps (2.25 Gpps)
   Recirculations: 0
   BDD Progress: 114 / 121
-  Stages: 11
-  Memory Usage: 26036480 bits
+  Stages: 15
+  Memory Usage: 26046776 bits
 
 Stateful Implementations:
   1240306024448: Tofino::LPM
@@ -34,9 +35,10 @@ Stateful Implementations:
   1247687991296: Tofino::FCFSCachedTable
 
 Search Metadata:
-  Elapsed time:       121 seconds
+  Elapsed time:       114 seconds
   Steps:              114
   Backtracks:         0
+  Tput mispred.:      0
   Search space size:  367
   Unfinished EPs:     253
   Finished EPs:       1
@@ -173,9 +175,9 @@ Search Metadata:
     Node 62: 3
 
 Global Stats:
-  Num phase 1 speculations: 73'729 (100%)
-  Num phase 2 speculations: 888 (1.20441%)
-  Num speculated modules:   1'040'339
+  Num phase 1 speculations: 72'620 (100%)
+  Num phase 2 speculations: 879 (1.21041%)
+  Num speculated modules:   1'030'380
   Num EPs generated:        367
 
 Switch placement:
@@ -216,17 +218,28 @@ Objs: [compute_forward_84,lpm_1240306024448]
 -------------------------------------
 -------------------------------------
 Stage 3
-SRAM: 24'576/1'310'720 B (1.875%)
+SRAM: 0/1'310'720 B (0%)
 TCAM: 0/67'584 B (0%)
-MapRAM: 24'576/786'432 B (3.125%)
-Logical IDs: 5/16
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
 Hash Dist Units: 0/6
-Stateful ALUs: 1/4
-Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_109,compute_forward_117,compute_forward_122,vector_register_1246614245376_0]
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_117,compute_forward_122,input_88_index]
 -------------------------------------
 -------------------------------------
 Stage 4
+SRAM: 24'576/1'310'720 B (1.875%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 24'576/786'432 B (3.125%)
+Logical IDs: 2/16
+Hash Dist Units: 0/6
+Stateful ALUs: 1/4
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [vector_register_1246614245376_0]
+-------------------------------------
+-------------------------------------
+Stage 5
 SRAM: 1'310'720/1'310'720 B (100%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -237,7 +250,7 @@ Exact Match Crossbar: 24/128 B (18.75%)
 Objs: [fcfs_ct_1247687991296_table_136,fcfs_ct_1247687991296_table_50,fcfs_ct_1247687991296_table_89]
 -------------------------------------
 -------------------------------------
-Stage 5
+Stage 6
 SRAM: 436'912/1'310'720 B (33.3337%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 0/786'432 B (0%)
@@ -248,18 +261,29 @@ Exact Match Crossbar: 8/128 B (6.25%)
 Objs: [fcfs_ct_1247687991296_table_89]
 -------------------------------------
 -------------------------------------
-Stage 6
+Stage 7
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 3/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 24/128 B (18.75%)
+Objs: [fcfs_ct_1247687991296_hash_136,fcfs_ct_1247687991296_hash_50,fcfs_ct_1247687991296_hash_89]
+-------------------------------------
+-------------------------------------
+Stage 8
 SRAM: 278'528/1'310'720 B (21.25%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 278'528/786'432 B (35.4167%)
-Logical IDs: 5/16
+Logical IDs: 2/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 28/128 B (21.875%)
-Objs: [fcfs_ct_1247687991296_hash_136,fcfs_ct_1247687991296_hash_50,fcfs_ct_1247687991296_hash_89,fcfs_ct_1247687991296_reg_liveness]
+Exact Match Crossbar: 4/128 B (3.125%)
+Objs: [fcfs_ct_1247687991296_reg_liveness]
 -------------------------------------
 -------------------------------------
-Stage 7
+Stage 9
 SRAM: 32'832/1'310'720 B (2.50488%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 32'832/786'432 B (4.1748%)
@@ -270,7 +294,7 @@ Exact Match Crossbar: 2/128 B (1.5625%)
 Objs: [fcfs_ct_1247687991296_reg_key_0,fcfs_ct_1247687991296_reg_key_1]
 -------------------------------------
 -------------------------------------
-Stage 8
+Stage 10
 SRAM: 16'416/1'310'720 B (1.25244%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 16'416/786'432 B (2.0874%)
@@ -281,18 +305,40 @@ Exact Match Crossbar: 1/128 B (0.78125%)
 Objs: [fcfs_ct_1247687991296_reg_punt_gate]
 -------------------------------------
 -------------------------------------
-Stage 9
-SRAM: 278'528/1'310'720 B (21.25%)
+Stage 11
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 9/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [compute_forward_109,compute_forward_140,compute_forward_150,compute_forward_55,compute_forward_66,input_104_index,input_112_index,input_142_index,input_57_index]
+-------------------------------------
+-------------------------------------
+Stage 12
+SRAM: 279'815/1'310'720 B (21.3482%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 278'528/786'432 B (35.4167%)
-Logical IDs: 8/16
+Logical IDs: 5/16
 Hash Dist Units: 0/6
 Stateful ALUs: 1/4
-Exact Match Crossbar: 4/128 B (3.125%)
-Objs: [compute_forward_140,compute_forward_150,compute_forward_55,compute_forward_66,vector_register_1248761737216_0]
+Exact Match Crossbar: 11/128 B (8.59375%)
+Objs: [forwarding_tbl,vector_register_1248761737216_0]
 -------------------------------------
 -------------------------------------
-Stage 10
+Stage 13
+SRAM: 0/1'310'720 B (0%)
+TCAM: 0/67'584 B (0%)
+MapRAM: 0/786'432 B (0%)
+Logical IDs: 4/16
+Hash Dist Units: 0/6
+Stateful ALUs: 0/4
+Exact Match Crossbar: 0/128 B (0%)
+Objs: [input_145_index,input_147_index,input_60_index,input_62_index]
+-------------------------------------
+-------------------------------------
+Stage 14
 SRAM: 49'152/1'310'720 B (3.75%)
 TCAM: 0/67'584 B (0%)
 MapRAM: 49'152/786'432 B (6.25%)

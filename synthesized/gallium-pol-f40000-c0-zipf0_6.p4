@@ -285,21 +285,28 @@ control Ingress(
     ig_dprsr_md.drop_ctl = 1;
   }
   
-  action fwd(bit<16> port) {
+  action set_egress_port(bit<16> port) {
     ig_tm_md.ucast_egress_port = port[8:0];
+  }
+
+  action fwd(bit<16> port) {
+
+    set_egress_port(port);
   }
 
   action fwd_to_cpu() {
     hdr.cuckoo.setInvalid();
     meta.leaving = 2;
-    fwd(CPU_PCIE_PORT);
+
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action fwd_nf_dev(bit<16> port) {
     hdr.cpu.setInvalid();
     hdr.cuckoo.setInvalid();
     meta.leaving = 1;
-    fwd(port);
+
+    set_egress_port(port);
   }
 
   action set_ingress_dev(bit<32> nf_dev) {
@@ -382,7 +389,7 @@ control Ingress(
     hdr.cpu.code_path = code_path;
     hdr.cpu.ingress_dev = meta.dev[15:0];
     hdr.cpu.ingress_port = meta.ingress_port;
-    fwd(CPU_PCIE_PORT);
+    set_egress_port(CPU_PCIE_PORT);
   }
 
   action build_recirc_hdr(bit<16> code_path) {
@@ -414,15 +421,15 @@ control Ingress(
   }
   Register<bit<16>,_>(32, 0) vector_register_1251982962688_0;
 
-  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1251982962688_0) vector_register_1251982962688_0_read_411 = {
+  RegisterAction<bit<16>, bit<32>, bit<16>>(vector_register_1251982962688_0) vector_register_1251982962688_0_read_579 = {
     void apply(inout bit<16> value, out bit<16> out_value) {
       out_value = value;
     }
   };
 
 
-  action regexec_vector_register_1251982962688_0_read_411() {
-    meta.vector_reg_value1 = vector_register_1251982962688_0_read_411.execute(meta.dev);
+  action regexec_vector_register_1251982962688_0_read_579() {
+    meta.vector_reg_value1 = vector_register_1251982962688_0_read_579.execute(meta.dev);
   }
 
   apply {
@@ -463,14 +470,14 @@ control Ingress(
                 // EP node  151:VectorRegisterLookup
                 // BDD node 137:vector_borrow
                 regexec_vector_register_1247687987200_0_read_151();
-                // EP node  211:Ignore
+                // EP node  299:Ignore
                 // BDD node 138:vector_return
-                // EP node  275:If
+                // EP node  363:If
                 // BDD node 139:if
                 if ((32w0x00000000) == (meta.vector_reg_value0)){
-                  // EP node  276:Then
+                  // EP node  364:Then
                   // BDD node 139:if
-                  // EP node  363:SendToController
+                  // EP node  531:SendToController
                   // BDD node 140:tb_is_tracing
                   fwd_op = fwd_op_t.FORWARD_TO_CPU;
                   build_cpu_hdr(0);
@@ -478,15 +485,15 @@ control Ingress(
                   hdr.cpu.vector_reg_value0 = meta.vector_reg_value0;
                   hdr.cpu.dev = meta.dev;
                 } else {
-                  // EP node  277:Else
+                  // EP node  365:Else
                   // BDD node 139:if
-                  // EP node  411:VectorRegisterLookup
+                  // EP node  579:VectorRegisterLookup
                   // BDD node 175:vector_borrow
                   meta.to_egress = 1;
-                  regexec_vector_register_1251982962688_0_read_411();
-                  // EP node  517:Ignore
+                  regexec_vector_register_1251982962688_0_read_579();
+                  // EP node  877:Ignore
                   // BDD node 176:vector_return
-                  // EP node  625:SendToEgress
+                  // EP node  985:SendToEgress
                   // BDD node 177:packet_return_chunk
                   hdr.recirc.setValid();
                   hdr.egress_state.setValid();
@@ -500,14 +507,14 @@ control Ingress(
             } else {
               // EP node  60:Else
               // BDD node 135:if
-              // EP node  1437:ParserReject
+              // EP node  1887:ParserReject
               // BDD node 185:DROP
             }
           }
         } else {
           // EP node  15:Else
           // BDD node 133:if
-          // EP node  1271:ParserReject
+          // EP node  1721:ParserReject
           // BDD node 187:DROP
         }
       }
@@ -612,19 +619,19 @@ control Egress(
 
   apply {
     if (hdr.egress_state.code_path == 0) {
-      // EP node  896:If
+      // EP node  1256:If
       // BDD node 180:if
       if ((hdr.egress_state.e32_0[15:0]) != (hdr.egress_state.e16_0)){
-        // EP node  897:Then
+        // EP node  1257:Then
         // BDD node 180:if
-        // EP node  958:Forward
+        // EP node  1318:Forward
         // BDD node 181:FORWARD
         hdr.recirc.setInvalid();
         hdr.egress_state.setInvalid();
       } else {
-        // EP node  898:Else
+        // EP node  1258:Else
         // BDD node 180:if
-        // EP node  1207:Drop
+        // EP node  1657:Drop
         // BDD node 182:DROP
         ig_intr_dprs_md.drop_ctl = 1;
       }

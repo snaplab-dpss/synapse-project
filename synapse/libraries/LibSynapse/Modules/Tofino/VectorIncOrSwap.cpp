@@ -13,6 +13,8 @@ using LibCore::solver_toolbox;
 
 namespace {
 
+constexpr int INC_OR_SWAP_REGISTER_ACTION_OUTPUTS = 3;
+
 struct inc_or_swap_data_t {
   addr_t obj;
   u32 capacity;
@@ -91,7 +93,9 @@ inc_or_swap_data_t get_data(const Context &ctx, const Call *call_node) {
 // The cell is one pair register: both halves the same width, each a SALU word.
 bool fits_pair_register(const EP *ep, const inc_or_swap_data_t &data) {
   const tna_properties_t &properties = ep->get_ctx().get_target_ctx<TofinoContext>()->get_tna().tna_config.properties;
-  return data.key_size == data.value_size && data.key_size <= properties.max_salu_size && data.pair_in->getWidth() == data.key_size + data.value_size;
+  return data.key_size == data.value_size && data.key_size <= properties.max_salu_size &&
+         data.pair_in->getWidth() == data.key_size + data.value_size &&
+         TofinoModuleFactory::fits_register_action_outputs(ep->get_ctx(), INC_OR_SWAP_REGISTER_ACTION_OUTPUTS);
 }
 
 VectorRegister *get_pair_vector_register(const EP *ep, addr_t obj) {

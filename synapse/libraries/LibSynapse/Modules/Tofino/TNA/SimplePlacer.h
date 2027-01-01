@@ -16,6 +16,8 @@ PlacementResult find_placements(const Pipeline &pipeline, const DS *ds, const st
 // composite with primitives placed since, a shared action another path reached later), and
 // whatever depends on it follows it down.
 PlacementResult replay_requests(const Pipeline &pipeline, const std::vector<PlacementRequest> &requests);
+std::vector<PlacementRequest> merge_requests_of(const DS_ID &ds, const std::vector<PlacementRequest> &requests,
+                                                const std::unordered_set<DS_ID> &extra_deps = {});
 
 PlacementResult find_placements_table(const Pipeline &pipeline, const Table *table, const std::unordered_set<DS_ID> &deps);
 PlacementResult find_placements_reg(const Pipeline &pipeline, const Register *reg, const std::unordered_set<DS_ID> &deps);

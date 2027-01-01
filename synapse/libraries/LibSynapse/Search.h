@@ -19,6 +19,7 @@ struct search_meta_t {
   time_t elapsed_time;
   u64 steps;
   u64 backtracks;
+  u64 tput_speculation_mispredictions;
   std::unordered_map<bdd_node_id_t, int> visits_per_node;
   std::unordered_map<bdd_node_id_t, double> avg_children_per_node;
   u64 avg_bdd_size;
@@ -28,8 +29,8 @@ struct search_meta_t {
   int finished_eps;
 
   search_meta_t()
-      : ss_size(0), elapsed_time(0), steps(0), backtracks(0), avg_bdd_size(0), branching_factor(0), log10_design_space(0), unfinished_eps(0),
-        finished_eps(0) {}
+      : ss_size(0), elapsed_time(0), steps(0), backtracks(0), tput_speculation_mispredictions(0), avg_bdd_size(0), branching_factor(0),
+        log10_design_space(0), unfinished_eps(0), finished_eps(0) {}
 
   search_meta_t(const search_meta_t &other) = default;
   search_meta_t(search_meta_t &&other)      = default;
@@ -46,21 +47,23 @@ struct search_report_t {
   bps_t tput_estimation_bps;
 };
 
+inline constexpr u32 DEFAULT_MISPREDICTIONS_TO_CORRECT = 10;
+
 struct search_config_t {
   bool no_reorder;
   std::vector<ep_id_t> peek;
-  std::vector<ep_id_t> peek_speculation;
   std::vector<ep_id_t> forced_search_decisions;
   bool pause_and_show_on_backtrack;
   bool not_greedy;
-  bool no_deadends;
+  bool allow_deadends;
+  u32 mispredictions_to_correct;
   bool assert_integrity;
-  std::string walk_file;  // a walk (see Walk.h) is on when this is set
+  std::string walk_file;
   bool walk_interactive;
 
   search_config_t()
-      : no_reorder(false), pause_and_show_on_backtrack(false), not_greedy(false), no_deadends(true), assert_integrity(false),
-        walk_interactive(false) {}
+      : no_reorder(false), pause_and_show_on_backtrack(false), not_greedy(false), allow_deadends(false),
+        mispredictions_to_correct(DEFAULT_MISPREDICTIONS_TO_CORRECT), assert_integrity(false), walk_interactive(false) {}
 };
 
 class SearchEngine {

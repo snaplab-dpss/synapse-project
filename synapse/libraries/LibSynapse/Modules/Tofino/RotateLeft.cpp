@@ -43,6 +43,8 @@ std::optional<rotation_t> get_rotation(const BDD *bdd, const BDDNode *node) {
   const bits_t width = call.ret->getWidth();
   const u32 amount   = solver_toolbox.value_from_expr(n) % width;
 
+  const bool through_hash_unit = amount % 8 != 0 && !is_constant(x);
+
   rotation_t rotation{x, amount, call.ret, {}, {}};
   rotation.op = compute_op_t{
       .id      = build_op_id(node),
@@ -51,7 +53,8 @@ std::optional<rotation_t> get_rotation(const BDD *bdd, const BDDNode *node) {
       .fn      = "rotate_left",
       .args    = {x, solver_toolbox.exprBuilder->Constant(amount, 32)},
       .out     = call.ret,
-      .in_hash = amount % 8 != 0 && !is_constant(x), // A rotated constant is emitted as a constant; a byte-aligned rotate is a bare byte swap.
+      .in_hash = through_hash_unit,
+      .on_alu  = is_constant(x),
   };
   rotation.operands = TofinoModuleFactory::get_operands_to_compute(rotation.op.id, {{"_x", x}}, bdd,
                                                                    rotation.op.in_hash ? TofinoModuleFactory::OutsideOperands::Inline

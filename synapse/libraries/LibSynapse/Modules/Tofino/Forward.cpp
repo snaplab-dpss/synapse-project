@@ -69,11 +69,14 @@ std::vector<impl_t> ForwardFactory::process_node(const EP *ep, const BDDNode *no
       [&](ComputeStepBuilder &builder) {
         return place_statements(builder, ep, node, "forward_" + std::to_string(node->get_id()), {dst_device}, nullptr);
       },
-      &why);
+      &why, 0);
   if (!step) {
     return decline(why.empty() ? "no stage for the forwarding decision" : why);
   }
   std::unique_ptr<EP> new_ep = std::move(step->ep);
+  if (!get_mutable_tofino_ctx(new_ep.get())->place_forwarding_table_after({step->action_id})) {
+    return decline("no stage for the forwarding table after the decision");
+  }
 
   Module *module   = new Forward(node, dst_device);
   EPNode *fwd_node = new EPNode(module);

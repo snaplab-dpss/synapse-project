@@ -1,14 +1,14 @@
 {
   "bdd": "nat.bdd",
   "global_stats": {
-    "num_execution_plans_generated": 217,
-    "num_phase1_speculations": 16003,
+    "num_execution_plans_generated": 208,
+    "num_phase1_speculations": 15796,
     "num_phase2_speculations": 194,
-    "num_speculated_modules": 182010,
-    "time_per_instantiation_us": 546,
-    "time_per_speculation_us": 50,
-    "total_time_spent_generating_execution_plans_us": 118622,
-    "total_time_spent_speculating_us": 9185343
+    "num_speculated_modules": 179579,
+    "time_per_instantiation_us": 1144,
+    "time_per_speculation_us": 41,
+    "total_time_spent_generating_execution_plans_us": 237965,
+    "total_time_spent_speculating_us": 7434610
   },
   "heuristic": {
     "meta": [
@@ -29,11 +29,11 @@
         "name": "BDD Progress"
       },
       {
-        "description": "6",
+        "description": "14",
         "name": "Stages"
       },
       {
-        "description": "35046720 bits",
+        "description": "34799032 bits",
         "name": "Memory Usage"
       }
     ],
@@ -41,15 +41,15 @@
       0,
       2250000000,
       69,
-      -6,
-      -35046720,
+      -14,
+      -34799032,
       0
     ]
   },
   "implementations": [
     {
       "addr": 1248761733120,
-      "implementation": "Tofino::VectorRegister"
+      "implementation": "Tofino::VectorTable"
     },
     {
       "addr": 1247687987200,
@@ -410,7 +410,7 @@
         "node_id": 172
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 184
       },
       {
@@ -434,7 +434,7 @@
         "node_id": 173
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 185
       },
       {
@@ -458,7 +458,7 @@
         "node_id": 174
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 186
       },
       {
@@ -466,7 +466,7 @@
         "node_id": 277
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 150
       },
       {
@@ -486,7 +486,7 @@
         "node_id": 278
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 151
       },
       {
@@ -494,7 +494,7 @@
         "node_id": 158
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 176
       },
       {
@@ -506,11 +506,11 @@
         "node_id": 279
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 152
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 177
       },
       {
@@ -522,7 +522,7 @@
         "node_id": 153
       },
       {
-        "avg": 4.0,
+        "avg": 3.0,
         "node_id": 178
       },
       {
@@ -535,13 +535,14 @@
       }
     ],
     "backtracks": 0,
-    "branching_factor": 3.338709677419355,
-    "elapsed_time_seconds": 10,
+    "branching_factor": 3.193548387096774,
+    "elapsed_time_seconds": 8,
     "finished_eps": 1,
-    "log10_design_space": 28,
-    "ss_size": 217,
+    "log10_design_space": 27,
+    "ss_size": 208,
     "steps": 69,
-    "unfinished_eps": 148
+    "tput_speculation_mispredictions": 0,
+    "unfinished_eps": 139
   },
   "seed": 0,
   "targets_config_file": "tofino2.toml",

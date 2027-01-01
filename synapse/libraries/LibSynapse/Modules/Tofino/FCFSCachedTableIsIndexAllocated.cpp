@@ -137,17 +137,17 @@ std::vector<impl_t> FCFSCachedTableIsIndexAllocatedFactory::process_node(const E
       continue;
     }
 
-    Module *module  = new FCFSCachedTableIsIndexAllocated(node, fcfs_ct->id, map_objs->map, index, is_allocated);
+    Module *module  = new FCFSCachedTableIsIndexAllocated(node, fcfs_ct->id, fcfs_ct->reg_liveness.id, map_objs->map, index, is_allocated);
     EPNode *ep_node = new EPNode(module);
-
-    const EPLeaf leaf(ep_node, node->get_next());
-    new_ep->process_leaf(ep_node, {leaf});
 
     new_ep->get_mutable_ctx().save_ds_impl(node->get_id(), map_objs->map, DSImpl::Tofino_FCFSCachedTable);
     new_ep->get_mutable_ctx().save_ds_impl(node->get_id(), map_objs->dchain, DSImpl::Tofino_FCFSCachedTable);
 
     TofinoContext *tofino_ctx = TofinoModuleFactory::get_mutable_tofino_ctx(new_ep.get());
     tofino_ctx->place(new_ep.get(), node, map_objs->map, fcfs_ct);
+
+    const EPLeaf leaf(ep_node, node->get_next());
+    new_ep->process_leaf(ep_node, {leaf});
 
     impl_t impl = implement(ep, node, std::move(new_ep), {{FCFS_CACHED_TABLE_CACHE_SIZE_PARAM, cache_capacity}});
     impls.push_back(std::move(impl));
@@ -187,7 +187,7 @@ std::unique_ptr<Module> FCFSCachedTableIsIndexAllocatedFactory::create(const BDD
   assert(ds.size() == 1 && "Expected exactly one DS");
   const FCFSCachedTable *fcfs_ct = dynamic_cast<const FCFSCachedTable *>(*ds.begin());
 
-  return std::make_unique<FCFSCachedTableIsIndexAllocated>(node, fcfs_ct->id, map_objs->map, index, is_allocated);
+  return std::make_unique<FCFSCachedTableIsIndexAllocated>(node, fcfs_ct->id, fcfs_ct->reg_liveness.id, map_objs->map, index, is_allocated);
 }
 
 } // namespace Tofino

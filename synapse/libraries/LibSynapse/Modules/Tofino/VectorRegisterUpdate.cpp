@@ -172,8 +172,15 @@ std::vector<impl_t> VectorRegisterUpdateFactory::process_node(const EP *ep, cons
   Context &ctx = new_ep->get_mutable_ctx();
   ctx.save_ds_impl(node->get_id(), vector_register_data.obj, DSImpl::Tofino_VectorRegister);
 
-  TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register, deps);
+  TofinoContext *tofino_ctx            = get_mutable_tofino_ctx(new_ep.get());
+  std::unordered_set<DS_ID> with_index = deps;
+  if (!LibCore::is_constant(vector_register_data.index) &&
+      (!tofino_ctx->place_inputs(new_ep.get(), node, {{"index", vector_register_data.index}}, with_index) ||
+       !tofino_ctx->can_place(new_ep.get(), node, vector_register, with_index))) {
+    delete ep_node;
+    return decline("the index has no stage ahead of the register");
+  }
+  tofino_ctx->place(new_ep.get(), node, vector_register_data.obj, vector_register, with_index);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

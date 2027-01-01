@@ -10,7 +10,6 @@
 #include <vector>
 #include <optional>
 
-
 namespace LibSynapse {
 namespace Tofino {
 
@@ -45,6 +44,7 @@ struct HHTable : public DS {
   std::vector<std::unordered_set<const DS *>> get_internal() const override;
 
   bool has_table(u32 op) const;
+  std::unordered_set<DS_ID> get_primitives_of_other_call_sites(uint64_t call_site) const override;
   DS_ID add_table(u32 op);
   const Table *get_table(u32 op) const;
 };

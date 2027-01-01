@@ -535,6 +535,22 @@ private:
   // rest to the scratch header, in the text and in the hand-off layout (see carried_slots).
   code_t refine_carried_words(const code_t &program);
   static code_t copy_fields_read_in_pieces_through_hash(const code_t &program);
+  static code_t copy_clock_into_cpu_header_once(const code_t &program);
+  struct linked_words_t {
+    static constexpr bits_t WIDTH                         = 32;
+    static constexpr size_t MIN_FREE_CONTAINERS_PER_GROUP = 6;
+
+    std::vector<code_t> words;
+    std::unordered_map<code_t, code_t> group_of;
+    std::unordered_map<code_t, size_t> words_in_group;
+    std::unordered_set<code_t> computed_groups;
+
+    bool has_nearly_full_group(size_t containers_per_group) const;
+  };
+  static linked_words_t find_linked_words(const code_t &program);
+  static code_t keep_linked_fields_whole(const code_t &program);
+  static code_t share_fields_of_exclusive_paths(const code_t &program);
+  code_t fit_linked_fields_in_one_group(const code_t &program);
   static code_t group_assignments_ahead_of_register_executes(const code_t &program);
   static code_t merge_identical_recirculation_code_paths(const code_t &program);
   static code_t write_tree_values_into_recirculation_header(const code_t &program);
@@ -607,6 +623,7 @@ private:
   void transpile_bf_query_apply(const BloomFilter *bf, const std::vector<code_t> &row_actions, const var_t &estimate_value);
 
   void transpile_parser(const Parser &parser);
+  void declare_dns_name_build(const code_t &name);
   void transpile_dns_response_parser(const ParserStateDnsResponse *state, bool state_init, const std::vector<code_t> &flags);
   code_t parser_condition_flag(bdd_node_id_t id) const;
   void transpile_dns_response_decls();
@@ -621,6 +638,7 @@ private:
   std::unordered_map<DS_ID, std::vector<var_t>> lpm_keys_vars;
 
   bool dns_response_declared = false;
+  std::unordered_set<const EPNode *> dns_name_rebuilt;
   void transpile_action_decl(const code_t &action_name, const std::vector<code_t> &body);
   void transpile_action_decl(const code_t &action_name, const std::vector<klee::ref<klee::Expr>> &params, bool params_are_buffers);
   void transpile_table_decl(const Table *table, const std::vector<klee::ref<klee::Expr>> &keys, const std::vector<klee::ref<klee::Expr>> &values,
@@ -700,6 +718,9 @@ private:
   // stages and misplaces or miscompiles it (tofino/experiments/salu-split-shared). See
   // TofinoRegisterTables.cpp.
   code_t one_table_per_register(const code_t &program) const;
+
+  code_t apply_each_table_once(const code_t &program) const;
+  code_t move_lookups_ahead_of_independent_statements(const code_t &program) const;
   code_t name_inline_executes_of_shared_registers(const code_t &program) const;
   // A register with more entries than one register holds is written as several, the index's high
   // bits choosing among them (tofino/experiments/register-capacity). See TofinoRegisterTables.cpp.

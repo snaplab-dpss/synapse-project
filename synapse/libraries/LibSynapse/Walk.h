@@ -22,7 +22,7 @@ struct impl_t;
 // more than one child: it shows them, takes a pick, and forces it by adding its id to the
 // forced-decision set, which every heuristic scores first. The pick's subtree is then explored
 // before its siblings under any heuristic, the siblings stay in the open set below it, and a pick
-// that dies backtracks to the most recent alternative (run with --backtrack to stop there).
+// that dies backtracks to the most recent alternative (run with --pause-on-backtrack to stop there).
 //
 // Picks are recorded by the BDD node processed, the module, and the node that comes next in the
 // chosen plan -- never by plan id, which depends on generation order -- so a recorded walk replays

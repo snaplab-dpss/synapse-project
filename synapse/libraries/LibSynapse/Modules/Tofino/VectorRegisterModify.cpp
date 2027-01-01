@@ -43,12 +43,13 @@ std::optional<modify_data_t> get_modify_data(const Context &ctx, const BDDNode *
       .modification  = *modification,
       .reg =
           {
-              .obj         = obj,
-              .capacity    = static_cast<u32>(ctx.get_vector_config(obj).capacity),
-              .index       = borrow.args.at("index").expr,
-              .value       = borrow.extra_vars.at("borrowed_cell").second,
-              .write_value = vector_return->get_call().args.at("value").in,
-              .actions     = {RegisterActionType::Read, VectorRegisterModify::action_of(modification->kind)},
+              .obj             = obj,
+              .capacity        = static_cast<u32>(ctx.get_vector_config(obj).capacity),
+              .index           = borrow.args.at("index").expr,
+              .value           = borrow.extra_vars.at("borrowed_cell").second,
+              .write_value     = vector_return->get_call().args.at("value").in,
+              .actions         = {RegisterActionType::Read, VectorRegisterModify::action_of(modification->kind)},
+              .single_register = true,
           },
   };
 }
@@ -167,7 +168,20 @@ std::vector<impl_t> VectorRegisterModifyFactory::process_node(const EP *ep, cons
   ctx.save_ds_impl(node->get_id(), data->reg.obj, DSImpl::Tofino_VectorRegister);
 
   TofinoContext *tofino_ctx = get_mutable_tofino_ctx(new_ep.get());
-  tofino_ctx->place(new_ep.get(), node, data->reg.obj, vector_register, deps);
+  std::vector<named_input_t> copied;
+  if (!LibCore::is_constant(data->modification.operand)) {
+    copied.push_back({"operand", data->modification.operand});
+  }
+  if (is_register_index_copied(node, data->reg.index)) {
+    copied.push_back({"index", data->reg.index});
+  }
+  std::unordered_set<DS_ID> with_inputs = deps;
+  if (!copied.empty() && (!tofino_ctx->place_inputs(new_ep.get(), node, copied, with_inputs) ||
+                          !tofino_ctx->can_place(new_ep.get(), node, vector_register, with_inputs))) {
+    delete ep_node;
+    return decline("the operand or the index has no stage ahead of the register");
+  }
+  tofino_ctx->place(new_ep.get(), node, data->reg.obj, vector_register, with_inputs);
 
   const EPLeaf leaf(ep_node, node->get_next());
   new_ep->process_leaf(ep_node, {leaf});

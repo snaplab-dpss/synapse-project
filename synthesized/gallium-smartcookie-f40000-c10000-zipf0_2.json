@@ -5,9 +5,9 @@
     "num_phase1_speculations": 0,
     "num_phase2_speculations": 0,
     "num_speculated_modules": 0,
-    "time_per_instantiation_us": 259,
+    "time_per_instantiation_us": 304,
     "time_per_speculation_us": 0,
-    "total_time_spent_generating_execution_plans_us": 645202,
+    "total_time_spent_generating_execution_plans_us": 758107,
     "total_time_spent_speculating_us": 0
   },
   "heuristic": {
@@ -2030,6 +2030,7 @@
     "log10_design_space": 112,
     "ss_size": 2489,
     "steps": 490,
+    "tput_speculation_mispredictions": 0,
     "unfinished_eps": 1999
   },
   "seed": 0,

@@ -27,7 +27,7 @@ public:
   const std::vector<klee::ref<klee::Expr>> &get_keys() const { return keys; }
   klee::ref<klee::Expr> get_min_estimate() const { return min_estimate; }
 
-  virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {cms_id}; }
+  virtual std::unordered_set<DS_ID> get_generated_ds() const override { return {cms_id, build_count_min_sketch_min_step_id(cms_id, node->get_id())}; }
 };
 
 class CMSQueryFactory : public TofinoModuleFactory {

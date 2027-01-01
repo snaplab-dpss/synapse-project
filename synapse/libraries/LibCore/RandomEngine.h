@@ -21,6 +21,9 @@ private:
   const std::uniform_int_distribution<i32> random_dist;
   Generator generator;
 
+  RandomUniformEngine(const RandomUniformEngine &other, const Generator &state)
+      : rand_seed(other.rand_seed), gen(other.gen), random_dist(other.random_dist), generator(state) {}
+
 public:
   RandomUniformEngine(u32 _rand_seed, i32 _min, i32 _max)
       : rand_seed(_rand_seed), gen(rand_seed), random_dist(_min, _max), generator(std::bind(random_dist, gen)) {}
@@ -36,6 +39,9 @@ public:
   i32 generate() { return generator(); }
   u32 get_seed() const { return rand_seed; }
   std::mt19937 get_engine() const { return gen; }
+
+  // Continues the sequence where this engine is. The copy constructor restarts it.
+  std::unique_ptr<RandomUniformEngine> clone() const { return std::unique_ptr<RandomUniformEngine>(new RandomUniformEngine(*this, generator)); }
 };
 
 class SingletonRandomEngine : private RandomUniformEngine {
@@ -49,6 +55,17 @@ private:
 public:
   static void seed(u32 rand_seed);
   static i32 generate();
+
+  class Rewind {
+  private:
+    std::unique_ptr<RandomUniformEngine> before;
+
+  public:
+    Rewind();
+    ~Rewind();
+    Rewind(const Rewind &)            = delete;
+    Rewind &operator=(const Rewind &) = delete;
+  };
 };
 
 class RandomRealEngine {

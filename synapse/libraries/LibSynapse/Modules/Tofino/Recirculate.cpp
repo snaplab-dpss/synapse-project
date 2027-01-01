@@ -32,23 +32,21 @@ std::vector<impl_t> RecirculateFactory::process_node(const EP *ep, const BDDNode
 
   // The build of the recirculation header is a statement of the apply block: a table
   // (place_statements).
-  std::vector<klee::ref<klee::Expr>> carried;
-  for (const symbol_t &symbol : symbols.get()) {
-    if (symbol.name != "packet_chunks" && symbol.name != "next_time" && symbol.name != "DEVICE") {
-      carried.push_back(symbol.expr);
-    }
-  }
+  const std::vector<klee::ref<klee::Expr>> carried = get_values_copied_into_recirculation_header(ep, node);
   std::string why;
   std::optional<compute_step_t> step = implement_compute_step(
       ep, node,
       [&](ComputeStepBuilder &builder) {
         return place_statements(builder, ep, node, "recirculate_" + std::to_string(node->get_id()), carried, nullptr);
       },
-      &why);
+      &why, 0);
   if (!step) {
     return decline(why.empty() ? "no stage for the recirculation header" : why);
   }
   std::unique_ptr<EP> new_ep = std::move(step->ep);
+  if (!get_mutable_tofino_ctx(new_ep.get())->place_forwarding_table_after({step->action_id})) {
+    return decline("no stage for the forwarding table after the decision");
+  }
 
   const hit_rate_t hr = new_ep->get_ctx().get_profiler().get_hr(ep->get_active_leaf().node);
   new_ep->get_mutable_ctx().get_mutable_perf_oracle().add_recirculated_traffic(ep->get_node_egress(hr, ep->get_active_leaf().node));

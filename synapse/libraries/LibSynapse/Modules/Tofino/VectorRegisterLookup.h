@@ -7,6 +7,8 @@ namespace Tofino {
 
 class VectorRegisterLookup : public TofinoModule {
 public:
+  static constexpr int COMPARED_REGISTER_ACTION_OUTPUTS = 2;
+
   // A cell the program only compares, `time - cell < bound`: the register's stateful ALU compares
   // it and hands back `flag`, 1 when it holds (tofino/experiments/salu-compare), at no stage of
   // its own; the comparison read past the lookup is `flag == 1` (the factory rewrites the BDD).

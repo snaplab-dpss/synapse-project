@@ -38,6 +38,8 @@ public:
 protected:
   virtual std::vector<impl_t> process_node(const EP *ep, const BDDNode *node, SymbolManager *symbol_manager) const = 0;
 
+  virtual bool can_continue_from(const EP *ep, const BDDNode *node, const impl_t &impl) const { return true; }
+
   decision_t decide(const EP *ep, const BDDNode *node, std::unordered_map<std::string, i32> params = {}) const;
   impl_t implement(const EP *ep, const BDDNode *node, std::unique_ptr<EP> result, std::unordered_map<std::string, i32> params = {}) const;
 
